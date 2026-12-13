@@ -2,7 +2,7 @@ import { app } from "electron"
 import type { Endpoint } from "@opencode/client/service"
 import { Context, Effect, FileSystem, Layer, Option, Path, Schema } from "effect"
 import { SidecarChanged } from "../../shared/ipc-rpc/events"
-import { CHANNEL } from "../constants"
+import { CHANNEL, SERVICE_CHANNEL } from "../constants"
 import { emitIpcEvent } from "../ipc-events"
 import { ApplicationLifecycle } from "../lifecycle"
 import { endsApp } from "../lifecycle/machine"
@@ -149,13 +149,13 @@ const prepare = Effect.fn("BackgroundService.prepare")(function* (mode: Backgrou
 function serviceFile(path: Path.Path, reuse: boolean) {
   if (reuse) return process.env.OPENCODE_DESKTOP_REUSE_SERVICE_FILE || undefined
 
-  return process.env.OPENCODE_DESKTOP_SERVER_CHANNEL === "local"
-    ? path.join(
-        process.env.XDG_STATE_HOME ?? path.join(app.getPath("home"), ".local", "state"),
-        "opencode",
-        "service-local.json",
-      )
-    : undefined
+  const channel = process.env.OPENCODE_DESKTOP_SERVER_CHANNEL ?? SERVICE_CHANNEL
+
+  if (channel === "latest" || channel === "dev" || channel === "beta" || channel === "next") return undefined
+
+  const filename = `service-${channel.replace(/[^a-zA-Z0-9._-]/g, "-")}.json`
+
+  return path.join(process.env.XDG_STATE_HOME ?? path.join(app.getPath("home"), ".local", "state"), "opencode", filename)
 }
 
 const adopt = Effect.fn("BackgroundService.adopt")(function* (

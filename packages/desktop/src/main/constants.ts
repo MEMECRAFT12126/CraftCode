@@ -5,6 +5,10 @@ const raw = import.meta.env.OPENCODE_CHANNEL
 
 export const CHANNEL: Channel = raw === "local" || raw === "dev" || raw === "beta" || raw === "prod" ? raw : "dev"
 
+const serviceRaw = import.meta.env.OPENCODE_SERVICE_CHANNEL ?? raw
+
+export const SERVICE_CHANNEL = serviceRaw?.length ? serviceRaw : CHANNEL
+
 export const VERSION = app.isPackaged ? app.getVersion() : (process.env.OPENCODE_VERSION ?? app.getVersion())
 
 const identity = resolveIdentity(CHANNEL, app.isPackaged)

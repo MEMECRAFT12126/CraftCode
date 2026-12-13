@@ -14,9 +14,9 @@ import { verifyPreviewBinding } from "./script/preview-binding"
 const { FileMatcher } = createRequire(import.meta.resolve("electron-builder"))("app-builder-lib/out/fileMatcher")
 
 const channels = [
-  { channel: "dev", appId: "ai.opencode.desktop.dev", feed: "dev" },
-  { channel: "beta", appId: "ai.opencode.desktop.beta", feed: "beta" },
-  { channel: "prod", appId: "ai.opencode.desktop", feed: "latest" },
+  { channel: "dev", appId: "ai.craftcode.desktop.dev" },
+  { channel: "beta", appId: "ai.craftcode.desktop.beta" },
+  { channel: "prod", appId: "ai.craftcode.desktop" },
 ] as const
 
 function load(channel: string, target?: string): Configuration {
@@ -48,15 +48,15 @@ function trimFilter(dir: string, config: Configuration) {
   ]).createFilter()
 }
 
-test.each(channels)("channel identity for $channel", ({ channel, appId, feed }) => {
+test.each(channels)("channel identity for $channel", ({ channel, appId }) => {
   const config = load(channel)
   expect(config.appId).toBe(appId)
-  // Every published channel updates from its own feed on the update service, one byte range per request.
+  // CraftCode publishes private releases that the packaged app consumes through the GitHub provider.
   expect(config.publish).toEqual({
-    provider: "generic",
-    url: `https://opencode.ai/update/api/${feed}/desktop/opencode/`,
-    channel: "latest",
-    useMultipleRangeRequest: false,
+    provider: "github",
+    owner: "MEMECRAFT12126",
+    repo: "CraftCode",
+    private: true,
   })
   expect(config.extraMetadata?.desktopName).toBe(`${appId}.desktop`)
   // The executable must never end in `.desktop`: libappimage resolves the
@@ -72,7 +72,7 @@ test.each(channels)("channel identity for $channel", ({ channel, appId, feed }) 
   for (const fpm of [config.deb?.fpm, config.rpm?.fpm]) {
     expect(fpm).toContainEqual(expect.stringContaining(`/usr/share/metainfo/${appId}.metainfo.xml`))
     expect(
-      fpm?.some((entry) => entry.endsWith("opencode-desktop.desktop=/usr/share/applications/opencode-desktop.desktop")),
+      fpm?.some((entry) => entry.endsWith("craftcode-desktop.desktop=/usr/share/applications/craftcode-desktop.desktop")),
     ).toBe(channel === "prod")
   }
 
@@ -96,11 +96,11 @@ test.each([
   })
 })
 
-test("legacy Linux launcher stays hidden", async () => {
-  const desktop = await Bun.file(path.join(import.meta.dirname, "resources/linux/opencode-desktop.desktop")).text()
-  expect(desktop).toContain("Exec=/opt/OpenCode/ai.opencode %U")
-  expect(desktop).toContain("Icon=ai.opencode")
-  expect(desktop).toContain("StartupWMClass=ai.opencode.desktop")
+test("hidden Linux launcher keeps desktop integration metadata", async () => {
+  const desktop = await Bun.file(path.join(import.meta.dirname, "resources/linux/craftcode-desktop.desktop")).text()
+  expect(desktop).toContain("Exec=/opt/CraftCode/ai.craftcode %U")
+  expect(desktop).toContain("Icon=ai.craftcode")
+  expect(desktop).toContain("StartupWMClass=ai.craftcode.desktop")
   expect(desktop).toContain("NoDisplay=true")
 })
 
@@ -263,7 +263,7 @@ test.each(["arm64", "x64"] as const)("packaging linux/%s needs no preview addon"
 
 test("the trimmed Zip.js package can still export compressed logs", async () => {
   const config = load("dev")
-  const dir = await mkdtemp(path.join(os.tmpdir(), "opencode-zip-package-"))
+  const dir = await mkdtemp(path.join(os.tmpdir(), "craftcode-zip-package-"))
   const source = path.dirname(fileURLToPath(import.meta.resolve("@zip.js/zip.js/package.json")))
   const filter = trimFilter(dir, config)
 

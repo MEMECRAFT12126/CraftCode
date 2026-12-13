@@ -108,6 +108,7 @@ describe("settings schema", () => {
         mobileTitlebarPosition: "top",
         followUpBehavior: "steer",
         questionSubmitKey: "enter",
+        autoPromptMaxIterations: 25,
       },
       appearance: {
         fontSize: 14,

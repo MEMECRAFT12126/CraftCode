@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: craftcode-website
+    runtime: static
+    buildCommand: npm ci --no-audit --no-fund --workspaces=false && npm run build
+    staticPublishPath: dist
+    pullRequestPreviewsEnabled: true
+    envVars:
+      - key: NODE_VERSION
+        value: 24.20.0
+      - key: CRAFTCODE_DOWNLOAD_URL
+        value: ""
+      - key: CRAFTCODE_PORTABLE_URL
+        value: ""

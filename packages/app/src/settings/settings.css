@@ -352,12 +352,12 @@
 }
 
 .settings-about-wordmark {
-  width: 178px;
-  height: 32px;
+  width: 260px;
+  height: 42px;
   flex-shrink: 0;
-  opacity: 0.2;
+  opacity: 0.35;
   color: var(--v2-text-text-muted);
-  fill: currentColor;
+  overflow: visible;
 }
 
 .settings-about-letter-shadow {
@@ -381,13 +381,6 @@
   flex-direction: column;
   align-items: center;
   gap: 12px;
-}
-
-.settings-about-anomaly-brush {
-  width: 126.72px;
-  height: 48.384px;
-  flex-shrink: 0;
-  pointer-events: none;
 }
 
 .settings-about-content a {

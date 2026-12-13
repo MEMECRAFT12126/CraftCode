@@ -184,6 +184,7 @@ export type ComposerSubmitEffect =
   | { type: "session.start"; attempt: number; target: ComposerStateTarget; value: ComposerSubmission }
   | {
       type: "draft.retarget"
+      source: ComposerStateTarget
       target: ComposerStateTarget
       context: ComposerSubmission["context"]
       sources: CapturedDraft["sources"]
@@ -327,7 +328,13 @@ export function transitionComposerSubmit(
     return {
       state: { ...state, draft: { ...state.draft, target: event.target, preserveDraft: event.preserveDraft } },
       effects: [
-        { type: "draft.retarget", target: event.target, context: state.draft.context, sources: state.draft.sources },
+        {
+          type: "draft.retarget",
+          source: state.draft.target,
+          target: event.target,
+          context: state.draft.context,
+          sources: state.draft.sources,
+        },
       ],
     }
   }

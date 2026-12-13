@@ -3,11 +3,12 @@
   "private": true,
   "version": "2.4.5",
   "type": "module",
+  "description": "CraftCode desktop application",
   "license": "MIT",
-  "homepage": "https://opencode.ai",
+  "homepage": "https://github.com/anomalyco/opencode",
   "author": {
-    "name": "OpenCode",
-    "email": "hello@opencode.ai"
+    "name": "CraftCode Contributors",
+    "email": "noreply@craftcode.invalid"
   },
   "scripts": {
     "typecheck": "bun check --no-script -b",
@@ -17,7 +18,8 @@
     "migration": "bun run script/migration.ts",
     "build": "bun run script/build.ts",
     "pack": "bun run script/pack.ts",
-    "preview": "electron-vite preview"
+    "preview": "electron-vite preview",
+    "release:update": "bun run script/publish-update.ts"
   },
   "main": "./out/main/index.js",
   "dependencies": {

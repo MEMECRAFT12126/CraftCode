@@ -1208,31 +1208,22 @@ export default function SessionBrowserPane(props: {
               </Show>
               <Show
                 when={recent().length > 0}
-                fallback={
-                  <div class="mx-auto flex max-w-[360px] flex-col items-center gap-4 px-6 pt-20 text-center">
-                    <Icon name="outline-globe" size="large" class="text-v2-icon-icon-muted" />
-                    <div class="flex flex-col gap-2">
-                      <div class="text-[13px] font-[530] leading-[var(--line-height-compact)] text-v2-text-text-base">
-                        {plugin.t("home.title")}
-                      </div>
-                      <div class="text-[13px] font-[440] leading-[var(--line-height-compact)] text-v2-text-text-muted">
-                        {plugin.t("home.description")}
-                      </div>
-                    </div>
-                  </div>
-                }
+                fallback={<BrowserHomeIntro />}
               >
                 {/* The pages the browser showed last; the side panel's new tab view offers the other tabs. One visit is
                     enough to list; the list stops at a handful. */}
-                <div class="mx-auto flex w-full max-w-[608px] flex-col gap-4 px-6 pt-12 pb-10">
-                  <div class="text-[13px] font-[440] leading-[var(--line-height-compact)] text-v2-text-text-muted">
-                    {plugin.t("home.recent")}
-                  </div>
-                  <div class="flex flex-col gap-2">
-                    <For each={recent()}>
-                      {(visit) => <PageRow icon={visit.icon} title={visit.title} detail={bare(visit.url)} onClick={() => addressField()?.go(visit.url)} />}
-                    </For>
-                  </div>
+                <div class="mx-auto flex w-full max-w-[608px] flex-col gap-8 px-6 pt-12 pb-10">
+                  <BrowserHomeIntro compact />
+                  <section class="flex flex-col gap-3" aria-label={plugin.t("home.recent")}>
+                    <h2 class="px-1 text-[12px] font-[530] leading-[var(--line-height-compact)] tracking-[0.04em] text-v2-text-text-faint">
+                      {plugin.t("home.recent")}
+                    </h2>
+                    <div class="flex flex-col gap-0.5 rounded-[10px] border border-v2-border-border-muted bg-v2-background-bg-layer-01 p-1.5 shadow-[var(--v2-elevation-raised)]">
+                      <For each={recent()}>
+                        {(visit) => <PageRow icon={visit.icon} title={visit.title} detail={bare(visit.url)} onClick={() => addressField()?.go(visit.url)} />}
+                      </For>
+                    </div>
+                  </section>
                 </div>
               </Show>
             </div>
@@ -1421,6 +1412,27 @@ export default function SessionBrowserPane(props: {
         {picking() ? plugin.t("inspect.active") : ""}
       </p>
     </aside>
+  )
+}
+
+function BrowserHomeIntro(props: { compact?: boolean }) {
+  const plugin = usePlugin<typeof definition>()
+
+  return (
+    <div class={`mx-auto flex max-w-[420px] flex-col items-center gap-5 text-center ${props.compact ? "pt-0" : "pt-16"}`}>
+      <div class="relative flex size-16 shrink-0 items-center justify-center rounded-[20px] border border-v2-border-border-muted bg-v2-background-bg-layer-01 text-v2-icon-icon-base shadow-[var(--v2-elevation-raised)]">
+        <div aria-hidden="true" class="absolute -inset-3 -z-10 rounded-full bg-v2-icon-icon-base/10 blur-xl" />
+        <Icon name="outline-globe" size="large" />
+      </div>
+      <div class="flex flex-col gap-2 px-2">
+        <h1 class="text-[16px] font-[530] leading-6 tracking-[-0.1px] text-v2-text-text-base">
+          {plugin.t("home.title")}
+        </h1>
+        <p class="text-[13px] font-[440] leading-[var(--line-height-base)] text-v2-text-text-muted">
+          {plugin.t("home.description")}
+        </p>
+      </div>
+    </div>
   )
 }
 

@@ -48,6 +48,7 @@ import {
 } from "./activity-chips"
 import { SessionComposerLane, useComposerLaneAlignment } from "./composer-lane"
 import { SessionTodoPill } from "./todo-pill"
+import { AutoPrompt } from "../auto-prompt"
 import { sessionTodos, todoFinished } from "./todos"
 import { useOpenSessionRoute } from "../session-identity-header"
 import { resolveSessionComposerSelection } from "./selection"
@@ -655,6 +656,7 @@ export function ActiveSessionComposerRegion(props: {
       above={
         <Show when={!missing() && !props.session.data.isChild()}>
           <SessionComposerLane>
+            <AutoPrompt session={props.session} blocked={props.model.region.state.blocked} />
             <SessionActivityChips
               subagents={subagents()}
               shells={shells()}

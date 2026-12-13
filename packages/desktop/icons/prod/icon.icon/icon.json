@@ -1,10 +1,10 @@
 {
   "groups": [
     {
-      "name": "OpenCode",
+      "name": "CraftCode",
       "layers": [
         {
-          "name": "OpenCode",
+          "name": "CraftCode",
           "image-name": "icon.png",
           "glass": false
         }

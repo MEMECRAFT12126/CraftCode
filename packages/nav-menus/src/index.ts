@@ -6,7 +6,7 @@ import { brandSvgs } from "./brand"
  * plain HTML (the status page) can use it.
  *
  * Mark the elements and call `installNavMenus()` once in the browser:
- * - `data-nav-logo` on the OpenCode logo link: right-click (or Shift+F10, the menu key or a long press) opens the
+ * - `data-nav-logo` on the CraftCode logo link: right-click (or Shift+F10, the menu key or a long press) opens the
  *   logo menu, the brand files to download and the Brand, brand assets and Press links, as on opencode.ai.
  * - `data-nav-name` on the product's name beside the logo: a plain link styled in the shared lockup (nav-menus.css).
  *

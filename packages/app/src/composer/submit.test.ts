@@ -1345,6 +1345,7 @@ describe("Composer submission", () => {
       },
     ])
     expect(draft.context.items()).toHaveLength(1)
+    draft.store[1]("autoprompt", { enabled: true, prompt: "Continue", remaining: 3 })
     const promoted = createMemoryComposerState().capture()
     const failed = Promise.withResolvers<void>()
     const target = session({ calls: [], shell: async () => Promise.reject(new Error("send failed")) })
@@ -1367,6 +1368,8 @@ describe("Composer submission", () => {
       { type: "file", path: "src/app.ts", comment: "Keep this comment" },
     ])
     expect(promoted.mode.current()).toBe("shell")
+    expect(promoted.store[0]().autoprompt).toEqual({ enabled: true, prompt: "Continue", remaining: 3 })
+    expect(draft.store[0]().autoprompt).toBeUndefined()
   })
 
   test("moves a first prompt and its quote sources to the promoted Session, and recovers it with the follow-up typed there", async () => {

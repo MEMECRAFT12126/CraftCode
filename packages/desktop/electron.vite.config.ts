@@ -35,6 +35,7 @@ const initialChunk: Plugin = {
 
 export default defineConfig(({ command }) => {
   const channel = resolveChannel()
+  const serviceChannel = process.env.OPENCODE_CHANNEL ?? "dev"
   const nodePtyPkg = nodePtyPackage()
 
   return {
@@ -45,6 +46,8 @@ export default defineConfig(({ command }) => {
       define: {
         // Local renderer/server mode still uses the dev application identity and updater policy.
         "import.meta.env.OPENCODE_CHANNEL": JSON.stringify(channel === "local" ? "dev" : channel),
+        // The local service registration keeps the custom channel so CraftCode never adopts OpenCode's service.
+        "import.meta.env.OPENCODE_SERVICE_CHANNEL": JSON.stringify(serviceChannel),
       },
       build: {
         minify: command === "build",
