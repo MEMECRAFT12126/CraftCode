@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=CraftCode
+Exec=/opt/CraftCode/ai.craftcode %U
+Terminal=false
+Type=Application
+Icon=ai.craftcode
+StartupWMClass=ai.craftcode.desktop
+NoDisplay=true
+Comment=Open source AI coding agent
+Categories=Development;
