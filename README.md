@@ -95,3 +95,5 @@ Build and attribution notes live in [CRAFTCODE.md](./CRAFTCODE.md).
 ---
 
 **CraftCode** - diseñado para crear con intención.
+
+**Comunidad:** [Discord](https://discord.gg/sSuHU6wWQ7)
