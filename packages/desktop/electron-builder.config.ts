@@ -45,10 +45,10 @@ const updateURL =
   process.env.CRAFTCODE_UPDATE_URL ?? "https://github.com/MEMECRAFT12126/CraftCode/releases/download/craftcode-auto/"
 
 // A single provider object, not an array: `pack.ts` serializes the configured publish options into app-update.yml.
-// Private GitHub releases need the GitHub provider with `private: true`; local feeds can stay generic.
+// The release repo is public, so the GitHub provider needs no `private` flag; local feeds can stay generic.
 const updateFeed = process.env.CRAFTCODE_UPDATE_URL
   ? { provider: "generic", url: updateURL }
-  : { provider: "github", owner: "MEMECRAFT12126", repo: "CraftCode", private: true }
+  : { provider: "github", owner: "MEMECRAFT12126", repo: "CraftCode" }
 
 const APP_IDS = {
   dev: "ai.craftcode.desktop.dev",
