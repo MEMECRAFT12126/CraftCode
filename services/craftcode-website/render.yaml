@@ -12,3 +12,7 @@ services:
         value: ""
       - key: CRAFTCODE_PORTABLE_URL
         value: ""
+      - key: CRAFTCODE_PUBLIC_DOWNLOAD_URL
+        value: "https://github.com/MEMECRAFT12126/CraftCode/releases/download/craftcode-auto/craftcode-desktop-win-x64.exe"
+      - key: CRAFTCODE_PUBLIC_PORTABLE_URL
+        value: "https://github.com/MEMECRAFT12126/CraftCode/releases/download/craftcode-auto/craftcode-desktop-win-x64-portable.zip"
