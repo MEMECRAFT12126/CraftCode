@@ -51,12 +51,11 @@ function trimFilter(dir: string, config: Configuration) {
 test.each(channels)("channel identity for $channel", ({ channel, appId }) => {
   const config = load(channel)
   expect(config.appId).toBe(appId)
-  // CraftCode publishes private releases that the packaged app consumes through the GitHub provider.
+  // CraftCode releases always replace the single `craftcode-auto` tag, so the updater is pointed straight at that
+  // tag's download URL. `/releases/latest` never resolves a prerelease, which would break the check.
   expect(config.publish).toEqual({
-    provider: "github",
-    owner: "MEMECRAFT12126",
-    repo: "CraftCode",
-    private: true,
+    provider: "generic",
+    url: "https://github.com/MEMECRAFT12126/CraftCode/releases/download/craftcode-auto/",
   })
   expect(config.extraMetadata?.desktopName).toBe(`${appId}.desktop`)
   // The executable must never end in `.desktop`: libappimage resolves the

@@ -45,10 +45,10 @@ const updateURL =
   process.env.CRAFTCODE_UPDATE_URL ?? "https://github.com/MEMECRAFT12126/CraftCode/releases/download/craftcode-auto/"
 
 // A single provider object, not an array: `pack.ts` serializes the configured publish options into app-update.yml.
-// Private GitHub releases need the GitHub provider with `private: true`; local feeds can stay generic.
-const updateFeed = process.env.CRAFTCODE_UPDATE_URL
-  ? { provider: "generic", url: updateURL }
-  : { provider: "github", owner: "MEMECRAFT12126", repo: "CraftCode", private: true }
+// The CraftCode release lives on a single, always-replaced tag, so the updater is pointed straight at that tag's
+// download URL. A GitHub feed resolves `/releases/latest`, which never sees a prerelease: it answers 404 and the
+// updater dies with ERR_UPDATER_LATEST_VERSION_NOT_FOUND. The generic feed skips release resolution entirely.
+const updateFeed = { provider: "generic", url: updateURL }
 
 const APP_IDS = {
   dev: "ai.craftcode.desktop.dev",
