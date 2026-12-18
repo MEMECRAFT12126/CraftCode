@@ -80,13 +80,13 @@ CraftCode can run against a local model server. The portable bundle includes thr
 
 It can also use remote providers by API key. See the website for setup instructions.
 
-### Mobile access
+### Connect from the web or mobile
 
-Use the official [OpenCode Mobile app](https://opencode.ai/mobile) as a remote control for CraftCode sessions:
+Pair a browser or the official [OpenCode Mobile app](https://opencode.ai/mobile) with CraftCode sessions:
 
-1. Install it from the [App Store](https://apps.apple.com/us/app/opencode/id6788226734) or [Google Play](https://play.google.com/store/apps/details?id=ai.opencode.mobilecode).
-2. On the PC, run `opencode pair --remote` and accept the remote-access prompt if asked.
-3. Scan the QR code or paste the one-time link in the mobile app. The link expires after 5 minutes; after pairing, the mobile credential lasts up to 30 days and remains valid after a gateway restart, so the phone can reconnect without pairing again.
+1. On the PC, run `opencode pair --remote` and accept the remote-access prompt if asked.
+2. To use the web interface, open the one-time link printed in the terminal in a browser. To use a phone, install the app from the [App Store](https://apps.apple.com/us/app/opencode/id6788226734) or [Google Play](https://play.google.com/store/apps/details?id=ai.opencode.mobilecode), then scan the QR code or paste the link.
+3. The link expires after 5 minutes; after pairing, the mobile credential lasts up to 30 days and remains valid after a gateway restart, so you can reconnect without pairing again.
 
 > **Your PC must stay powered on and the CraftCode gateway must be running for models to respond.** If the PC is off, the mobile app may open but models will not respond. This is not a cloud server; Mobile is a remote control for your own machine.
 
