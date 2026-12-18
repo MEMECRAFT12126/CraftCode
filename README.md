@@ -82,14 +82,23 @@ It can also use remote providers by API key. See the website for setup instructi
 
 ### Mobile access
 
-CraftCode can be controlled remotely from your mobile device using the [OpenCode Mobile](https://opencode.ai/mobile) app:
+Use the official [OpenCode Mobile app](https://opencode.ai/mobile) as a remote control for CraftCode sessions:
 
-- **iOS:** [App Store](https://apps.apple.com/us/app/opencode/id6788226734)
-- **Android:** [Google Play](https://play.google.com/store/apps/details?id=ai.opencode.mobilecode)
+1. Install it from the [App Store](https://apps.apple.com/us/app/opencode/id6788226734) or [Google Play](https://play.google.com/store/apps/details?id=ai.opencode.mobilecode).
+2. On the PC, run `opencode pair --remote` and accept the remote-access prompt if asked.
+3. Scan the QR code or paste the one-time link in the mobile app. The link expires after 5 minutes; after pairing, the mobile credential lasts up to 30 days and remains valid after a gateway restart, so the phone can reconnect without pairing again.
 
-**Important:** For models to work, your PC must be powered on with the gateway service running. If you power off your PC, the app opens but models won't respond. This is not a cloud server—it's a remote control for your own machine.
+> **Your PC must stay powered on and the CraftCode gateway must be running for models to respond.** If the PC is off, the mobile app may open but models will not respond. This is not a cloud server; Mobile is a remote control for your own machine.
 
-Consider setting up a 24/7 supervisor (systemd, PM2, Docker, or NSSM) to keep the service running continuously. See the [website](https://craftcode-website.onrender.com/mobile) for detailed pairing instructions.
+For continuous access, run the gateway under a supervisor at user logon and configure it to restart after a crash. On Windows, the repository includes a Task Scheduler watchdog under [`scripts/windows`](scripts/windows). Register it for your Windows user with:
+
+```powershell
+.\scripts\windows\Install-CraftCodeWatchdog.ps1
+```
+
+NSSM is another option. On Linux/macOS, use systemd, PM2, or Docker. The watchdog uses the signed-in user's existing provider credentials and does not enable remote access; pair with `--remote` yourself and approve its prompt first. It checks the pairing endpoint, retries recovery up to 3 times, and writes logs to `%LOCALAPPDATA%\CraftCode\logs\gateway-watchdog.log`.
+
+See the [Mobile section on the website](https://craftcode-website.onrender.com/#mobile) for details.
 
 ### Documentation
 
