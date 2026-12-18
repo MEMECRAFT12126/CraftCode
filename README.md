@@ -80,6 +80,17 @@ CraftCode can run against a local model server. The portable bundle includes thr
 
 It can also use remote providers by API key. See the website for setup instructions.
 
+### Mobile access
+
+CraftCode can be controlled remotely from your mobile device using the [OpenCode Mobile](https://opencode.ai/mobile) app:
+
+- **iOS:** [App Store](https://apps.apple.com/us/app/opencode/id6788226734)
+- **Android:** [Google Play](https://play.google.com/store/apps/details?id=ai.opencode.mobilecode)
+
+**Important:** For models to work, your PC must be powered on with the gateway service running. If you power off your PC, the app opens but models won't respond. This is not a cloud server—it's a remote control for your own machine.
+
+Consider setting up a 24/7 supervisor (systemd, PM2, Docker, or NSSM) to keep the service running continuously. See the [website](https://craftcode-website.onrender.com/mobile) for detailed pairing instructions.
+
 ### Documentation
 
 For more information on configuring CraftCode, see the docs in `services/site`.
@@ -95,3 +106,5 @@ Build and attribution notes live in [CRAFTCODE.md](./CRAFTCODE.md).
 ---
 
 **CraftCode** - diseñado para crear con intención.
+
+**Comunidad:** [Discord](https://discord.gg/sSuHU6wWQ7)

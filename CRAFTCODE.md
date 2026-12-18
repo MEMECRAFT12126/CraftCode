@@ -42,26 +42,26 @@ The unpacked output is not a single-file portable executable. It must remain bes
 
 ## Current verified Windows artifacts
 
-CLI version: `0.0.0-craftcode-202612091927`
+CLI version: `0.0.0-craftcode-rebrand-202612160031`
 
 ```text
-packages\desktop\dist\craftcode-account\win-unpacked\CraftCode.exe
-packages\desktop\dist\craftcode-account-installer\craftcode-desktop-win-x64.exe
+packages\desktop\dist\win-unpacked\CraftCode.exe
+packages\desktop\dist\craftcode-desktop-win-x64.exe
 ```
 
 Installer SHA-256:
 
 ```text
-102F36B350A6D892E5AD8DEEBF2BD10A3CF4882AB2F6A62B70278482C5968FD2
+8c3dee46bbb2b39dc228b3f51fbf222abc5d3ad62a313dd94e7d697cc91ad2b2
 ```
 
 Portable ZIP SHA-256:
 
 ```text
-1055A8F6CCAA663EA5B529FE4EAFF892BA97C0AF735905558D51FBBA5E342098
+2f4966ced8ffe53c0ed673d5806525838395960d57051e839079778116f816fe
 ```
 
-Portable size: 349,963,545 bytes. Extract it and keep `CraftCode.exe` beside `resources\`.
+Portable size: 359,507,661 bytes. Extract it and keep `CraftCode.exe` beside `resources\`.
 
 The website copies at `services\craftcode-website\public\downloads\` and the built files at `services\craftcode-website\dist\downloads\` have the same two hashes.
 
@@ -135,6 +135,43 @@ The production output is `services/craftcode-website/dist`. `render.yaml` in the
 $env:CRAFTCODE_DOWNLOAD_URL = "https://github.com/<owner>/<repo>/releases/download/<tag>/CraftCode-win-x64.exe"
 npm run build
 ```
+
+### Mobile access
+
+CraftCode can be controlled remotely from your mobile device using the [OpenCode Mobile](https://opencode.ai/mobile) app:
+
+- **iOS:** [App Store](https://apps.apple.com/us/app/opencode/id6788226734)
+- **Android:** [Google Play](https://play.google.com/store/apps/details?id=ai.opencode.mobilecode)
+
+**Important requirement:** For AI models to work, your PC must be powered on with the gateway service running. If you power off your PC, the app opens but models won't respond. This is not a cloud server—it's a remote control for your own machine.
+
+#### Setting up 24/7 access
+
+To use CraftCode from your mobile device continuously, set up a supervisor to keep the service running:
+
+- **Windows:** Use NSSM (`nssm install CraftCodeGateway`) or Task Scheduler with "Restart on failure"
+- **Linux/macOS:** Use systemd, PM2, or Docker
+- **Docker example:**
+
+```dockerfile
+# Run CraftCode in a container with port forwarding
+docker run -d --restart unless-stopped \
+  -p 5150:5150 \
+  -v $HOME/.local/state:/home/craftcode/.local/state \
+  --name craftcode-gateway \
+  craftcode-desktop-win-x64-portable.zip
+```
+
+#### Mobile pairing instructions
+
+1. On your PC, run: `opencode pair --remote`
+2. On your mobile device, open the CraftCode app
+3. Scan the QR code or paste the link into the app
+4. The session will last 30 days
+
+### Persistent pairing sessions
+
+Mobile pairing sessions are persisted to disk and survive app restarts. Expired sessions (older than 30 days) are automatically cleaned up. The service setting (`remote: true`) is also persisted, so the tunnel configuration remains available.
 
 The local installer used for the current build is:
 

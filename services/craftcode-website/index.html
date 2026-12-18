@@ -27,8 +27,10 @@
       <nav id="main-nav" aria-label="Navegación principal">
         <a href="#caracteristicas">Características</a>
         <a href="#como-funciona">Cómo funciona</a>
+        <a href="#movil">Móvil</a>
         <a href="#descargar">Descargar</a>
         <a href="#faq">Preguntas</a>
+        <a href="https://discord.gg/sSuHU6wWQ7" target="_blank" rel="noopener noreferrer">Discord</a>
       </nav>
       <a class="header-cta" href="#descargar">Descargar <span aria-hidden="true">↗</span></a>
     </header>
@@ -126,6 +128,46 @@
         </ol>
       </section>
 
+      <section class="section-shell section mobile-section" id="movil">
+        <div class="section-heading">
+          <p class="eyebrow">Trabaja desde tu móvil</p>
+          <h2>Controla CraftCode desde el móvil.</h2>
+        </div>
+        <div class="mobile-grid">
+          <div class="mobile-info">
+            <h3>Cómo funciona</h3>
+            <ol>
+              <li><strong>En tu PC:</strong> Ejecuta <code>opencode pair --remote</code> en la terminal.</li>
+              <li><strong>En tu móvil:</strong> Abre la app CraftCode y escanea el código QR o pega el enlace.</li>
+              <li><strong>¡Listo!</strong> Controla sesiones desde tu teléfono. La sesión dura 30 días.</li>
+            </ol>
+            
+            <div class="warning-box">
+              <strong>Importante:</strong> Para que los modelos funcionen, tu PC debe estar encendido con el gateway activo. Si la apagas, la app abre pero los modelos no responden. No es un servidor en la nube, es un mando a distancia de tu propia máquina.
+            </div>
+            
+            <h4>Recomendación 24/7</h4>
+            <p>Para usar CraftCode desde tu móvil sin interrupciones, configura un supervisor que mantenga el servicio activo:</p>
+            <ul>
+              <li><strong>Windows:</strong> NSSM o Task Scheduler con reinicio automático</li>
+              <li><strong>Linux/macOS:</strong> systemd, PM2 o Docker</li>
+            </ul>
+          </div>
+          
+          <div class="mobile-downloads">
+            <h3>Descarga la app</h3>
+            <div class="store-links">
+              <a href="https://apps.apple.com/us/app/opencode/id6788226734" target="_blank" rel="noopener noreferrer">
+                <img src="https://raw.githubusercontent.com/apache/incubator-opentracing/master/images/apple-store-badge.png" alt="App Store" width="135" height="40" />
+              </a>
+              <a href="https://play.google.com/store/apps/details?id=ai.opencode.mobilecode" target="_blank" rel="noopener noreferrer">
+                <img src="https://play.google.com/intl/en_us/badges/static/images/badges/en/badges.png" alt="Google Play" width="135" height="40" />
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section class="section-shell section download-section" id="descargar">
         <div class="download-card">
           <div class="download-copy">
@@ -165,6 +207,7 @@
       <a class="brand" href="#inicio" aria-label="Volver al inicio"><img src="/brand.svg" width="32" height="32" alt="" /><span>Craft<span class="brand-accent">Code</span></span></a>
       <p>Diseñado para crear con intención.</p>
       <p class="footer-meta"><span id="year"></span> · Licencia MIT · Créditos incluidos en el proyecto</p>
+      <p class="footer-meta">Comunidad: <a href="https://discord.gg/sSuHU6wWQ7" target="_blank" rel="noopener noreferrer">Discord</a></p>
     </footer>
     <script type="module" src="/src/main.js"></script>
   </body>

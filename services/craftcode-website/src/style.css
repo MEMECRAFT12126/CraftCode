@@ -209,7 +209,54 @@ h3 { font-size: 19px; font-weight: 650; letter-spacing: -0.025em; line-height: 1
   .preview-badge { right: 8px; }
   .site-footer { align-items: flex-start; flex-direction: column; gap: 10px; }
   .site-footer .brand { margin-right: 0; }
+
+.mobile-grid {
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  gap: 32px;
+  align-items: flex-start;
 }
+.mobile-info h3 { margin-bottom: 16px; }
+.mobile-info ol {
+  display: grid;
+  gap: 14px 22px;
+  margin-bottom: 24px;
+  padding-left: 20px;
+}
+.mobile-info ol li { padding-left: 20px; position: relative; }
+.mobile-info ol li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 4px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--teal);
+}
+.warning-box {
+  padding: 16px;
+  margin-bottom: 20px;
+  border: 1px solid rgba(79, 231, 211, 0.22);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.015);
+  color: var(--muted);
+  font-size: 14px;
+}
+.warning-box strong { color: var(--text); }
+.store-links {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 20px;
+}
+.store-links a { display: inline-flex; align-items: center; gap: 10px; }
+
+@media (max-width: 1100px) {
+  .mobile-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 1000px) {
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition: none !important; animation: none !important; }
