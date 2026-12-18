@@ -80,6 +80,26 @@ CraftCode can run against a local model server. The portable bundle includes thr
 
 It can also use remote providers by API key. See the website for setup instructions.
 
+### Mobile access
+
+Use the official [OpenCode Mobile app](https://opencode.ai/mobile) as a remote control for CraftCode sessions:
+
+1. Install it from the [App Store](https://apps.apple.com/us/app/opencode/id6788226734) or [Google Play](https://play.google.com/store/apps/details?id=ai.opencode.mobilecode).
+2. On the PC, run `opencode pair --remote` and accept the remote-access prompt if asked.
+3. Scan the QR code or paste the one-time link in the mobile app. The link expires after 5 minutes; after pairing, the mobile credential lasts up to 30 days and remains valid after a gateway restart, so the phone can reconnect without pairing again.
+
+> **Your PC must stay powered on and the CraftCode gateway must be running for models to respond.** If the PC is off, the mobile app may open but models will not respond. This is not a cloud server; Mobile is a remote control for your own machine.
+
+For continuous access, run the gateway under a supervisor at user logon and configure it to restart after a crash. On Windows, the repository includes a Task Scheduler watchdog under [`scripts/windows`](scripts/windows). Register it for your Windows user with:
+
+```powershell
+.\scripts\windows\Install-CraftCodeWatchdog.ps1
+```
+
+NSSM is another option. On Linux/macOS, use systemd, PM2, or Docker. The watchdog uses the signed-in user's existing provider credentials and does not enable remote access; pair with `--remote` yourself and approve its prompt first. It checks the pairing endpoint, retries recovery up to 3 times, and writes logs to `%LOCALAPPDATA%\CraftCode\logs\gateway-watchdog.log`.
+
+See the [Mobile section on the website](https://craftcode-website.onrender.com/#mobile) for details.
+
 ### Documentation
 
 For more information on configuring CraftCode, see the docs in `services/site`.
@@ -95,3 +115,5 @@ Build and attribution notes live in [CRAFTCODE.md](./CRAFTCODE.md).
 ---
 
 **CraftCode** - diseñado para crear con intención.
+
+**Comunidad:** [Discord](https://discord.gg/sSuHU6wWQ7)

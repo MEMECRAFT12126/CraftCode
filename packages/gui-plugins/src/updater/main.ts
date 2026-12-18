@@ -7,6 +7,7 @@ import { MenubarItem, type Plugin } from "@opencode/plugin/gui/main"
 import { Updater } from "@opencode/plugin/gui/updater"
 import { UpdaterPreferences } from "./contract"
 import { logContext } from "./log"
+import { recoverGatewayAfterUpdate } from "./gateway"
 import { make } from "./machine"
 
 const setup: Plugin.MainSetup = async (ctx) => {
@@ -29,6 +30,8 @@ const setup: Plugin.MainSetup = async (ctx) => {
     initial: null,
     from: { settings: "ready", file: "opencode.updater" },
   })
+
+  const stagedVersion = ready.value?.version
 
   // Opt-out preference: check for updates at launch and every 10 minutes. Networks that block the update service
   // would otherwise see a failed connection every 10 minutes; the menu and Settings still check on request.
@@ -108,6 +111,18 @@ const setup: Plugin.MainSetup = async (ctx) => {
   })
 
   publish.changed = () => provider.changed()
+
+  if (platform && stagedVersion === build.version)
+    runFork(
+      Effect.promise(() =>
+        recoverGatewayAfterUpdate({
+          command: ctx.cli.command,
+          version: ctx.cli.version,
+          signal: ctx.signal,
+          log: ctx.log.write,
+        }),
+      ),
+    )
 
   const show = Effect.gen(function* () {
     const state = yield* updater.check

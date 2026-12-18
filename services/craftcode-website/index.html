@@ -27,8 +27,10 @@
       <nav id="main-nav" aria-label="Navegación principal">
         <a href="#caracteristicas">Características</a>
         <a href="#como-funciona">Cómo funciona</a>
+        <a href="#mobile">Mobile</a>
         <a href="#descargar">Descargar</a>
         <a href="#faq">Preguntas</a>
+        <a href="https://discord.gg/sSuHU6wWQ7" target="_blank" rel="noopener noreferrer">Discord</a>
       </nav>
       <a class="header-cta" href="#descargar">Descargar <span aria-hidden="true">↗</span></a>
     </header>
@@ -126,6 +128,42 @@
         </ol>
       </section>
 
+      <section class="section-shell section mobile-section" id="mobile">
+        <div class="section-heading">
+          <p class="eyebrow">CraftCode desde el móvil</p>
+          <h2>Tu PC, en la palma de tu mano.</h2>
+          <p>OpenCode Mobile es un mando a distancia: tus sesiones y modelos siguen ejecutándose en tu computadora.</p>
+        </div>
+        <div class="mobile-grid">
+          <div class="mobile-info">
+            <h3>Conecta tu teléfono</h3>
+            <ol>
+              <li><strong>Instala la app:</strong> OpenCode Mobile para iPhone o Android.</li>
+              <li><strong>En tu PC:</strong> abre una terminal y ejecuta <code>opencode pair --remote</code>. Acepta el aviso de acceso remoto si es la primera vez.</li>
+              <li><strong>En la app:</strong> escanea el QR o pega el enlace que aparece en la terminal.</li>
+            </ol>
+            <p class="mobile-expiry">El QR y el enlace son de un solo uso y caducan en 5 minutos. Después de emparejar, la credencial móvil dura hasta 30 días y sigue siendo válida tras reiniciar el gateway; el teléfono puede reconectarse sin volver a emparejar.</p>
+            <div class="mobile-notice" role="note">
+              <strong>Tu PC debe permanecer encendida y con el gateway activo para que funcionen los modelos.</strong>
+              <p>Si la apagas, la app abre pero los modelos no responden. No es un servidor en la nube: es un mando a distancia de tu propia máquina.</p>
+            </div>
+            <div class="mobile-supervisors">
+              <h3>¿Necesitas mantenerlo activo?</h3>
+              <p>Configura un supervisor para iniciar el gateway al iniciar sesión y volver a levantarlo si se cae. Puedes usar el Programador de tareas o NSSM en Windows, y systemd, PM2 o Docker en Linux/macOS.</p>
+              <p><a href="https://github.com/MEMECRAFT12126/CraftCode/tree/dev/scripts/windows" target="_blank" rel="noopener noreferrer">Scripts de supervisión para Windows <span aria-hidden="true">↗</span></a></p>
+            </div>
+          </div>
+          <div class="mobile-downloads">
+            <h3>Descarga OpenCode Mobile</h3>
+            <p>La app oficial de OpenCode para controlar sesiones de escritorio.</p>
+            <div class="store-links">
+              <a class="button button-quiet mobile-store-button" href="https://apps.apple.com/us/app/opencode/id6788226734" target="_blank" rel="noopener noreferrer">Descargar en App Store <span aria-hidden="true">↗</span></a>
+              <a class="button button-quiet mobile-store-button" href="https://play.google.com/store/apps/details?id=ai.opencode.mobilecode" target="_blank" rel="noopener noreferrer">Disponible en Google Play <span aria-hidden="true">↗</span></a>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section class="section-shell section download-section" id="descargar">
         <div class="download-card">
           <div class="download-copy">
@@ -165,6 +203,7 @@
       <a class="brand" href="#inicio" aria-label="Volver al inicio"><img src="/brand.svg" width="32" height="32" alt="" /><span>Craft<span class="brand-accent">Code</span></span></a>
       <p>Diseñado para crear con intención.</p>
       <p class="footer-meta"><span id="year"></span> · Licencia MIT · Créditos incluidos en el proyecto</p>
+      <p class="footer-meta">Comunidad: <a href="https://discord.gg/sSuHU6wWQ7" target="_blank" rel="noopener noreferrer">Discord</a></p>
     </footer>
     <script type="module" src="/src/main.js"></script>
   </body>
