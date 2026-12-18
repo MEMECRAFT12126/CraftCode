@@ -35,6 +35,8 @@ const installer = "craftcode-desktop-win-x64.exe"
 
 const blockmap = "craftcode-desktop-win-x64.exe.blockmap"
 
+const portable = "craftcode-desktop-win-x64-portable.zip"
+
 const latestPath = path.join(dir, "latest.yml")
 
 const tag = process.env.CRAFTCODE_RELEASE_TAG ?? "craftcode-auto"
@@ -45,7 +47,7 @@ const repo = process.env.CRAFTCODE_RELEASE_REPO ?? "CraftCode"
 
 const token = process.env.CRAFTCODE_GITHUB_TOKEN
 
-const required = [installer, blockmap]
+const required = [installer, blockmap, portable]
 
 const missing = required.filter((file) => !existsSync(path.join(dir, file)))
 
