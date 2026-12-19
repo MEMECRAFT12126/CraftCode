@@ -1,3 +1,7 @@
+[hidden] {
+  display: none !important;
+}
+
 .auth-shell {
   display: grid;
   min-height: 100vh;
