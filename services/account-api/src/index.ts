@@ -113,7 +113,11 @@ async function logout(env: Env, request: Request): Promise<Response> {
   const header = request.headers.get("authorization")
   const match = header === null ? null : /^Bearer (.+)$/.exec(header)
   if (match !== null) {
-    await env.DB.prepare("DELETE FROM auth_sessions WHERE token_hash = ?").bind(await hashToken(match[1] ?? "")).run()
+    try {
+      await env.DB.prepare("DELETE FROM auth_sessions WHERE token_hash = ?").bind(await hashToken(match[1] ?? "")).run()
+    } catch {
+      // Best effort: the client owns the token and it expires on its own.
+    }
   }
   return new Response(null, { status: 204 })
 }
