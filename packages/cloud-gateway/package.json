@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json.schemastore.org/package.json",
+  "name": "@opencode/cloud-gateway",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "CraftCode cloud gateway: registra este PC en el API de cuentas y mantiene el heartbeat para que el dashboard web pueda ver sus sesiones.",
+  "bin": {
+    "craftcode-cloud-gateway": "./src/cli.ts"
+  },
+  "scripts": {
+    "start": "bun run src/cli.ts",
+    "typecheck": "bun check --no-script",
+    "test": "bun test"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:"
+  }
+}

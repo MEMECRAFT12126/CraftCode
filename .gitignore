@@ -14,6 +14,7 @@ dist-node
 ts-dist
 .turbo
 .typecheck-profiles
+.wrangler/
 **/.serena
 .serena/
 **/.omo
