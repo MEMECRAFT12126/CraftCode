@@ -975,6 +975,8 @@
       "name": "craftcode-website",
       "version": "1.0.0",
       "devDependencies": {
+        "@playwright/test": "catalog:",
+        "playwright": "1.60.0",
         "vite": "^8.2.4",
       },
     },

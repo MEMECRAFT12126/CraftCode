@@ -43,3 +43,8 @@ legal-drafts-private/
 # Bun build cache (CLI compile scratch)
 **/.bun-cache/
 
+# Playwright artifacts
+test-results/
+playwright-report/
+blob-report/
+
