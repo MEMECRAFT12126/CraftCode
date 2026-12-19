@@ -1,0 +1,43 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "craftcode-account-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-08-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": {
+    "enabled": true
+  },
+  "env": {
+    "dev": {
+      "name": "craftcode-account-api-dev",
+      "account_id": "4a83a7fcb8671a06b5ce1d4632db1cf9",
+      "vars": {
+        "STAGE": "dev",
+        "TOKEN_TTL_SECONDS": "7776000"
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "craftcode-account-api-dev",
+          "database_id": "1081c2d4-dca7-44b9-8ed8-8aa056582f15"
+        }
+      ]
+    },
+    "production": {
+      "name": "craftcode-account-api-production",
+      "account_id": "4a83a7fcb8671a06b5ce1d4632db1cf9",
+      "vars": {
+        "STAGE": "production",
+        "TOKEN_TTL_SECONDS": "7776000"
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "craftcode-account-api-production",
+          "database_id": "9968e5b1-650f-44b6-a1bb-7dcf5f0540b8"
+        }
+      ]
+    }
+  }
+}

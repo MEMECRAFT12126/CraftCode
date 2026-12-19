@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json.schemastore.org/package.json",
+  "name": "@opencode/account-api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "CraftCode cloud account API: authentication, device registration and read-only session sync (Cloudflare Workers + D1).",
+  "scripts": {
+    "dev": "wrangler dev --env dev",
+    "deploy": "wrangler deploy",
+    "db:migrate:dev": "wrangler d1 migrations apply craftcode-account-api-dev --env dev --remote",
+    "db:migrate:production": "wrangler d1 migrations apply craftcode-account-api-production --env production --remote",
+    "typecheck": "bun check --no-script",
+    "typecheck:tsc": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "catalog:",
+    "@tsconfig/node22": "catalog:",
+    "@typescript/native": "catalog:",
+    "wrangler": "4.110.0"
+  }
+}
