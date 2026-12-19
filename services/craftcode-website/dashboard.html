@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#081f26" />
+    <meta name="description" content="Consulta las sesiones y transcripciones sincronizadas desde tus computadoras con CraftCode." />
+    <link rel="icon" type="image/svg+xml" href="/brand.svg" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/src/dashboard.css" />
+    <title>CraftCode — Tus sesiones</title>
+  </head>
+  <body>
+    <main id="app">
+      <section id="login-view" class="auth-shell">
+        <div class="auth-card">
+          <a class="brand" href="/" aria-label="CraftCode, inicio">
+            <img src="/brand.svg" width="36" height="36" alt="" />
+            <span>Craft<span class="brand-accent">Code</span></span>
+          </a>
+          <p class="eyebrow"><span class="status-dot"></span> Tu nube</p>
+          <h1>Entra a tus sesiones.</h1>
+          <p class="auth-description">Consulta las computadoras conectadas y las transcripciones que el gateway ha subido a la nube.</p>
+          <form id="login-form" autocomplete="on">
+            <label class="field">
+              <span>Correo electrónico</span>
+              <input id="email" type="email" name="email" autocomplete="email" placeholder="tu@correo.com" required />
+            </label>
+            <label class="field">
+              <span>Contraseña</span>
+              <input id="password" type="password" name="password" autocomplete="current-password" placeholder="Tu contraseña" required />
+            </label>
+            <label class="field" id="confirm-field" hidden>
+              <span>Confirmar contraseña</span>
+              <input id="password-confirm" type="password" name="confirm" autocomplete="new-password" placeholder="Repite tu contraseña" />
+            </label>
+            <p id="login-error" class="form-error" role="alert" hidden></p>
+            <button id="login-submit" class="button button-primary button-large" type="submit">Entrar</button>
+          </form>
+          <button id="toggle-register" class="auth-toggle" type="button">¿No tienes cuenta? Créala</button>
+          <p class="auth-note">Esta página es para consultar tus sesiones. Crea una cuenta aquí o ejecuta <code>craftcode-cloud-gateway login</code> en tu PC.</p>
+        </div>
+      </section>
+
+      <div id="app-view" hidden>
+        <header class="app-header">
+          <a class="brand" href="/" aria-label="CraftCode, inicio">
+            <img src="/brand.svg" width="32" height="32" alt="" />
+            <span>Craft<span class="brand-accent">Code</span></span>
+          </a>
+          <div class="app-user">
+            <span id="user-email" class="app-email"></span>
+            <button id="logout-button" class="button button-quiet" type="button">Salir</button>
+          </div>
+        </header>
+
+        <main class="app-shell">
+          <section class="app-intro">
+            <div>
+              <p class="eyebrow">Sincronización</p>
+              <h1>Tus sesiones, en la nube.</h1>
+            </div>
+            <button id="refresh-button" class="button button-quiet" type="button">Actualizar</button>
+          </section>
+
+          <p id="status-message" class="status-message" role="status"></p>
+
+          <div class="app-grid">
+            <section class="panel" aria-labelledby="devices-heading">
+              <h2 id="devices-heading">Computadoras</h2>
+              <div id="devices-list" class="items-list"></div>
+            </section>
+
+            <section class="panel" aria-labelledby="sessions-heading">
+              <h2 id="sessions-heading">Sesiones</h2>
+              <p id="sessions-filter" class="filter-note" hidden></p>
+              <div id="sessions-list" class="items-list"></div>
+            </section>
+          </div>
+
+          <section id="transcript-panel" class="panel transcript-panel" hidden>
+            <div class="transcript-header">
+              <div>
+                <p class="eyebrow">Transcripción</p>
+                <h2 id="transcript-title"></h2>
+                <p id="transcript-meta" class="muted"></p>
+              </div>
+              <button id="back-button" class="button button-quiet" type="button">Volver</button>
+            </div>
+            <div id="transcript-messages" class="transcript"></div>
+          </section>
+        </main>
+
+        <footer class="app-footer">
+          <span>CraftCode · Sesiones sincronizadas de forma local primero.</span>
+          <a href="/">Volver a la página principal</a>
+        </footer>
+      </div>
+    </main>
+    <script type="module" src="/src/dashboard.js"></script>
+  </body>
+</html>
