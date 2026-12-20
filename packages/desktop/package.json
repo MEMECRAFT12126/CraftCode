@@ -23,7 +23,9 @@
   },
   "main": "./out/main/index.js",
   "dependencies": {
+    "@xhayper/discord-rpc": "1.5.1",
     "@zip.js/zip.js": "2.7.62",
+    "discord-rpc": "4.0.1",
     "electron-context-menu": "5.0.0",
     "electron-log": "^5",
     "electron-updater": "6.8.9",
