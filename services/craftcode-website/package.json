@@ -6,7 +6,7 @@
   "description": "Landing pública de CraftCode para descargas y documentación básica.",
   "scripts": {
     "dev": "vite",
-    "build": "node scripts/prepare-download.mjs && vite build",
+    "build": "node scripts/prepare-download.mjs && vite build && node scripts/copy-functions.mjs",
     "preview": "vite preview",
     "test:e2e": "playwright test"
   },

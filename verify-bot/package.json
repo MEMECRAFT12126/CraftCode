@@ -1,0 +1,17 @@
+{
+  "name": "verify-bot",
+  "version": "1.0.0",
+  "description": "CraftCode Discord verification bot: posts the verify announcement with a button linking to /verify/start.",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "discord.js": "^14.28.1",
+    "dotenv": "^18.0.10"
+  }
+}
