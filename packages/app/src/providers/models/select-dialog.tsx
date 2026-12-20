@@ -86,6 +86,38 @@ type ModelItem = ReturnType<ModelState["list"]>[number]
 
 const favoriteKeybind = parseKeybind("mod+f")
 
+// The Auto Free sentinel is not a catalog model: the server resolves it to a free model and
+// rotates to the next one when the current free model hits its usage limit. It is committed as
+// `opencode/__auto_free__` and rendered as its own first row.
+const AUTO_FREE_PROVIDER = "opencode"
+const AUTO_FREE_MODEL = "__auto_free__"
+
+const autoFreeItem = (): ModelItem => ({
+  id: AUTO_FREE_MODEL,
+  providerID: AUTO_FREE_PROVIDER,
+  api: { id: AUTO_FREE_MODEL, url: "", npm: "" },
+  name: "Auto Free",
+  family: "auto",
+  capabilities: {
+    temperature: true,
+    reasoning: true,
+    attachment: true,
+    toolcall: true,
+    input: { text: true, audio: false, image: true, video: false, pdf: true },
+    output: { text: true, audio: false, image: false, video: false, pdf: false },
+    interleaved: false,
+  },
+  cost: { input: 0, output: 0, cache: { read: 0, write: 0 } },
+  limit: { context: 200_000, output: 32_000 },
+  status: "active",
+  options: {},
+  headers: {},
+  release_date: "2026-01-01T00:00:00.000Z",
+  variants: {},
+  provider: { id: AUTO_FREE_PROVIDER, name: "OpenCode", source: "config", env: [], options: {}, models: {} },
+  latest: false,
+})
+
 const modelKey = (model: ModelItem) => `${model.provider.id}:${model.id}`
 
 const sortModelGroups = (a: { category: string; items: ModelItem[] }, b: { category: string; items: ModelItem[] }) => {
@@ -128,6 +160,9 @@ const ModelList: Component<{
     active: "",
     collapsed: {},
   })
+
+  const autoFreeKey = createMemo(() => modelKey(controller.autoFree()))
+  const isAutoFreeSelected = () => controller.current() === autoFreeKey()
 
   const models = createMemo(() => controller.models(store.search))
   const modelGroups = createMemo(() => controller.groups(models()))
@@ -281,9 +316,40 @@ const ModelList: Component<{
           classList={{ "h-full px-4": !props.mobile, "max-h-[min(360px,40dvh)]": props.mobile }}
         >
           <Show
-            when={models().length > 0}
+            when={models().length > 0 || controller.autoFree()}
             fallback={<div class="settings-models-status">{language.t("dialog.model.empty")}</div>}
           >
+            <button
+              type="button"
+              data-component="settings-row"
+              data-option-key={modelKey(controller.autoFree())}
+              aria-pressed={isAutoFreeSelected()}
+              class="-mx-4 w-[calc(100%+32px)] px-4 text-start first:rounded-t-lg last:rounded-b-lg hover:bg-v2-overlay-simple-overlay-hover focus-visible:-outline-offset-2"
+              classList={{ "bg-v2-overlay-simple-overlay-hover": store.active === modelKey(controller.autoFree()) }}
+              onMouseEnter={() => setStore("active", modelKey(controller.autoFree()))}
+              onMouseLeave={() => setStore("active", "")}
+              onClick={() => controller.select(controller.autoFree())}
+            >
+              <div data-slot="settings-row-copy">
+                <div data-slot="settings-row-title" class="flex items-center gap-2">
+                  <Tooltip
+                    inactive={props.mobile}
+                    placement="right-start"
+                    gutter={12}
+                    openDelay={0}
+                    value={<ModelTooltip model={controller.autoFree()} latest={false} free v2 />}
+                  >
+                    <span class="min-w-0 truncate">{language.t("dialog.model.autoFree")}</span>
+                  </Tooltip>
+                  <Badge class="shrink-0">{language.t("model.tag.free")}</Badge>
+                </div>
+              </div>
+              <div data-slot="settings-row-control" class="size-4">
+                <Show when={isAutoFreeSelected()}>
+                  <Icon name="check" class="shrink-0 text-v2-icon-icon-base" />
+                </Show>
+              </div>
+            </button>
             <ProviderModelSections
               groups={modelGroups()}
               expanded={expanded}
@@ -476,21 +542,26 @@ function createModelSelectorController(input: {
   const visible = (item: ModelItem) => model.visible({ modelID: item.id, providerID: item.provider.id })
   const inProvider = (item: ModelItem) => !input.provider() || item.provider.id === input.provider()
 
-  const allModels = createMemo(() =>
-    model
+  const allModels = createMemo(() => {
+    const catalog = model
       .list()
       .filter((item) => visible(item) && inProvider(item))
-      .toSorted((a, b) => a.name.localeCompare(b.name)),
-  )
+      .toSorted((a, b) => a.name.localeCompare(b.name))
+    return [...catalog, autoFreeItem()]
+  })
+
+  const isAutoFree = (item: ModelItem) => item.id === AUTO_FREE_MODEL && item.provider.id === AUTO_FREE_PROVIDER
 
   return {
     all: () => model.list().filter(inProvider),
+    autoFree: () => autoFreeItem(),
     models: (search: string) => {
       const query = search.trim()
+      const list = allModels().filter((item) => !isAutoFree(item))
 
-      if (!query) return allModels()
+      if (!query) return list
 
-      return allModels().filter((item) => matchesModelSearch(query, [item.name, item.id, item.provider.name]))
+      return list.filter((item) => matchesModelSearch(query, [item.name, item.id, item.provider.name]))
     },
     groups: (models: ModelItem[]) =>
       [...Map.groupBy(models, (item) => item.provider.id)]

@@ -243,6 +243,7 @@ export const dict = {
   "dialog.model.favorites": "Favorites",
   "dialog.model.recent": "Recent",
   "dialog.model.group.free": "Free",
+  "dialog.model.autoFree": "Auto Free",
   "dialog.model.plan.go": "Go",
   "dialog.model.account.title": "{{provider}} · {{account}}",
   "dialog.model.account.manage": "Manage accounts",

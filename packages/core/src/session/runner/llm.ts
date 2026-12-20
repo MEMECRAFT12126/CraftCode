@@ -46,6 +46,17 @@ import { MAX_STEPS_PROMPT } from "./max-steps.js"
 const CONTINUE_AFTER_OUTPUT_LIMIT =
   "Your last response hit the output token limit (stop reason: length). Do not apologize, recap, or repeat yourself. Break the remaining work into smaller pieces."
 
+const EXHAUSTION_TYPES = new Set([
+  "provider.rate-limit",
+  "provider.quota",
+  "provider.free-limit",
+  "provider.chatgpt-limit",
+  "provider.chatgpt-workspace-limit",
+  "provider.budget-limit",
+])
+
+const isExhaustion = (error: { readonly type: string }) => EXHAUSTION_TYPES.has(error.type)
+
 type DrainInput = Parameters<Interface["drain"]>[0]
 
 const layer = Layer.effect(
@@ -390,6 +401,14 @@ const layer = Layer.effect(
           }),
           Retry: Effect.fnUntraced(function* (outcome) {
             retryAttempt = outcome.decision.attempt
+            // Auto-free: when a free model hits its usage/quota limit, move to the next free model.
+            if (isExhaustion(outcome.error)) {
+              const advanced = yield* context.advanceAutoFree(sessionID, loaded.model)
+              if (advanced) {
+                // The next retry iteration re-reads the context and resolves the advanced sentinel model.
+                assistantMessageID = SessionMessage.ID.create()
+              }
+            }
             yield* retry
               .wait({
                 decision: outcome.decision,

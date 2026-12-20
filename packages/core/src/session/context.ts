@@ -1,9 +1,19 @@
 export * as SessionContext from "./context.js"
 
 import { Model } from "../model.js"
+import { Provider } from "@opencode/schema/provider"
 import { Permission } from "../permission.js"
 import { Context, Effect, Layer } from "effect"
+import { eq } from "drizzle-orm"
 import { Agent } from "../agent.js"
+import { SessionTable } from "./sql.js"
+import {
+  AUTO_FREE_MODEL,
+  AUTO_FREE_PROVIDER,
+  autoFreeIndex,
+  isAutoFree,
+  nextAutoFreeIndex,
+} from "./auto-free.js"
 import type { SessionRequestKind } from "@opencode/plugin/effect/session"
 import { CodeModeAgents } from "../codemode/agents.js"
 import { CodeModeApi } from "../codemode/api.js"
@@ -75,6 +85,15 @@ export interface Interface {
     session: SessionSchema.Info,
     request: { readonly kind: SessionRequestKind; readonly agent: Agent.ID },
   ) => Effect.Effect<SessionRunnerModel.Resolved, SessionRunnerModel.Error>
+  /**
+   * When the session uses the auto-free sentinel and `current` is one of its free models, advance to the next
+   * free model and persist the new index. Returns the next resolved model, or undefined when there is no next
+   * free model (exhausted) or auto-free is not active.
+   */
+  readonly advanceAutoFree: (
+    sessionID: SessionSchema.ID,
+    current: SessionRunnerModel.Resolved,
+  ) => Effect.Effect<boolean>
   /** Selects auxiliary title capabilities without instruction or tool preflight. */
   readonly selectTitle: (session: SessionSchema.Info) => Effect.Effect<
     | {
@@ -267,7 +286,28 @@ const layer = Layer.effect(
       }
     })
 
-    return Service.of({ select, load, resolveModel, selectTitle, request })
+    const advanceAutoFree = Effect.fn("SessionContext.advanceAutoFree")(function* (
+      sessionID: SessionSchema.ID,
+      current: SessionRunnerModel.Resolved,
+    ) {
+      const session = yield* store.get(sessionID)
+      if (!session?.model || !isAutoFree(session.model)) return false
+      const catalog = yield* model.available()
+      const currentInfo = catalog.find((m) => m.providerID === current.ref.providerID && m.id === current.ref.id)
+      if (!currentInfo) return false
+      const index = autoFreeIndex(catalog, currentInfo)
+      const next = nextAutoFreeIndex(catalog, index)
+      if (next.exhausted) return false
+      const ref = Model.Ref.make({
+        providerID: Provider.ID.make(AUTO_FREE_PROVIDER),
+        id: Model.ID.make(AUTO_FREE_MODEL),
+        variant: Model.VariantID.make(String(next.index)),
+      })
+      yield* db.update(SessionTable).set({ model: ref }).where(eq(SessionTable.id, sessionID)).pipe(Effect.orDie)
+      return true
+    })
+
+    return Service.of({ select, load, resolveModel, selectTitle, request, advanceAutoFree })
   }),
 )
 
