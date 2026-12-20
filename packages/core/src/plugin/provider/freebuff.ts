@@ -79,51 +79,84 @@ function oauth(http: HttpClient.HttpClient, app: App.Info): IntegrationOAuthMeth
         if (verification.protocol !== "https:" && verification.protocol !== "http:")
           return yield* Effect.fail(new Error("Freebuff returned an invalid sign-in URL"))
 
+        // Transient failures (network, 5xx) during sign-in polling are retried with bounded backoff so a blip
+        // doesn't abort an otherwise valid sign-in. 401 and empty 2xx mean the browser has not finished and are
+        // retried on a fixed cadence. The overall attempt count is bounded by the code lifetime.
+        const MAX_ATTEMPTS = 30
+        const backoff = (attempt: number) => Math.min(30_000, 2_000 * 2 ** attempt)
+
         const poll = (): Effect.Effect<Credential.OAuth, unknown> =>
           Effect.gen(function* () {
-            if ((yield* Clock.currentTimeMillis) - created >= lifetime)
-              return yield* Effect.fail(new Error("Freebuff authorization expired"))
+            for (let attempt = 0; ; attempt++) {
+              if ((yield* Clock.currentTimeMillis) - created >= lifetime)
+                return yield* Effect.fail(new Error("Freebuff authorization expired"))
 
-            const response = yield* client.execute(
-              HttpClientRequest.get(
-                `${accountURL}/api/auth/cli/status?${new URLSearchParams({
-                  fingerprintId,
-                  fingerprintHash: code.fingerprintHash,
-                  expiresAt: String(code.expiresAt),
-                }).toString()}`,
-              ),
-            )
-            const status = yield* HttpClientResponse.filterStatusOk(response).pipe(
-              Effect.flatMap(HttpClientResponse.schemaBodyJson(LoginStatus)),
-              Effect.option,
-            )
-            if (Option.isNone(status)) {
-              // Only 401 means the browser has not finished; anything else still fails the sign-in.
-              if (response.status !== 401)
+              // `execute` returns a response for any HTTP status and only fails on transport errors.
+              const outcome = yield* client.execute(getStatus).pipe(
+                Effect.match({
+                  onFailure: (error) => ({ _tag: "transport" as const, error }),
+                  onSuccess: (response) => ({ _tag: "response" as const, response }),
+                }),
+              )
+
+              if (outcome._tag === "transport") {
+                // Transport/network failure: transient, retry with backoff while attempts remain.
+                if (attempt < MAX_ATTEMPTS) {
+                  yield* Effect.sleep(backoff(attempt))
+                  continue
+                }
                 return yield* Effect.fail(new Error("Freebuff authorization could not be checked"))
-              yield* Effect.sleep("2 seconds")
-              return yield* poll()
+              }
+
+              const response = outcome.response
+              if (response.status === 401) {
+                // Authorization pending: the browser has not finished.
+                yield* Effect.sleep("2 seconds")
+                continue
+              }
+              if (response.status >= 200 && response.status < 300) {
+                const body = yield* HttpClientResponse.schemaBodyJson(LoginStatus)(response).pipe(
+                  Effect.match({
+                    onFailure: () => undefined,
+                    onSuccess: (value) => value,
+                  }),
+                )
+                const user = body?.user
+                if (!user) {
+                  yield* Effect.sleep("2 seconds")
+                  continue
+                }
+                return Credential.OAuth.make({
+                  type: "oauth",
+                  methodID,
+                  access: user.authToken,
+                  refresh: user.authToken,
+                  expires: 0,
+                  metadata: {
+                    email: user.email,
+                    name: user.name ?? undefined,
+                    id: user.id,
+                    fingerprintId,
+                    fingerprintHash: code.fingerprintHash,
+                  },
+                })
+              }
+              if (response.status >= 500 && attempt < MAX_ATTEMPTS) {
+                yield* Effect.sleep(backoff(attempt))
+                continue
+              }
+              // A definitive 4xx (other than 401) or exhausted retries: fail the sign-in.
+              return yield* Effect.fail(new Error("Freebuff authorization could not be checked"))
             }
-            const user = status.value.user
-            if (!user) {
-              yield* Effect.sleep("2 seconds")
-              return yield* poll()
-            }
-            return Credential.OAuth.make({
-              type: "oauth",
-              methodID,
-              access: user.authToken,
-              refresh: user.authToken,
-              expires: 0,
-              metadata: {
-                email: user.email,
-                name: user.name ?? undefined,
-                id: user.id,
-                fingerprintId,
-                fingerprintHash: code.fingerprintHash,
-              },
-            })
           })
+
+        const getStatus = HttpClientRequest.get(
+          `${accountURL}/api/auth/cli/status?${new URLSearchParams({
+            fingerprintId,
+            fingerprintHash: code.fingerprintHash,
+            expiresAt: String(code.expiresAt),
+          }).toString()}`,
+        )
 
         return {
           mode: "auto" as const,

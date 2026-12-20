@@ -107,6 +107,45 @@ describe("FreebuffPlugin", () => {
     }),
   )
 
+  it.live("retries transient 5xx during sign-in instead of failing", () =>
+    Effect.gen(function* () {
+      const requests: HttpClientRequest.HttpClientRequest[] = []
+      const replies = [
+        Response.json({ loginUrl: "https://freebuff.com/login?auth_code=test", fingerprintHash: "hash", expiresAt: 1796787776910 }),
+        Response.json({ error: "internal" }, { status: 500 }),
+        Response.json({
+          user: { id: "user-1", email: "dev@example.com", name: "Dev", authToken: "freebuff-account-token" },
+        }),
+      ]
+      const http = HttpClient.make((request) =>
+        Effect.sync(() => {
+          requests.push(request)
+          const response = replies.shift()
+          if (!response) throw new Error(`Unexpected request: ${request.url}`)
+          return HttpClientResponse.fromWeb(request, response)
+        }),
+      )
+      const integrations = yield* Integration.Service
+      yield* addPlugin().pipe(Effect.provideService(HttpClient.HttpClient, http))
+
+      const attempt = yield* integrations.oauth.connect({ integrationID, methodID })
+      const status = yield* integrations.oauth.status({ integrationID, attemptID: attempt.attemptID }).pipe(
+        Effect.repeat({
+          until: (value) => value.status !== "pending",
+          schedule: Schedule.spaced("10 millis"),
+          times: 500,
+        }),
+        Effect.timeout("15 seconds"),
+      )
+
+      expect(status.status).toBe("complete")
+      // POST code, then two status polls: the 500 was retried rather than aborting sign-in.
+      expect(requests).toHaveLength(3)
+      expect(requests[1]?.method).toBe("GET")
+      expect(requests[2]?.method).toBe("GET")
+    }),
+  )
+
   it.live("stops waiting after the sign-in code lifetime", () =>
     Effect.gen(function* () {
       const requests: HttpClientRequest.HttpClientRequest[] = []
