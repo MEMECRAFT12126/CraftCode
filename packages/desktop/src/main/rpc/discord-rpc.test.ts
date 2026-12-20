@@ -178,23 +178,30 @@ test("guarda los últimos tres archivos, en orden y con ruta relativa", async ()
   await presence.disconnect()
 })
 
-test("throttlea los updates a ~15 segundos", async () => {
+test("throttlea los updates idénticos a ~15 segundos", async () => {
   const fake = new FakeClient()
   const presence = create(fake)
   presence.setSession("sesion")
   await presence.connect()
   await flush()
-  const afterConnect = fake.activities.length
-  expect(afterConnect).toBeGreaterThan(0)
+  expect(fake.activities.length).toBe(1)
 
-  presence.setState({ type: "dictating" })
+  advance(20_000)
+  presence.setState({ type: "transcribing" })
   await flush()
-  expect(fake.activities.length).toBe(afterConnect)
+  expect(fake.activities.length).toBe(2)
+  expect(last(fake).state).toContain("Transcribiendo…")
 
+  // Mismo contenido sin esperar: no debe reenviarse.
+  presence.setState({ type: "transcribing" })
+  await flush()
+  expect(fake.activities.length).toBe(2)
+
+  // Transcurridos los 15 s se vuelve a enviar aunque el contenido sea igual.
   advance(16_000)
   presence.setState({ type: "transcribing" })
   await flush()
-  expect(fake.activities.length).toBe(afterConnect + 1)
+  expect(fake.activities.length).toBe(3)
   expect(last(fake).state).toContain("Transcribiendo…")
 
   await presence.disconnect()

@@ -19,6 +19,7 @@ type DesktopFileAPI = Pick<
   | "startFileDrag"
   | "readClipboardImage"
   | "writeClipboardText"
+  | "pushPresenceRecentFile"
 >
 
 export function createDesktopFiles(api: DesktopFileAPI, os: DesktopOS) {
@@ -73,8 +74,14 @@ export function createDesktopFiles(api: DesktopFileAPI, os: DesktopOS) {
     openAttachmentPickerDialog,
     openFilePathPickerDialog,
     getPathForFile: (file: File) => attachmentPaths.get(file) ?? api.getPathForFile(file),
-    saveFile: (options: { title?: string; defaultPath?: string }, content: string) =>
-      api.saveFile({ title: options.title, defaultPath: options.defaultPath }, content),
+    saveFile: async (options: { title?: string; defaultPath?: string }, content: string) => {
+      const saved = await api.saveFile({ title: options.title, defaultPath: options.defaultPath }, content)
+      const path = options.defaultPath
+      if (saved && path && (/^[A-Za-z]:[\\/]/.test(path) || path.startsWith("/"))) {
+        void api.pushPresenceRecentFile(path)
+      }
+      return saved
+    },
     openExternal: (url: string) => api.openExternal(url),
     openBrowser: (url: string) => api.openBrowser(url),
     async openPath(path: string, app?: string) {

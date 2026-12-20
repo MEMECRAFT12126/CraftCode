@@ -102,15 +102,23 @@ function reduceRecentFiles(
   root?: string,
 ): RecentFile[] {
   const relative = toRelativePath(path, root)
-  if (!relative) return previous
+  if (!relative) return previous as RecentFile[]
   const next = previous.filter((file) => file.path !== relative)
   next.unshift({ path: relative, timestamp: Date.now() })
   return next.slice(0, MAX_RECENT_FILES)
 }
 
-function shouldSend(lastSentAt: number, force = false): boolean {
-  if (force) return true
-  return Date.now() - lastSentAt >= UPDATE_THROTTLE_MS
+function activityEqual(a: SetActivity, b: SetActivity): boolean {
+  if (a.details !== b.details) return false
+  if (a.state !== b.state) return false
+  if (a.startTimestamp !== b.startTimestamp) return false
+  if ((a.buttons ?? []).length !== (b.buttons ?? []).length) return false
+  for (let i = 0; i < (a.buttons ?? []).length; i += 1) {
+    const x = a.buttons?.[i]
+    const y = b.buttons?.[i]
+    if (x?.label !== y?.label || x?.url !== y?.url) return false
+  }
+  return true
 }
 
 function buildActivity(config: {
@@ -161,12 +169,11 @@ export function createDiscordPresence(options: DiscordPresenceOptions): DiscordP
   let state: PresenceState = { type: "idle" }
   let recentFiles: RecentFile[] = []
   let lastSentAt = 0
+  let lastSentActivity: SetActivity | null = null
 
   const send = async (force = false) => {
     if (!enabled || !client || disposed) return
     const now = Date.now()
-    if (!shouldSend(lastSentAt, now, force)) return
-    lastSentAt = now
     const activity = buildActivity({
       sessionName,
       state,
@@ -176,6 +183,16 @@ export function createDiscordPresence(options: DiscordPresenceOptions): DiscordP
       buttonText: options.buttonText,
       root: options.root,
     })
+    if (
+      !force &&
+      lastSentActivity !== null &&
+      activityEqual(activity, lastSentActivity) &&
+      now - lastSentAt < UPDATE_THROTTLE_MS
+    ) {
+      return
+    }
+    lastSentAt = now
+    lastSentActivity = activity
     try {
       await client.user.setActivity(activity)
     } catch {
@@ -208,11 +225,9 @@ export function createDiscordPresence(options: DiscordPresenceOptions): DiscordP
       client = createClient(options.clientId)
       client.on("ready", () => {
         reconnectAttempts = 0
-        void send(true)
       })
       client.on("connected", () => {
         reconnectAttempts = 0
-        void send(true)
       })
       client.on("disconnected", () => {
         client = null
@@ -220,7 +235,7 @@ export function createDiscordPresence(options: DiscordPresenceOptions): DiscordP
         scheduleReconnect()
       })
       await client.connect()
-      void send()
+      void send(true)
     } catch {
       enabled = false
       client = null

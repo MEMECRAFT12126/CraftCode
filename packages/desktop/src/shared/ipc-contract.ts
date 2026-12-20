@@ -60,3 +60,9 @@ export type ClipboardImage = {
   width: number
   height: number
 }
+
+export type PresenceState =
+  | { type: "idle" }
+  | { type: "dictating" }
+  | { type: "transcribing" }
+  | { type: "editing"; file: string }

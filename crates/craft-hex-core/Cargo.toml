@@ -1,0 +1,21 @@
+[package]
+name = "craft-hex-core"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.75"
+description = "Typed adapters for the Hex dictation app's local API (discovery file, /health, /control)"
+license = "MIT"
+repository = "https://github.com/craftcode/craftcode"
+keywords = ["hex", "dictation", "local-api"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# Deliberately no HTTP stack dependency: the local API speaks HTTP/1.1 over
+# loopback with bearer auth, so the client implements a minimal loopback-only
+# transport in `http`. Fewer dependencies, smaller supply chain, and no TLS
+# code path (the API never leaves 127.0.0.1).
+
+[profile.release]
+strip = true

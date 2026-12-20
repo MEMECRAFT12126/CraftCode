@@ -100,4 +100,9 @@ export const api: ElectronAPI = {
   setKeepServiceRunning: (enabled) => invoke("AppSetKeepServiceRunning", { enabled }),
   recordFatalRendererError: (error) => invoke("AppRecordFatalRendererError", { error }),
   setNativeTranslations: (bundle) => invoke("AppSetNativeTranslations", { value: bundle }),
+  setPresenceSession: (name) => invoke("PresenceSetSession", { name }),
+  setPresenceState: (state) =>
+    invoke("PresenceSetState", state.type === "editing" ? { type: "editing", file: state.file } : { type: state.type }),
+  pushPresenceRecentFile: (path) => invoke("PresencePushRecentFile", { path }),
+  getPresenceStatus: () => invoke("PresenceGetStatus"),
 }

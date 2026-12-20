@@ -1,5 +1,6 @@
 import type { DesktopMenuAction, DesktopZoomLevel } from "@opencode/app/desktop-menu"
 import type { DesktopNativeBundle } from "@opencode/app/i18n/desktop-native"
+import type { PresenceState } from "../shared/ipc-contract"
 import type { StorageSnapshot } from "../shared/ipc-transport"
 import type { WindowBootstrap } from "../shared/window-bootstrap"
 import type {
@@ -93,4 +94,8 @@ export type ElectronAPI = {
   setKeepServiceRunning(enabled: boolean): Promise<void>
   recordFatalRendererError(error: FatalRendererError): Promise<void>
   setNativeTranslations(bundle: DesktopNativeBundle): Promise<void>
+  setPresenceSession(name: string): Promise<void>
+  setPresenceState(state: PresenceState): Promise<void>
+  pushPresenceRecentFile(path: string): Promise<void>
+  getPresenceStatus(): Promise<{ enabled: boolean; connected: boolean }>
 }

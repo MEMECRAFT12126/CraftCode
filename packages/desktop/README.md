@@ -34,6 +34,25 @@ downloads the published dev CLI, `beta` downloads the beta CLI, and `prod`/`late
 `bun dev` is separate from packaging: it uses local renderer/server mode, the dev app identity, and the CLI source by
 default. `bun dev --download-server <version>` instead downloads that CLI version for local development.
 
+## Discord Rich Presence
+
+When `DISCORD_CLIENT_ID` is set (an app from the Discord Developer Portal), the desktop shows your
+activity in Discord: the session name, the current state (dictating, transcribing, or editing a file),
+and the three most recently saved files, with a button to the app URL. Leave it unset to disable presence
+without affecting the app. The values live in `.env` (copy `.env.example`) or the process environment.
+
+| Variable                 | Meaning                                                                        |
+| ------------------------ | ------------------------------------------------------------------------------ |
+| `DISCORD_CLIENT_ID`      | Discord app client ID. Empty disables presence.                                |
+| `DISCORD_RPC_BUTTON_URL` | Optional activity button URL.                                                  |
+| `SESSION_NAME`           | Optional session/activity name (defaults to `CraftCode`).                      |
+| `DISCORD_RPC_ROOT`       | Optional path prefix stripped from recent-file paths (the workspace root).     |
+
+The renderer reports state through `setPresenceSession`, `setPresenceState` and
+`pushPresenceRecentFile` (`window.electron` / the desktop API), and `getPresenceStatus` reports whether
+presence is enabled and connected. State changes are throttled to Discord's ~15 s for identical content
+and sent immediately when the content changes.
+
 ## Beta channel
 
 Every push to the `beta` branch publishes OpenCode Beta (`ai.opencode.desktop.beta`) as version `0.0.0-beta-<run>` to
