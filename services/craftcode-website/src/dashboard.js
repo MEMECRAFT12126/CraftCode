@@ -23,6 +23,7 @@ const transcriptPanel = document.querySelector("#transcript-panel")
 const transcriptTitle = document.querySelector("#transcript-title")
 const transcriptMeta = document.querySelector("#transcript-meta")
 const transcriptMessages = document.querySelector("#transcript-messages")
+const clearSessionButton = document.querySelector("#clear-session")
 const backButton = document.querySelector("#back-button")
 
 let token = localStorage.getItem(TOKEN_KEY)
@@ -398,6 +399,23 @@ logoutButton.addEventListener("click", async () => {
   toggleRegister.textContent = "¿No tienes cuenta? Créala"
   localStorage.removeItem(TOKEN_KEY)
   showLogin()
+})
+
+clearSessionButton.addEventListener("click", () => {
+  token = null
+  user = null
+  devices = []
+  sessions = []
+  selectedDeviceId = null
+  transcriptPanel.hidden = true
+  transcriptMessages.replaceChildren()
+  registering = false
+  confirmField.hidden = true
+  passwordConfirm.required = false
+  loginSubmit.textContent = "Entrar"
+  toggleRegister.textContent = "¿No tienes cuenta? Créala"
+  localStorage.removeItem(TOKEN_KEY)
+  showLogin("Sesión limpiada. Inicia sesión de nuevo.")
 })
 
 refreshButton.addEventListener("click", () => refresh())

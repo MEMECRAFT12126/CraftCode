@@ -23,7 +23,7 @@ const extra = [
 ]
 
 const secondaryDescriptions: Record<string, string> = {
-  "https://discord.gg/opencode": "chat with the team and other users",
+  "https://discord.gg/zDWVqyPyfW": "chat with the team and other users",
   "/press": "press kit and facts",
   "/brand": "logos, colors and usage",
   "/legal": "privacy policy and terms",
