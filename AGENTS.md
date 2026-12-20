@@ -209,6 +209,13 @@ const table = sqliteTable("session", {
 - Local `typecheck` scripts use `bun check`. CI and package publishing run `typecheck:tsc`, which uses the official TypeScript compiler (`@typescript/native`). When the two disagree, `tsc` is the source of truth; reproduce with `bun run typecheck:tsc` from the package directory.
 - `bun check` aims to match TypeScript 7.1, not the `7.0.2` that `process.versions.typescript` reports (oven-sh/bun#46536). When `bun check` and `tsc` from the pinned `@typescript/native` report different errors, file a minimal, dependency-free repro at https://github.com/oven-sh/bun/issues, with the output of both. `bun check` writes no declaration files, so declaration-emit errors such as TS5088 or TS2883 are expected to appear only in `tsc`; do not report those.
 
+## Agent Parity
+
+- `feature/agent-parity` adds agent-parity features and must never target `main`; target `dev` and base from `origin/dev`.
+- The implementation is `packages/core/src/parity` (library), `packages/cli/src/commands/handlers/parity.ts` (CLI), and `packages/core/src/parity/e2e.test.ts` (end-to-end runtime test). Run `make parity-test` or `bun run test:parity` for parity tests; `make build` builds core, CLI and desktop.
+- MCP, hooks, subagents, modes and mode rules are opt-in under `.craftcode/`; keep configuration parsing at the boundary and typed values inward.
+- Do not add dependencies that core cannot load. The parity runtime must stay usable without a browser/Playwright install, MCP servers or LSP binaries; failures must surface as tool/runtime errors rather than import-time failures.
+
 ## Plugin Loading
 
 - Plugins load asynchronously. Server handlers never wait for them (`Plugin.awaitActivation`), never retry until something appears, and never turn slow plugins into a timeout or 503. This applies to reads and to actions such as `generate.*`, `rpc.call`, `vcs.init` and `websearch.query`.

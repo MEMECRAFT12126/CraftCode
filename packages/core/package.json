@@ -28,6 +28,8 @@
     "typecheck:tsc": "tsc -b tsconfig.json tsconfig.tests.json"
   },
   "exports": {
+    "./parity": "./src/parity/index.ts",
+    "./parity/*": "./src/parity/*.ts",
     "./*": "./src/*.ts"
   },
   "imports": {

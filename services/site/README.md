@@ -55,6 +55,7 @@ version's assets only, so tabs opened on the rolled-back build reload once.
 
 The V2 docs at `/docs` and the V1 docs at `/v1/docs` are part of this app (`src/docs/`, see `src/docs/AGENTS.md`).
 `script/build.ts` prerenders them into the Worker's assets after `vite build`. A `/docs` URL without a V2 page
-redirects to the same path on the V1 docs.
+redirects to the same path on the V1 docs. `docs/agent-parity.md` is the implementation reference for the
+`feature/agent-parity` branch; it is not a public docs page.
 
 ## This project was created with the [Solid CLI](https://github.com/solidjs-community/solid-cli)

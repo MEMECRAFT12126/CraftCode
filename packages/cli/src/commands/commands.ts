@@ -519,6 +519,20 @@ const Root = Spec.make(typeof OPENCODE_CLI_NAME === "string" ? OPENCODE_CLI_NAME
         }),
       ],
     }),
+    Spec.make("parity", {
+      description: "Agent parity utilities: sessions, checkpoints, MCP, tasks, memory, modes and hooks",
+      params: {
+        command: Argument.String("command").pipe(
+          Argument.withDescription("Command, for example: 'sessions list', 'checkpoints rewind <id>'"),
+        ),
+        value: Argument.String("value").pipe(Argument.optional),
+        second: Argument.String("second").pipe(Argument.optional),
+        json: Flag.Boolean("json").pipe(
+          Flag.withDescription("Output JSON where supported"),
+          Flag.withDefault(false),
+        ),
+      },
+    }),
     Spec.make("service", {
       description: "Manage the background server",
       commands: [
