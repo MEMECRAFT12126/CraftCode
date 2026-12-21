@@ -3,6 +3,7 @@ export * as SessionAutoFree from "./auto-free.js"
 import type { Model } from "@opencode/schema/model"
 
 export const AUTO_FREE_PROVIDER = "opencode"
+export const FREE_MODEL_PROVIDER = "freemodel"
 export const AUTO_FREE_MODEL = "__auto_free__"
 
 export type AutoFreeRef = { readonly providerID: string; readonly id: string; readonly variant?: string }
@@ -17,7 +18,8 @@ export const parseIndex = (variant: string | undefined): number => {
 }
 
 export const isFreeModel = (model: Model.Info) =>
-  model.providerID === AUTO_FREE_PROVIDER && model.cost.every((c) => c.input === 0)
+  (model.providerID === AUTO_FREE_PROVIDER || model.providerID === FREE_MODEL_PROVIDER) &&
+  model.cost.every((c) => c.input === 0)
 
 export const freeModels = (available: ReadonlyArray<Model.Info>): ReadonlyArray<Model.Info> =>
   available.filter(isFreeModel)
