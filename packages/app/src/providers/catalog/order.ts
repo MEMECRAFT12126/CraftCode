@@ -3,8 +3,6 @@
 export const popularProviders = [
   "opencode-go",
   "opencode",
-  "freemodel",
-  "freebuff",
   "google-ai-plan",
   "openai",
   "xai",

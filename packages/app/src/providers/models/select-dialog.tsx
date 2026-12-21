@@ -168,6 +168,12 @@ const ModelList: Component<{
   const modelGroups = createMemo(() => controller.groups(models()))
   const expanded = (provider: string) => store.search.length > 0 || !store.collapsed[provider]
 
+  // Hay modelos gratis disponibles en el catálogo (sin contar el sentinel Auto Free).
+  const hasFreeModels = createMemo(() => {
+    const split = splitFreeModels(modelGroups())
+    return split.free !== undefined && split.free.items.length > 0
+  })
+
   // Rows in display order: ProviderModelSections lists the free models last.
   const visibleModels = () => {
     const split = splitFreeModels(modelGroups())
@@ -319,44 +325,97 @@ const ModelList: Component<{
             when={models().length > 0 || controller.autoFree()}
             fallback={<div class="settings-models-status">{language.t("dialog.model.empty")}</div>}
           >
-            <button
-              type="button"
-              data-component="settings-row"
-              data-option-key={modelKey(controller.autoFree())}
-              aria-pressed={isAutoFreeSelected()}
-              class="-mx-4 w-[calc(100%+32px)] px-4 text-start first:rounded-t-lg last:rounded-b-lg hover:bg-v2-overlay-simple-overlay-hover focus-visible:-outline-offset-2"
-              classList={{ "bg-v2-overlay-simple-overlay-hover": store.active === modelKey(controller.autoFree()) }}
-              onMouseEnter={() => setStore("active", modelKey(controller.autoFree()))}
-              onMouseLeave={() => setStore("active", "")}
-              onClick={() => controller.select(controller.autoFree())}
-            >
-              <div data-slot="settings-row-copy">
-                <div data-slot="settings-row-title" class="flex items-center gap-2">
-                  <Tooltip
-                    inactive={props.mobile}
-                    placement="right-start"
-                    gutter={12}
-                    openDelay={0}
-                    value={<ModelTooltip model={controller.autoFree()} latest={false} free v2 />}
+            {hasFreeModels() ? (
+              <>
+                <button
+                  type="button"
+                  data-component="settings-row"
+                  data-option-key={modelKey(controller.autoFree())}
+                  aria-pressed={isAutoFreeSelected()}
+                  class="-mx-4 w-[calc(100%+32px)] px-4 text-start first:rounded-t-lg last:rounded-b-lg hover:bg-v2-overlay-simple-overlay-hover focus-visible:-outline-offset-2"
+                  classList={{ "bg-v2-overlay-simple-overlay-hover": store.active === modelKey(controller.autoFree()) }}
+                  onMouseEnter={() => setStore("active", modelKey(controller.autoFree()))}
+                  onMouseLeave={() => setStore("active", "")}
+                  onClick={() => controller.select(controller.autoFree())}
+                >
+                  <div data-slot="settings-row-copy">
+                    <div data-slot="settings-row-title" class="flex items-center gap-2">
+                      <Tooltip
+                        inactive={props.mobile}
+                        placement="right-start"
+                        gutter={12}
+                        openDelay={0}
+                        value={<ModelTooltip model={controller.autoFree()} latest={false} free v2 />}
+                      >
+                        <span class="min-w-0 truncate">{language.t("dialog.model.autoFree")}</span>
+                      </Tooltip>
+                      <span class="text-xs text-v2-foreground-muted">{language.t("dialog.model.autoFree.subtitle")}</span>
+                    </div>
+                  </div>
+                  <div data-slot="settings-row-control" class="size-4">
+                    <Show when={isAutoFreeSelected()}>
+                      <Icon name="check" class="shrink-0 text-v2-icon-icon-base" />
+                    </Show>
+                  </div>
+                </button>
+                <ProviderModelSections
+                  groups={modelGroups()}
+                  expanded={expanded}
+                  disabled={store.search.length > 0}
+                  onExpandedChange={(key, value) => setStore("collapsed", key, !value)}
+                  rows={(items) => <ModelRows items={items} mobile={props.mobile} />}
+                />
+              </>
+            ) : (
+              <div class="px-4 py-3">
+                <div class="mb-3">
+                  <div class="text-sm font-medium">{language.t("dialog.model.noFree.title")}</div>
+                  <div class="text-xs text-v2-foreground-muted mt-1">{language.t("dialog.model.noFree.description")}</div>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <a
+                    href="https://platform.openai.com/api-keys"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="px-3 py-1.5 text-sm border rounded hover:bg-v2-accent"
                   >
-                    <span class="min-w-0 truncate">{language.t("dialog.model.autoFree")}</span>
-                  </Tooltip>
-                  <Badge class="shrink-0">{language.t("model.tag.free")}</Badge>
+                    OpenAI
+                  </a>
+                  <a
+                    href="https://console.anthropic.com/settings/keys"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="px-3 py-1.5 text-sm border rounded hover:bg-v2-accent"
+                  >
+                    Anthropic
+                  </a>
+                  <a
+                    href="https://makersuite.google.com/app/apikey"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="px-3 py-1.5 text-sm border rounded hover:bg-v2-accent"
+                  >
+                    Google
+                  </a>
+                  <a
+                    href="https://console.groq.com/keys"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="px-3 py-1.5 text-sm border rounded hover:bg-v2-accent"
+                  >
+                    Groq
+                  </a>
+                  <a
+                    href="https://openrouter.ai/settings/keys"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="px-3 py-1.5 text-sm border rounded hover:bg-v2-accent"
+                  >
+                    OpenRouter
+                  </a>
                 </div>
               </div>
-              <div data-slot="settings-row-control" class="size-4">
-                <Show when={isAutoFreeSelected()}>
-                  <Icon name="check" class="shrink-0 text-v2-icon-icon-base" />
-                </Show>
-              </div>
-            </button>
-            <ProviderModelSections
-              groups={modelGroups()}
-              expanded={expanded}
-              disabled={store.search.length > 0}
-              onExpandedChange={(key, value) => setStore("collapsed", key, !value)}
-              rows={(items) => <ModelRows items={items} mobile={props.mobile} />}
-            />
+            )}
           </Show>
         </div>
       </div>

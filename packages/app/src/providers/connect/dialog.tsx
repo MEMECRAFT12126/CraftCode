@@ -282,8 +282,6 @@ const METHOD_ICON = {
 
 const providerNote = (id: string) => {
   if (id === "opencode-go") return "dialog.provider.opencodeGo.tagline" as const
-
-  if (id === "freebuff") return "dialog.provider.freebuff.note" as const
 }
 
 const rank = (id: string) => (popularProviders.includes(id) ? popularProviders.indexOf(id) : popularProviders.length)

@@ -80,7 +80,6 @@ export const iconNames = [
   "github-models",
   "github-copilot",
   "friendli",
-  "freebuff",
   "firmware",
   "fireworks-ai",
   "fastrouter",

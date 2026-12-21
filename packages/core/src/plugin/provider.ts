@@ -13,8 +13,6 @@ import { CloudflareAIGatewayPlugin } from "./provider/cloudflare-ai-gateway.js"
 import { CloudflareWorkersAIPlugin } from "./provider/cloudflare-workers-ai.js"
 import { DatabricksPlugin } from "./provider/databricks.js"
 import { DigitalOceanPlugin } from "./provider/digitalocean.js"
-import { FreeModelPlugin } from "./provider/freemodel.js"
-import { FreebuffPlugin } from "./provider/freebuff.js"
 import { GithubCopilotPlugin } from "./provider/github-copilot.js"
 import { GitLabPlugin } from "./provider/gitlab.js"
 import { GoogleAIPlanPlugin } from "./provider/google-ai-plan.js"
@@ -44,8 +42,6 @@ export const ProviderPlugins: PluginInternal.InternalPlugin[] = [
   CloudflareWorkersAIPlugin,
   DatabricksPlugin,
   DigitalOceanPlugin,
-  FreeModelPlugin,
-  FreebuffPlugin,
   GithubCopilotPlugin,
   GitLabPlugin,
   GoogleAIPlanPlugin,
