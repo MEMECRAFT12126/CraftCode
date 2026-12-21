@@ -1650,20 +1650,6 @@ export const dict = {
   "settings.permissions.tool.doom_loop.title": "Doom Loop",
   "settings.permissions.tool.doom_loop.description": "Detect repeated tool calls with identical input",
 
-  "session.autoPrompt.label": "Autoprompt",
-  "session.autoPrompt.description":
-    "Repeat this prompt after each completed response. It stops when the model includes [AUTOPROMPT_DONE], the limit is reached, or you stop it.",
-  "session.autoPrompt.promptLabel": "Prompt to repeat",
-  "session.autoPrompt.promptPlaceholder": "Continue with the next step. When the task is complete, include [AUTOPROMPT_DONE].",
-  "session.autoPrompt.limit": "Maximum automatic requests",
-  "session.autoPrompt.run": "Run after the next response",
-  "session.autoPrompt.stop": "Stop Autoprompt",
-  "session.autoPrompt.completed": "Autoprompt completed",
-  "session.autoPrompt.limitReached": "Autoprompt stopped after {{count}} requests",
-  "session.autoPrompt.failed": "Autoprompt could not send the next request",
-  "session.autoPrompt.remaining": "{{count}} automatic requests left",
-  "session.autoPrompt.instruction":
-    "Continue autonomously. Only include [AUTOPROMPT_DONE] when the task is complete or blocked on a decision I must make. Until then, keep working and do not stop after a progress update.",
   "session.markRead": "Mark as read",
   "session.markUnread": "Mark as unread",
   "session.copy": "Copy",

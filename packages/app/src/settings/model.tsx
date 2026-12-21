@@ -163,7 +163,6 @@ const generalSchema = Persistence.struct({
   // The key that moves a question dock on, or submits it on the last question. The other Enter selects an answer or
   // starts a new line in the custom answer.
   questionSubmitKey: Schema.Literals(["enter", "mod+enter"]),
-  autoPromptMaxIterations: Schema.Number,
 })
 
 const appearanceSchema = Persistence.struct({
@@ -374,7 +373,6 @@ export const defaultSettings: Settings = {
     mobileTitlebarPosition: "top",
     followUpBehavior: "steer",
     questionSubmitKey: "enter",
-    autoPromptMaxIterations: 25,
   },
   appearance: { fontSize: 14, mono: "", sans: "", terminal: "", tabLayout: "horizontal", reduceMotion: "system" },
   keybinds: {},
@@ -603,13 +601,6 @@ export const { use: useSettings, provider: SettingsProvider } = createSimpleCont
         ),
         setQuestionSubmitKey(value: QuestionSubmitKey) {
           setStore("general", "questionSubmitKey", value)
-        },
-        autoPromptMaxIterations: withFallback(
-          () => store.general?.autoPromptMaxIterations,
-          defaultSettings.general.autoPromptMaxIterations,
-        ),
-        setAutoPromptMaxIterations(value: number) {
-          setStore("general", "autoPromptMaxIterations", Math.min(25, Math.max(1, Math.trunc(value) || 1)))
         },
       },
       visibility: {

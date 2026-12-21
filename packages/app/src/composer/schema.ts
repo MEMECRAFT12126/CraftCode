@@ -358,15 +358,6 @@ const ContextEntry = Schema.Union([FileContextEntry, NoteContextEntry, QuoteCont
 
 export const DEFAULT_PROMPT: Prompt = [{ type: "text", content: "", start: 0, end: 0 }]
 
-export const AutoPrompt = Persistence.struct({
-  enabled: Schema.Boolean,
-  prompt: Schema.String,
-  remaining: Schema.Int,
-  lastEvent: Persistence.optional(Schema.String),
-})
-
-export type AutoPrompt = typeof AutoPrompt.Type
-
 export const ComposerStore = Persistence.struct({
   prompt: Prompt.pipe(
     Schema.decode({
@@ -389,7 +380,6 @@ export const ComposerStore = Persistence.struct({
   // A retry stored before it carried its payload's fingerprint cannot prove its payload, so it reads as none.
   retry: Persistence.optional(Schema.Struct({ id: SessionMessage.ID, fingerprint: Schema.NonEmptyString })),
   context: Persistence.struct({ items: Persistence.array(ContextEntry) }),
-  autoprompt: Persistence.optional(AutoPrompt),
   quoteSources: Persistence.optional(Persistence.record(Schema.UndefinedOr(TimelineQuoteSource))),
 })
 

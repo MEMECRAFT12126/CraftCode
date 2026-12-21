@@ -76,17 +76,6 @@ describe("composer persistence schemas", () => {
     expect(decode({}).prompt).toEqual(DEFAULT_PROMPT)
   })
 
-  test("round-trips Autoprompt while leaving older drafts unarmed", () => {
-    expect(decode({}).autoprompt).toBeUndefined()
-
-    const value = decode({
-      autoprompt: { enabled: true, prompt: "Continue", remaining: 4, lastEvent: "turn-1" },
-    })
-
-    expect(value.autoprompt).toEqual({ enabled: true, prompt: "Continue", remaining: 4, lastEvent: "turn-1" })
-    expect(decode(Schema.encodeSync(ComposerStore)(value)).autoprompt).toEqual(value.autoprompt)
-  })
-
   test("restores plugin notes and legacy browser comments without their process-bound refs", () => {
     const durable = {
       type: "note" as const,

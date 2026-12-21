@@ -38,7 +38,6 @@ import {
 } from "./workspace/checkout-machine"
 import { BaseBranchPicker } from "./workspace/selector"
 import { NewSessionBrand } from "./brand"
-import { AutoPrompt } from "@/session/auto-prompt"
 
 export const WorkspaceOnboardingSchema = Persistence.struct({
   used: Schema.Boolean,
@@ -78,9 +77,6 @@ export function NewSessionView(props: {
         <div class="absolute inset-x-0 top-[25.375%] flex justify-center px-6">
           <div class={NEW_SESSION_CONTENT_WIDTH}>
             <NewSessionBrand />
-            <div class="mt-4 flex justify-end px-4">
-              <AutoPrompt compact />
-            </div>
             <div class="mt-2 flex flex-col gap-3">
               <div data-slot="new-session-composer" class="flex flex-col gap-1">
                 <div class="relative z-10">

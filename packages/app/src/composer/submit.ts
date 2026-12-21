@@ -318,13 +318,6 @@ export function createComposerSubmit(input: ComposerSubmitInput) {
       effect.context.forEach((item) => effect.target.context.add(item))
       effect.sources.forEach((item) => effect.target.quoteSource.add(item.key, item.source))
 
-      const autoprompt = effect.source.store[0]().autoprompt
-
-      if (autoprompt) {
-        effect.target.store[1]("autoprompt", autoprompt)
-        effect.source.store[1]("autoprompt", undefined)
-      }
-
       return
     }
 
