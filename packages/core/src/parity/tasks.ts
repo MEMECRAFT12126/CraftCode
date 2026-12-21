@@ -97,6 +97,25 @@ export class TaskQueue {
     return row ? toRecord(row) : undefined
   }
 
+  #children(parentID: string): Row[] {
+    return this.#db
+      .query("SELECT * FROM tasks WHERE parent_id = ? AND status = 'queued' ORDER BY created_at ASC")
+      .all(parentID) as Row[]
+  }
+
+  async #runChildren(parentID: string, executor: TaskExecutor): Promise<void> {
+    for (const child of this.#children(parentID)) {
+      const current = this.get(child.id)
+      if (current?.status === "queued") {
+        await this.run(current.id, executor)
+      }
+    }
+  }
+
+  chain(parentID: string, prompt: string, metadata?: Record<string, unknown>): TaskRecord {
+    return this.enqueue(prompt, metadata, parentID)
+  }
+
   async run(id: string, executor: TaskExecutor): Promise<TaskRecord> {
     const existing = this.get(id)
     if (!existing) throw new Error(`task not found: ${id}`)
@@ -121,7 +140,9 @@ export class TaskQueue {
         finishedAt,
         id,
       ])
-      return { ...existing, status: "succeeded", progress: 100, result, finishedAt, startedAt: now }
+      const record: TaskRecord = { ...existing, status: "succeeded", progress: 100, result, finishedAt, startedAt: now }
+      await this.#runChildren(id, executor)
+      return record
     } catch (error) {
       const finishedAt = Date.now()
       const message = error instanceof Error ? error.message : String(error)
@@ -140,7 +161,11 @@ export class TaskQueue {
   ): Promise<readonly TaskRecord[]> {
     const concurrency = Math.max(1, options.concurrency ?? 2)
     const results: TaskRecord[] = []
-    const queued = this.list({ status: "queued" })
+    const queued = this.list({ status: "queued" }).filter((task) => {
+      if (!task.parentID) return true
+      const parent = this.get(task.parentID)
+      return parent?.status === "succeeded"
+    })
     let index = 0
     const workers = Array.from({ length: Math.min(concurrency, queued.length) }, async () => {
       while (index < queued.length) {
