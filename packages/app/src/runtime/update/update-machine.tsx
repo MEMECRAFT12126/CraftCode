@@ -25,6 +25,7 @@ type UpdateMachine = {
 
 const parseVersion = (v: string): number[] => v.split(".").map((n) => Number.parseInt(n, 10))
 
+// SAFETY: versions are semver strings; malformed input yields NaN and is treated as not-newer.
 const isNewer = (a: string, b: string): boolean => {
   const [a1, a2, a3] = parseVersion(a)
   const [b1, b2, b3] = parseVersion(b)
@@ -48,7 +49,7 @@ export const useUpdate = (): UpdateMachine => {
           setState({ status: "up-to-date", currentVersion: VERSION })
           return
         }
-        throw new Error(`GitHub API respondió ${response.status}`)
+        throw new Error(`GitHub API responded ${response.status}`)
       }
 
       const json = (await response.json()) as { tag_name?: string; html_url?: string }
