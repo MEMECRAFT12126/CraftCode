@@ -16,4 +16,5 @@ export const popularProviders = [
   "google",
   "openrouter",
   "vercel",
+  "venice",
 ]
