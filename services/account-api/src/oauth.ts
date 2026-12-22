@@ -40,7 +40,7 @@ interface OAuthProvider {
 type LinkDecision = "auto-link" | "create" | "confirm"
 
 const DEFAULT_TTL_SECONDS = 90 * 24 * 60 * 60
-const STATE_TTL_MS = 10 * 60 * 1000
+const STATE_TTL_MS = 15 * 60 * 1000
 const PENDING_TTL_MS = 10 * 60 * 1000
 
 function tokenTtlSeconds(env: OAuthEnv): number {
@@ -216,6 +216,15 @@ function redirectToApp(env: OAuthEnv, token: string | null, confirmNonce: string
   return Response.redirect(`${origin.replace(/\/$/, "")}/dashboard.html#${params.toString()}`, 302)
 }
 
+function redirectWithOAuthError(env: OAuthEnv, code: string): Response {
+  const origin = env.APP_ORIGIN
+  if (origin) return Response.redirect(`${origin.replace(/\/$/, "")}/dashboard.html#auth_error=${encodeURIComponent(code)}`, 302)
+  return new Response(`Sign-in failed (${code}). Return to the app and try again.`, {
+    status: 400,
+    headers: { "content-type": "text/plain; charset=utf-8" },
+  })
+}
+
 export async function handleOAuthStart(request: Request, env: OAuthEnv, providerId: string): Promise<Response> {
   const provider = enabledProviders(env)[providerId]
   if (!provider) return new Response("Unknown or disabled provider", { status: 404 })
@@ -229,14 +238,14 @@ export async function handleOAuthCallback(request: Request, env: OAuthEnv, provi
   const url = new URL(request.url)
   const code = url.searchParams.get("code")
   const state = url.searchParams.get("state")
-  if (!code || !state) return new Response("Missing code or state", { status: 400 })
+  if (!code || !state) return redirectWithOAuthError(env, "missing_params")
 
   const stateProvider = await consumeState(env, state)
-  if (stateProvider === null) return new Response("Invalid or expired state", { status: 400 })
-  if (stateProvider !== providerId) return new Response("State provider mismatch", { status: 400 })
+  if (stateProvider === null) return redirectWithOAuthError(env, "invalid_state")
+  if (stateProvider !== providerId) return redirectWithOAuthError(env, "state_mismatch")
 
   const provider = enabledProviders(env)[providerId]
-  if (!provider) return new Response("Unknown or disabled provider", { status: 404 })
+  if (!provider) return redirectWithOAuthError(env, "disabled_provider")
 
   const redirectUri = new URL(request.url).origin + `/auth/${providerId}/callback`
   try {
@@ -289,7 +298,7 @@ export async function handleOAuthCallback(request: Request, env: OAuthEnv, provi
       .run()
     return redirectToApp(env, null, nonce)
   } catch (error) {
-    return new Response(`OAuth callback failed: ${String(error)}`, { status: 500 })
+    return redirectWithOAuthError(env, "provider_error")
   }
 }
 
