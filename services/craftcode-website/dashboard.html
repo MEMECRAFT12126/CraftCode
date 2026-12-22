@@ -38,6 +38,18 @@
             <p id="login-error" class="form-error" role="alert" hidden></p>
             <button id="login-submit" class="button button-primary button-large" type="submit">Entrar</button>
           </form>
+          <div id="oauth-buttons" class="auth-oauth" hidden>
+            <p class="auth-divider"><span>o entra con</span></p>
+            <div id="oauth-list" class="oauth-list"></div>
+          </div>
+          <div id="confirm-panel" class="auth-confirm" hidden>
+            <p class="eyebrow"><span class="status-dot"></span> Confirmar</p>
+            <h2>Vincular cuenta</h2>
+            <p class="auth-description">Ya existe una cuenta con este correo. Confirma para vincular tu cuenta de este proveedor y entrar.</p>
+            <button id="confirm-button" class="button button-primary button-large" type="button">Confirmar vinculación</button>
+            <p id="confirm-error" class="form-error" role="alert" hidden></p>
+            <button id="confirm-cancel" class="auth-toggle" type="button">Usar otra cuenta</button>
+          </div>
           <button id="toggle-register" class="auth-toggle" type="button">¿No tienes cuenta? Créala</button>
           <p class="auth-note">Esta página es para consultar tus sesiones. Crea una cuenta aquí o ejecuta <code>craftcode-cloud-gateway login</code> en tu PC.</p>
           <button id="clear-session" class="auth-toggle" type="button">¿Ya iniciaste sesión? Limpiar sesión</button>

@@ -25,6 +25,12 @@ const transcriptMeta = document.querySelector("#transcript-meta")
 const transcriptMessages = document.querySelector("#transcript-messages")
 const clearSessionButton = document.querySelector("#clear-session")
 const backButton = document.querySelector("#back-button")
+const oauthList = document.querySelector("#oauth-list")
+const oauthButtons = document.querySelector("#oauth-buttons")
+const confirmPanel = document.querySelector("#confirm-panel")
+const confirmButton = document.querySelector("#confirm-button")
+const confirmError = document.querySelector("#confirm-error")
+const confirmCancel = document.querySelector("#confirm-cancel")
 
 let token = localStorage.getItem(TOKEN_KEY)
 let user = null
@@ -74,6 +80,50 @@ function showApp() {
   loginView.hidden = true
   appView.hidden = false
 }
+
+function enterApp(tokenValue, userData) {
+  token = tokenValue
+  user = userData
+  localStorage.setItem(TOKEN_KEY, token)
+  userEmail.textContent = user.email
+  showApp()
+  refresh()
+}
+
+async function loadOAuthProviders() {
+  try {
+    const data = await api("/auth/providers")
+    const providers = data?.providers ?? []
+    if (providers.length === 0) {
+      oauthButtons.hidden = true
+      return
+    }
+    oauthButtons.hidden = false
+    oauthList.replaceChildren()
+    for (const provider of providers) {
+      const button = document.createElement("button")
+      button.type = "button"
+      button.className = "button button-quiet"
+      button.textContent = `Iniciar con ${provider.name}`
+      button.addEventListener("click", () => {
+        location.href = `${API}/auth/${provider.id}/start`
+      })
+      oauthList.append(button)
+    }
+  } catch {
+    oauthButtons.hidden = true
+  }
+}
+
+function showConfirm(nonce) {
+  loginView.hidden = false
+  appView.hidden = true
+  confirmPanel.hidden = false
+  confirmError.hidden = true
+  pendingConfirmNonce = nonce
+}
+
+let pendingConfirmNonce = null
 
 function relativeTime(timestamp) {
   const diff = Date.now() - timestamp
@@ -425,8 +475,45 @@ backButton.addEventListener("click", () => {
   setStatus("")
 })
 
-if (!token) {
+confirmButton.addEventListener("click", async () => {
+  if (!pendingConfirmNonce) return
+  confirmError.hidden = true
+  confirmButton.disabled = true
+  try {
+    const data = await api("/auth/confirm", {
+      method: "POST",
+      body: JSON.stringify({ nonce: pendingConfirmNonce }),
+    })
+    enterApp(data.token, data.user)
+  } catch (error) {
+    confirmError.textContent = error.message
+    confirmError.hidden = false
+  } finally {
+    confirmButton.disabled = false
+  }
+})
+
+confirmCancel.addEventListener("click", () => {
+  pendingConfirmNonce = null
+  confirmPanel.hidden = true
   showLogin()
+  loadOAuthProviders()
+})
+
+const hashParams = new URLSearchParams(location.hash.replace(/^#/, ""))
+const authToken = hashParams.get("auth")
+const confirmNonce = hashParams.get("auth_confirm")
+if (authToken) {
+  token = authToken
+  localStorage.setItem(TOKEN_KEY, token)
+  history.replaceState(null, "", location.pathname + location.search)
+}
+
+if (confirmNonce && !authToken) {
+  showConfirm(confirmNonce)
+} else if (!token) {
+  showLogin()
+  await loadOAuthProviders()
 } else {
   try {
     const data = await api("/auth/me")
@@ -439,4 +526,5 @@ if (!token) {
     localStorage.removeItem(TOKEN_KEY)
     showLogin("La sesión expiró. Vuelve a entrar.")
   }
+  await loadOAuthProviders()
 }

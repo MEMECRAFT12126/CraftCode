@@ -9,12 +9,18 @@
     "enabled": true
   },
   "env": {
+    // OAuth client IDs are non-secret vars. Client SECRETS must be set with
+    // `wrangler secret put OAUTH_<PROV>_CLIENT_SECRET` (they never live here).
+    // APP_ORIGIN is the website origin the OAuth callback redirects back to.
     "dev": {
       "name": "craftcode-account-api-dev",
       "account_id": "4a83a7fcb8671a06b5ce1d4632db1cf9",
       "vars": {
         "STAGE": "dev",
-        "TOKEN_TTL_SECONDS": "7776000"
+        "TOKEN_TTL_SECONDS": "7776000",
+        "APP_ORIGIN": "https://craftcode.pages.dev",
+        "OAUTH_GOOGLE_CLIENT_ID": "",
+        "OAUTH_DISCORD_CLIENT_ID": ""
       },
       "d1_databases": [
         {
@@ -29,7 +35,10 @@
       "account_id": "4a83a7fcb8671a06b5ce1d4632db1cf9",
       "vars": {
         "STAGE": "production",
-        "TOKEN_TTL_SECONDS": "7776000"
+        "TOKEN_TTL_SECONDS": "7776000",
+        "APP_ORIGIN": "https://craftcode.pages.dev",
+        "OAUTH_GOOGLE_CLIENT_ID": "",
+        "OAUTH_DISCORD_CLIENT_ID": ""
       },
       "d1_databases": [
         {

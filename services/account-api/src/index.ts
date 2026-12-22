@@ -1,11 +1,17 @@
 import { corsHeaders, fail, json, readJson, withCors } from "./http"
 import { hashPassword, verifyPassword } from "./password"
 import { generateToken, hashToken } from "./token"
+import { handleOAuthStart, handleOAuthCallback, handleOAuthConfirm, listProviders } from "./oauth"
 
 export interface Env {
   readonly DB: D1Database
   readonly STAGE?: string
   readonly TOKEN_TTL_SECONDS?: string
+  readonly APP_ORIGIN?: string
+  readonly OAUTH_GOOGLE_CLIENT_ID?: string
+  readonly OAUTH_GOOGLE_CLIENT_SECRET?: string
+  readonly OAUTH_DISCORD_CLIENT_ID?: string
+  readonly OAUTH_DISCORD_CLIENT_SECRET?: string
 }
 
 interface User {
@@ -380,6 +386,15 @@ async function route(request: Request, url: URL, env: Env): Promise<Response> {
 
   if (path === "/auth/register" && method === "POST") return await register(env, request)
   if (path === "/auth/login" && method === "POST") return await login(env, request)
+  if (path === "/auth/providers" && method === "GET") return json({ providers: listProviders(env) })
+
+  const oauthStartMatch = /^\/auth\/([^/]+)\/start$/.exec(path)
+  if (oauthStartMatch && method === "GET") return await handleOAuthStart(request, env, oauthStartMatch[1]!)
+
+  const oauthCallbackMatch = /^\/auth\/([^/]+)\/callback$/.exec(path)
+  if (oauthCallbackMatch && method === "GET") return await handleOAuthCallback(request, env, oauthCallbackMatch[1]!)
+
+  if (path === "/auth/confirm" && method === "POST") return await handleOAuthConfirm(request, env)
 
   if (path === "/auth/logout" && method === "POST") {
     const user = await sessionUser(env, request)
