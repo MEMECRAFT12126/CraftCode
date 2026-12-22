@@ -1,0 +1,4 @@
+/*.html
+  Cache-Control: no-cache, must-revalidate
+/dashboard
+  Cache-Control: no-cache, must-revalidate
