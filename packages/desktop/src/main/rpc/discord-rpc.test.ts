@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, expect, test, setSystemTime } from "bun:test"
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import {
   createDiscordPresence,
+  detectProjectLanguage,
   type DiscordPresence,
   type DiscordPresenceOptions,
   type RpcClientLike,
@@ -18,7 +22,7 @@ function advance(ms: number) {
 const flush = () => new Promise((resolve) => setTimeout(resolve, 5))
 
 class FakeClient implements RpcClientLike {
-  activities: unknown[] = []
+  activities: SetActivity[] = []
   clearCalls = 0
   destroyCalls = 0
   connectCalls = 0
@@ -26,9 +30,8 @@ class FakeClient implements RpcClientLike {
   private listeners: Record<string, Array<() => void>> = {}
 
   user = {
-    setActivity: async (activity: unknown) => {
+    setActivity: async (activity: SetActivity) => {
       this.activities.push(activity)
-      return activity
     },
     clearActivity: async () => {
       this.clearCalls += 1
@@ -37,6 +40,7 @@ class FakeClient implements RpcClientLike {
 
   async connect() {
     this.connectCalls += 1
+
     if (this.shouldFailConnect) throw new Error("discord not running")
     this.emit("connected")
     this.emit("ready")
@@ -44,6 +48,7 @@ class FakeClient implements RpcClientLike {
 
   on(event: string, listener: () => void) {
     ;(this.listeners[event] ??= []).push(listener)
+
     return { unsubscribe: () => {} }
   }
 
@@ -68,8 +73,12 @@ function create(fake: FakeClient, overrides: Partial<DiscordPresenceOptions> = {
   })
 }
 
-function last(presence: FakeClient): Record<string, any> {
-  return presence.activities[presence.activities.length - 1] as Record<string, any>
+function last(presence: FakeClient): SetActivity {
+  const activity = presence.activities[presence.activities.length - 1]
+
+  if (!activity) throw new Error("expected an activity")
+
+  return activity
 }
 
 beforeEach(() => {
@@ -83,10 +92,12 @@ afterEach(() => {
 
 test("se desactiva sin client id sin romper la app", async () => {
   let created = 0
+
   const presence = createDiscordPresence({
     clientId: "",
     createClient: () => {
       created += 1
+
       return new FakeClient()
     },
   })
@@ -107,14 +118,16 @@ test("envía el nombre de sesión, estado inactivo y botón al conectar", async 
   await presence.connect()
   await flush()
 
-  const activity = last(fake) as any
+  const activity = last(fake)
   expect(activity.details).toBe("feature/hex-integration")
   expect(activity.state).toContain("Inactivo")
   expect(activity.startTimestamp).toBeGreaterThan(0)
   expect(activity.instance).toBe(false)
-  expect(activity.buttons).toHaveLength(1)
+  expect(activity.buttons).toHaveLength(2)
   expect(activity.buttons[0].label).toBe("Ver CraftCode")
   expect(activity.buttons[0].url).toBe("https://example.com/craftcode")
+  expect(activity.buttons[1].label).toBe("Ver GitHub")
+  expect(activity.buttons[1].url).toBe("https://github.com/MEMECRAFT12126/CraftCode")
 
   await presence.disconnect()
 })
@@ -237,6 +250,82 @@ test("limpia la actividad al salir y deja de actualizar", async () => {
   presence.pushRecentFile("/proj/a.ts")
   await flush()
   expect(fake.activities.length).toBe(before)
+})
+
+test("detecta el lenguaje principal del proyecto e ignora dependencias", () => {
+  const root = mkdtempSync(join(tmpdir(), "craftcode-language-"))
+
+  try {
+    mkdirSync(join(root, "src"), { recursive: true })
+    mkdirSync(join(root, "node_modules", "pkg"), { recursive: true })
+    writeFileSync(join(root, "package.json"), "{}")
+    writeFileSync(join(root, "src", "main.ts"), "export const a = 1")
+    writeFileSync(join(root, "src", "view.tsx"), "export const b = 2")
+    writeFileSync(join(root, "README.md"), "docs")
+    writeFileSync(join(root, "node_modules", "pkg", "index.js"), "")
+
+    expect(detectProjectLanguage(root)).toEqual({ key: "typescript", name: "TypeScript" })
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test("detecta rust con Cargo.toml y python en un proyecto pequeno", () => {
+  const rustRoot = mkdtempSync(join(tmpdir(), "craftcode-rust-"))
+  const pythonRoot = mkdtempSync(join(tmpdir(), "craftcode-python-"))
+
+  try {
+    mkdirSync(join(rustRoot, "src"), { recursive: true })
+    writeFileSync(join(rustRoot, "Cargo.toml"), "[package]")
+    writeFileSync(join(rustRoot, "src", "main.rs"), "fn main() {}")
+    expect(detectProjectLanguage(rustRoot)).toEqual({ key: "rust", name: "Rust" })
+
+    mkdirSync(join(pythonRoot, "app"), { recursive: true })
+    writeFileSync(join(pythonRoot, "pyproject.toml"), "[project]")
+    writeFileSync(join(pythonRoot, "app", "server.py"), "print('hola')")
+    expect(detectProjectLanguage(pythonRoot)).toEqual({ key: "python", name: "Python" })
+  } finally {
+    rmSync(rustRoot, { recursive: true, force: true })
+    rmSync(pythonRoot, { recursive: true, force: true })
+  }
+})
+
+test("muestra el lenguaje del proyecto en RPC y el archivo editado tiene prioridad", async () => {
+  const root = mkdtempSync(join(tmpdir(), "craftcode-presence-language-"))
+
+  try {
+    mkdirSync(join(root, "src"), { recursive: true })
+    writeFileSync(join(root, "src", "main.py"), "print('hola')")
+
+    const fake = new FakeClient()
+    const presence = create(fake, { root })
+    presence.setSession("sesion")
+    presence.setProject(root)
+    await presence.connect()
+    await flush()
+
+    expect(last(fake).largeImageKey).toBe("python")
+    expect(last(fake).largeImageText).toBe("Python")
+
+    advance(20_000)
+    presence.setState({ type: "editing", file: join(root, "src", "main.ts") })
+    await flush()
+    expect(last(fake).largeImageKey).toBe("typescript")
+    expect(last(fake).largeImageText).toBe("TypeScript")
+
+    advance(20_000)
+    presence.setState({ type: "idle" })
+    await flush()
+    expect(last(fake).largeImageKey).toBe("python")
+
+    presence.setProject(undefined)
+    await flush()
+    expect(last(fake).largeImageKey).toBe("craftcode")
+
+    await presence.disconnect()
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
 })
 
 test("reconecta automáticamente cuando Discord se cierra", async () => {

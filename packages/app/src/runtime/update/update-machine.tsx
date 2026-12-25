@@ -2,6 +2,7 @@ import { createSignal, onMount } from "solid-js"
 import { createSimpleContext } from "@opencode/ui/context"
 
 const VERSION = "1.0.0"
+
 const GITHUB_API = "https://api.github.com/repos/MEMECRAFT12126/CraftCode/releases/latest"
 
 type UpdateStatus = "checking" | "up-to-date" | "update-available" | "error"
@@ -29,8 +30,11 @@ const parseVersion = (v: string): number[] => v.split(".").map((n) => Number.par
 const isNewer = (a: string, b: string): boolean => {
   const [a1, a2, a3] = parseVersion(a)
   const [b1, b2, b3] = parseVersion(b)
+
   if (a1 !== b1) return a1 > b1
+
   if (a2 !== b2) return a2 > b2
+
   return a3 > b3
 }
 
@@ -39,6 +43,7 @@ export const useUpdate = (): UpdateMachine => {
 
   const checkForUpdate = async () => {
     setState({ ...initialState, status: "checking" })
+
     try {
       const response = await fetch(GITHUB_API, {
         headers: { Accept: "application/vnd.github+json" },
@@ -47,16 +52,20 @@ export const useUpdate = (): UpdateMachine => {
       if (!response.ok) {
         if (response.status === 403 || response.status === 401) {
           setState({ status: "up-to-date", currentVersion: VERSION })
+
           return
         }
+
         throw new Error(`GitHub API responded ${response.status}`)
       }
 
+      // SAFETY: the GitHub release API returns a JSON object with optional version fields.
       const json = (await response.json()) as { tag_name?: string; html_url?: string }
       const latest = json.tag_name?.replace(/^v/, "")
 
       if (!latest || !isNewer(latest, VERSION)) {
         setState({ status: "up-to-date", currentVersion: VERSION })
+
         return
       }
 
