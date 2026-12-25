@@ -33,6 +33,7 @@ import { ErrorPage } from "@/shell/errors/error"
 import { AppRoutes, File, preloadRoute } from "@/shell/routes/routes"
 import { PluginRoot } from "@/runtime/plugin/root"
 import { baseRouter } from "@/runtime/platform/base-path-router"
+import { StreakCheckIn } from "@/account/streak-check-in"
 
 export { preloadRoute }
 
@@ -113,7 +114,9 @@ export function AppInterface(props: {
   // route changes. Draft and session routes override only their server-bound data
   // providers beneath it.
   const Root = (rootProps: ParentProps) => (
-    <TabsProvider>
+    <>
+      <StreakCheckIn />
+      <TabsProvider>
       <GlobalProvider>
         <SessionTitleRegeneratorProvider>
           <ProjectIconsProvider>
@@ -131,6 +134,7 @@ export function AppInterface(props: {
         </SessionTitleRegeneratorProvider>
       </GlobalProvider>
     </TabsProvider>
+    </>
   )
 
   return (

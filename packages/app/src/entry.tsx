@@ -99,21 +99,21 @@ if (root instanceof HTMLElement && root.dataset.opencodeMounted === undefined) {
         }
       : undefined
 
-    render(
-      () => (
-        <PlatformProvider value={web.platform}>
-          <AppBaseProviders locale={locale}>
-            <AppInterface
-              canonicalLocalServer={server ? ServerConnection.key(server) : undefined}
-              servers={server ? [server] : []}
-            >
-              <KeyboardInsets />
-              {standalone && <PwaRoutePersistence />}
-            </AppInterface>
-          </AppBaseProviders>
-        </PlatformProvider>
-      ),
-      root,
-    )
-  })
+render(
+        () => (
+          <PlatformProvider value={web.platform}>
+            <AppBaseProviders locale={locale}>
+              <AppInterface
+                canonicalLocalServer={server ? ServerConnection.key(server) : undefined}
+                servers={server ? [server] : []}
+              >
+                <KeyboardInsets />
+                {standalone && <PwaRoutePersistence />}
+              </AppInterface>
+            </AppBaseProviders>
+          </PlatformProvider>
+        ),
+        root,
+      )
+    })
 }

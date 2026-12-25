@@ -2,6 +2,7 @@ import { corsHeaders, fail, json, readJson, withCors } from "./http"
 import { hashPassword, verifyPassword } from "./password"
 import { generateToken, hashToken } from "./token"
 import { handleOAuthStart, handleOAuthCallback, handleOAuthConfirm, listProviders } from "./oauth"
+import { computeStreak, todayIn, type Streak } from "./streak"
 
 export interface Env {
   readonly DB: D1Database
@@ -74,6 +75,21 @@ async function issueSession(env: Env, user: User): Promise<Response> {
     .bind(tokenHash, user.id, now, expiresAt)
     .run()
   return json({ token, token_type: "Bearer", user: { id: user.id, email: user.email } })
+}
+
+async function readStreak(env: Env, user: User, timezone: string | undefined): Promise<Streak> {
+  const result = await env.DB.prepare("SELECT day FROM streak_days WHERE user_id = ? ORDER BY day")
+    .bind(user.id)
+    .all<{ day: string }>()
+  return computeStreak(result.results.map((row) => row.day), todayIn(timezone))
+}
+
+async function checkInStreak(env: Env, user: User, timezone: string | undefined): Promise<Streak> {
+  const today = todayIn(timezone)
+  await env.DB.prepare("INSERT INTO streak_days (user_id, day, created_at) VALUES (?, ?, ?) ON CONFLICT(user_id, day) DO NOTHING")
+    .bind(user.id, today, Date.now())
+    .run()
+  return readStreak(env, user, timezone)
 }
 
 async function register(env: Env, request: Request): Promise<Response> {
@@ -405,6 +421,21 @@ async function route(request: Request, url: URL, env: Env): Promise<Response> {
     const user = await sessionUser(env, request)
     if (user === null) return fail(401, "unauthorized")
     return json({ user })
+  }
+
+  if (path === "/streak" && method === "GET") {
+    const user = await sessionUser(env, request)
+    if (user === null) return fail(401, "unauthorized")
+    return json({ streak: await readStreak(env, user, url.searchParams.get("timezone") ?? undefined) })
+  }
+
+  if (path === "/streak/checkin" && method === "POST") {
+    const user = await sessionUser(env, request)
+    if (user === null) return fail(401, "unauthorized")
+    const parsed = await readJson<{ timezone?: unknown }>(request)
+    if (!parsed.ok) return parsed.response
+    const timezone = typeof parsed.value.timezone === "string" ? parsed.value.timezone : undefined
+    return json({ streak: await checkInStreak(env, user, timezone) })
   }
 
   if (path === "/devices" && method === "GET") {
