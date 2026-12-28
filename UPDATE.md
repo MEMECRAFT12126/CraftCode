@@ -87,7 +87,7 @@ $env:CRAFTCODE_GITHUB_TOKEN = "<github-token-with-repo-scope>"
 bun run --cwd packages/desktop release:update
 ```
 
-The release script reuses the `craftcode-auto` release tag and replaces those assets on every run, so each update can be checked by the installed app.
+The release script reuses the `craftcode-auto` release tag and replaces those assets on every run, so each update can be checked by the installed app. It uploads the new files under a staging name first and swaps them into the release only after every upload completes. If an upload fails, the previous feed stays live.
 
 ## Local testing feed
 

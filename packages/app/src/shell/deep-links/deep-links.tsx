@@ -20,6 +20,7 @@ import {
 } from "./machine"
 import { promptPreview } from "./prompt-preview"
 import { findSession } from "./session"
+import { account } from "@/account/service"
 
 /** Opens the `opencode://` links the desktop app receives, for as long as the shell lives. */
 export function useDeepLinks() {
@@ -152,7 +153,15 @@ export function useDeepLinks() {
     untrack(() => dispatch(event))
   })
 
-  const stop = platform.onDeepLinks?.((urls) => dispatch({ type: "links.received", urls }))
+  const onLinks = (urls: string[]) => {
+    const accountUrls = urls.filter((url) => url.startsWith("opencode://account/auth"))
+    const others = urls.filter((url) => !url.startsWith("opencode://account/auth"))
+    accountUrls.forEach((url) => account.handleDeepLink(url, platform))
+
+    if (others.length) dispatch({ type: "links.received", urls: others })
+  }
+
+  const stop = platform.onDeepLinks?.(onLinks)
 
   onCleanup(() => {
     lifecycle.abort()

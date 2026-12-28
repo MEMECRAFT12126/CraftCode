@@ -55,10 +55,12 @@ export function HomeProjects(props: {
       onEditProject={props.projects.project.edit}
       onRevealProject={props.projects.project.reveal}
       onClearNotifications={props.projects.project.clearNotifications}
+      onDeleteSessions={props.projects.project.deleteSessions}
       onHideProject={props.projects.project.hide}
       onOpenSettings={props.projects.utility.settings}
       onOpenHelp={props.projects.utility.help}
       automations={props.projects.utility.automations}
+      diagrams={props.projects.utility.diagrams}
     />
   )
 }

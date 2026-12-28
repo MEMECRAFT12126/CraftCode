@@ -258,8 +258,8 @@
 
 [data-component="menu-v2-content"][data-slot="model-dialog-flyout"] {
   position: fixed;
-  /* One width for every model, matching the 160px its placement assumes. */
-  width: 160px;
+  /* One width for every model, matching the 184px its placement assumes. */
+  width: 184px;
   max-height: 400px;
   padding: 0;
   animation: none;

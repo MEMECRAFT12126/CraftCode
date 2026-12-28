@@ -674,7 +674,7 @@ export const dict = {
   "settings.about.otherContributor.other": "{{count}} други",
   "settings.about.firstPublished": "Прво објавено во Мисури, САД",
   "settings.about.firstIllustrated": "Прво илустрирано во Лондон, Англија",
-  "settings.about.website": "github.com/anomalyco/opencode",
+  "settings.about.website": "github.com/MEMECRAFT12126/CraftCode",
   "settings.about.description": "CraftCode, агент за кодирање со отворен код",
   "settings.about.trademark": "CraftCode is based on opencode by Anomaly Innovations, Inc.",
   "settings.about.typeset": "Типови во Inter и OpenMono",

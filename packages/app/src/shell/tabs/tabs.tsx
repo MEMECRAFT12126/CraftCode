@@ -79,10 +79,15 @@ export type TabRegion = "side" | "bottom"
 
 export type TabRegionSize = "sessionWidth" | "bottomHeight" | "splitRatio"
 
-export const draftHref = (draftID: string) => `/new-session?draftId=${encodeURIComponent(draftID)}`
+export const draftHref = (draftID: string, chat?: boolean) =>
+  chat
+    ? `/chat?draftId=${encodeURIComponent(draftID)}`
+    : `/new-session?draftId=${encodeURIComponent(draftID)}`
 
 export const tabHref = (tab: Tab) =>
-  tab.type === "draft" ? draftHref(tab.draftID) : sessionHref(tab.server, tab.routeSessionId ?? tab.sessionId)
+  tab.type === "draft"
+    ? draftHref(tab.draftID, tab.chat)
+    : sessionHref(tab.server, tab.routeSessionId ?? tab.sessionId)
 
 export const tabKey = (tab: Tab) =>
   tab.type === "draft" ? `draft:${tab.draftID}` : `${tab.server}\n${sessionHref(tab.server, tab.sessionId)}`
@@ -640,7 +645,7 @@ export const { use: useTabs, provider: TabsProvider } = createSimpleContext({
               tabs.push(tab)
             }),
           )
-          navigate(draftHref(draftID))
+          navigate(draftHref(draftID, draft.chat))
         })
 
         return tab
@@ -688,7 +693,9 @@ export const { use: useTabs, provider: TabsProvider } = createSimpleContext({
             return
           }
 
-          const active = location.pathname === "/new-session" && location.query.draftId === draftID
+          const active =
+            (location.pathname === "/new-session" || location.pathname === "/chat") &&
+            location.query.draftId === draftID
           setStore(
             produce((tabs) => {
               tabs[index] = next
@@ -809,6 +816,31 @@ export const { use: useTabs, provider: TabsProvider } = createSimpleContext({
         if (removed.some((key) => key === recentKey())) setRecentKey(undefined)
 
         for (const draftID of drafts) removeDraftPersisted(draftID)
+      },
+      removeDrafts() {
+        const drafts = store.flatMap((tab) =>
+          tab.type === "draft" ? [{ key: tabKey(tab), draftID: tab.draftID }] : [],
+        )
+
+        if (drafts.length === 0) return
+
+        const keys = drafts.map((draft) => draft.key)
+        void commitPromotion(() => ({ type: "abandon", keys }))
+        setStore((tabs) => tabs.filter((tab) => tab.type !== "draft"))
+
+        for (const key of keys) memory.remove(key)
+
+        for (const key of keys) removeInfo(key)
+
+        const remembered = recentKey()
+
+        if (remembered && keys.includes(remembered)) setRecentKey(undefined)
+
+        for (const draft of drafts) removeDraftPersisted(draft.draftID)
+
+        const route = currentRoute()
+
+        if (route.type === "draft" && drafts.some((draft) => draft.draftID === route.draftID)) navigate("/")
       },
       /** Lets a sidebar choose the next session when the shown one is archived or deleted, until the returned cleanup. */
       setRemovedSessionSuccessor(successor: (input: SessionTabsRemovedDetail) => boolean) {

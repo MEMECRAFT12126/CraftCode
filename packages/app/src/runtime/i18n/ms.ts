@@ -675,7 +675,7 @@ export const dict = {
   "settings.about.otherContributor.other": "{{count}} yang lain",
   "settings.about.firstPublished": "Pertama kali diterbitkan di Missouri, Amerika Syarikat",
   "settings.about.firstIllustrated": "Pertama digambarkan di London, England",
-  "settings.about.website": "github.com/anomalyco/opencode",
+  "settings.about.website": "github.com/MEMECRAFT12126/CraftCode",
   "settings.about.description": "CraftCode, ejen pengekodan sumber terbuka",
   "settings.about.trademark": "CraftCode is based on opencode by Anomaly Innovations, Inc.",
   "settings.about.typeset": "Set taip dalam Inter dan OpenMono",

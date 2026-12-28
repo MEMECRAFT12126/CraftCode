@@ -144,7 +144,7 @@ export const dict = {
   "settings.about.otherContributor.other": "{{count}} andra",
   "settings.about.firstPublished": "Först publicerad i Missouri, USA",
   "settings.about.firstIllustrated": "Först illustrerad i London, England",
-  "settings.about.website": "github.com/anomalyco/opencode",
+  "settings.about.website": "github.com/MEMECRAFT12126/CraftCode",
   "settings.about.description": "CraftCode, kodningsagenten med öppen källkod",
   "settings.about.trademark": "CraftCode is based on opencode by Anomaly Innovations, Inc.",
   "settings.about.typeset": "Satt med Inter och OpenMono",

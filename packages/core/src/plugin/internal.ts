@@ -77,6 +77,7 @@ import { EditTool } from "../tool/plugin/edit.js"
 import { GlobTool } from "../tool/plugin/glob.js"
 import { GrepTool } from "../tool/plugin/grep.js"
 import { ClassifyTool } from "../tool/plugin/classify.js"
+import { ComputerTool } from "../tool/plugin/computer.js"
 import { ImageGenerateTool } from "../tool/plugin/image-generate.js"
 import { VideoGenerateTool } from "../tool/plugin/video-generate.js"
 import { CdTool } from "../tool/plugin/cd.js"
@@ -113,6 +114,7 @@ import { IdentityPlugin } from "./identity.js"
 import { ForkNoticePlugin } from "./fork-notice.js"
 import { HomeMemoryPlugin } from "./home-memory.js"
 import { PlanPlugin } from "./plan.js"
+import { MaxPlugin } from "./max.js"
 import { GoalPlugin } from "./goal.js"
 import { ModelsDevPlugin } from "./models-dev.js"
 import { McpCodeModeDefaultsPlugin } from "./mcp-codemode-defaults.js"
@@ -216,6 +218,7 @@ const pre = [
   ForkNoticePlugin.Plugin,
   HomeMemoryPlugin.Plugin,
   PlanPlugin.Plugin,
+  MaxPlugin.Plugin,
   CommandPlugin.Plugin,
   GoalPlugin.Plugin,
   SkillPlugin.Plugin,
@@ -230,6 +233,7 @@ const pre = [
   EditTool.Plugin,
   GlobTool.Plugin,
   GrepTool.Plugin,
+  ComputerTool.Plugin,
   ImageGenerateTool.Plugin,
   VideoGenerateTool.Plugin,
   ClassifyTool.Plugin,

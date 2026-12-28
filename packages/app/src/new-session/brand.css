@@ -9,14 +9,17 @@
   pointer-events: none;
   background: radial-gradient(
     ellipse at center,
-    color-mix(in srgb, var(--v2-icon-icon-base) 11%, transparent) 0%,
-    transparent 68%
+    color-mix(in srgb, var(--v2-icon-icon-accent) 18%, transparent) 0%,
+    color-mix(in srgb, var(--v2-icon-icon-base) 8%, transparent) 35%,
+    transparent 72%
   );
-  filter: blur(18px);
+  filter: blur(22px);
 }
 
 .new-session-brand-logo {
-  filter: drop-shadow(0 12px 24px color-mix(in srgb, var(--v2-icon-icon-base) 12%, transparent));
+  filter:
+    drop-shadow(0 14px 28px color-mix(in srgb, var(--v2-icon-icon-base) 16%, transparent))
+    drop-shadow(0 0 18px color-mix(in srgb, var(--v2-icon-icon-accent) 14%, transparent));
 }
 
 [data-color-scheme="light"] .new-session-brand-aura {

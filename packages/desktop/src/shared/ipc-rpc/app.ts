@@ -78,6 +78,29 @@ export const AppSetNativeTranslations = Rpc.make("AppSetNativeTranslations", {
 
 export const AppRelaunch = Rpc.make("AppRelaunch")
 
+export const CloudGatewayStart = Rpc.make("CloudGatewayStart", {
+  payload: { token: Schema.String, apiUrl: Schema.String, email: Schema.String },
+  success: Schema.Struct({
+    running: Schema.Boolean,
+    lastSyncAt: Schema.optional(Schema.Number),
+    lastSyncSessions: Schema.optional(Schema.Number),
+    lastSyncMessages: Schema.optional(Schema.Number),
+    error: Schema.optional(Schema.String),
+  }),
+})
+
+export const CloudGatewayStop = Rpc.make("CloudGatewayStop", { success: Schema.Null })
+
+export const CloudGatewayStatus = Rpc.make("CloudGatewayStatus", {
+  success: Schema.Struct({
+    running: Schema.Boolean,
+    lastSyncAt: Schema.optional(Schema.Number),
+    lastSyncSessions: Schema.optional(Schema.Number),
+    lastSyncMessages: Schema.optional(Schema.Number),
+    error: Schema.optional(Schema.String),
+  }),
+})
+
 export const AppRpcs = RpcGroup.make(
   AppAwaitInitialization,
   AppReconnectService,
@@ -98,4 +121,7 @@ export const AppRpcs = RpcGroup.make(
   AppRecordFatalRendererError,
   AppSetNativeTranslations,
   AppRelaunch,
+  CloudGatewayStart,
+  CloudGatewayStop,
+  CloudGatewayStatus,
 )

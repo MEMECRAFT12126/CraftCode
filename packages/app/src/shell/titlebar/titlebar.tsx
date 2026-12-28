@@ -37,6 +37,7 @@ import { makeEventListener } from "@solid-primitives/event-listener"
 import { createMediaQuery } from "@solid-primitives/media"
 import { readSessionTabsRemovedDetail, SESSION_TABS_REMOVED_EVENT } from "@/shell/titlebar/session-events"
 import { useGlobal } from "@/runtime/server/runtime"
+import { useNewChat } from "@/chat/start"
 import { ServerConnection, useServers } from "@/runtime/server/registry"
 import { tabKey, useTabs, type Tab } from "@/shell/tabs/tabs"
 import type { ComposerState } from "@/composer/persistence"
@@ -516,6 +517,42 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
               </Show>
             )
 
+            const newChat = useNewChat()
+
+            const chatButton = (vertical = false) => {
+              const label = language.t("chat.title")
+              // Chat always starts a fresh conversation in its own /chat screen and menu.
+              const openChat = () => newChat()
+
+              return (
+                <Show
+                  when={vertical}
+                  fallback={
+                    <Tooltip placement="bottom" value={label} class="shrink-0">
+                      <button
+                        type="button"
+                        data-action="titlebar-chat"
+                        aria-label={label}
+                        class="flex h-7 shrink-0 items-center gap-1.5 rounded-[6px] px-2 text-[12px] leading-4 font-[500] text-v2-text-text-muted hover:bg-v2-background-bg-layer-02 hover:text-v2-text-text-base focus-visible:-outline-offset-2"
+                        onClick={openChat}
+                      >
+                        <Icon name="comment" />
+                        <span>{label}</span>
+                      </button>
+                    </Tooltip>
+                  }
+                >
+                  <SidebarAction
+                    action="vertical-tabs-chat"
+                    icon="comment"
+                    label={label}
+                    keybind={[]}
+                    onClick={openChat}
+                  />
+                </Show>
+              )
+            }
+
             command.register("titlebar-home", () => [
               {
                 id: "home.toggle",
@@ -672,6 +709,26 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
               )
             }
 
+            createEffect(() => {
+              const presence = platform.discordPresence
+
+              if (!presence) return
+
+              void presence.setSession(currentTitle())
+            })
+
+            // Tell Discord which project is open so presence can show the project's main language.
+            createEffect(() => {
+              const presence = platform.discordPresence
+
+              if (!presence?.setProject) return
+
+              const tab = currentTab()
+              const value = session()
+              const directory = value?.location.directory ?? (tab?.type === "draft" ? tab.directory : currentProject()?.worktree)
+              void presence.setProject(directory)
+            })
+
             createEffect(on(path, () => dispatchMobileTabs({ type: "route.changed" }), { defer: true }))
             createEffect(
               on(mobile, (value) => dispatchMobileTabs({ type: "viewport.changed", mobile: value }), { defer: true }),
@@ -813,6 +870,16 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
                             {homeButton()}
                             <Show when={!settings.appearance.navigationPrototype()}>{searchButton()}</Show>
                             {automationsButton()}
+                            {chatButton()}
+                            <Show when={platform.version}>
+                              <span
+                                data-slot="titlebar-version"
+                                class="shrink-0 px-1.5 text-[11px] leading-4 text-v2-text-text-muted tabular-nums"
+                                title={`CraftCode v${platform.version}`}
+                              >
+                                v{platform.version}
+                              </span>
+                            </Show>
                           </div>
                         </Show>
 
@@ -937,7 +1004,7 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
                                         class="flex h-7 shrink-0 items-center gap-2 rounded-[6px] px-2 text-[13px] leading-4 text-v2-text-text-faint hover:bg-v2-background-bg-layer-02 focus-visible:-outline-offset-2"
                                         onClick={() => {
                                           closeMobileTabs()
-                                          platform.openExternal("https://github.com/anomalyco/opencode/issues/new?template=bug_report.yml")
+                                          platform.openExternal("https://github.com/MEMECRAFT12126/CraftCode/issues/new?template=bug-report.yml")
                                         }}
                                       >
                                         <Icon name="help" />
@@ -1056,6 +1123,7 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
                                             <>
                                               {searchButton(true)}
                                               {automationsButton(true)}
+                                              {chatButton(true)}
                                               <Show when={projectNavigation()} fallback={newSessionButton()}>
                                                 {settingsButton()}
                                               </Show>
@@ -1064,6 +1132,7 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
                                         >
                                           {homeButton(true)}
                                           {automationsButton(true)}
+                                              {chatButton(true)}
                                           {settingsButton()}
                                         </Show>
                                       </div>
@@ -1086,6 +1155,7 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
                                                 <>
                                                   {homeButton(true)}
                                                   {automationsButton(true)}
+                                              {chatButton(true)}
                                                   {settingsButton()}
                                                 </>
                                               }
@@ -1123,6 +1193,15 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
                                         </Match>
                                       </Switch>
                                     </div>
+                                    <Show when={platform.version}>
+                                      <span
+                                        data-slot="titlebar-version"
+                                        class="px-2 py-1 text-[11px] leading-4 text-v2-text-text-muted tabular-nums"
+                                        title={`CraftCode v${platform.version}`}
+                                      >
+                                        CraftCode v{platform.version}
+                                      </span>
+                                    </Show>
                                     <Show when={titlebarItems.ids().length > 0}>
                                       <div data-slot="vertical-tabs-footer" class="mt-2 flex w-full shrink-0 flex-col">
                                         <TitlebarItems items={titlebarItems} vertical />

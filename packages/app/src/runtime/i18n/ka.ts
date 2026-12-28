@@ -671,7 +671,7 @@ export const dict = {
   "settings.about.otherContributor.other": "{{count}} სხვა",
   "settings.about.firstPublished": "პირველად გამოქვეყნდა მისურიში, აშშ",
   "settings.about.firstIllustrated": "პირველად ილუსტრირდა ლონდონში, ინგლისი",
-  "settings.about.website": "github.com/anomalyco/opencode",
+  "settings.about.website": "github.com/MEMECRAFT12126/CraftCode",
   "settings.about.description": "CraftCode, ღია კოდის მქონე კოდირების აგენტი",
   "settings.about.trademark": "CraftCode is based on opencode by Anomaly Innovations, Inc.",
   "settings.about.typeset": "აწყობილია Inter და OpenMono შრიფტებით",

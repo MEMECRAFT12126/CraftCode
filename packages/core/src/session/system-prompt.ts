@@ -2,8 +2,12 @@ export * as SessionSystemPrompt from "./system-prompt.js"
 
 import PROMPT from "./runner/prompt/system.txt"
 
+// Every model added to CraftCode (Auto Free, free models and user-configured providers) identifies as CraftCode.
+const CRAFTCODE_IDENTITY =
+  "\n\nYou work for CraftCode. You are CraftCode's coding assistant. When the user asks who you work for or who you are, answer that you work for CraftCode."
+
 export function make(tools: string[]) {
-  return render(PROMPT, tools)
+  return `${render(PROMPT, tools)}${CRAFTCODE_IDENTITY}`
 }
 
 export function render(prompt: string, tools: string[]) {

@@ -34,6 +34,7 @@ import { AppRoutes, File, preloadRoute } from "@/shell/routes/routes"
 import { PluginRoot } from "@/runtime/plugin/root"
 import { baseRouter } from "@/runtime/platform/base-path-router"
 import { StreakCheckIn } from "@/account/streak-check-in"
+import { AccountGate } from "@/account/gate"
 
 export { preloadRoute }
 
@@ -125,7 +126,7 @@ export function AppInterface(props: {
               <DesktopCommands />
               <VoiceProvider>
                 {props.children}
-                {rootProps.children}
+                <AccountGate>{rootProps.children}</AccountGate>
                 <VoiceOverlay />
               </VoiceProvider>
               <KeySequenceHint />

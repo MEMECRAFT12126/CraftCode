@@ -31,7 +31,8 @@ export const make = Effect.fn("Updater.platform")(function* (
   const runFork = Effect.runForkWith(yield* Effect.context())
 
   const quitState = {
-    installOnQuit: options.installOnQuit,
+    // Downloaded updates always install when the app quits, even if the old preference was off.
+    installOnQuit: true,
     downloading: false,
     // macOS only: tracks whether electron-updater has a zip ready on its local Squirrel proxy and whether
     // Squirrel.Mac has already fetched it (which arms Squirrel's automatic install-on-quit).
@@ -52,7 +53,7 @@ export const make = Effect.fn("Updater.platform")(function* (
   updateClient.allowPrerelease = false
   updateClient.allowDowngrade = true
   updateClient.autoDownload = false
-  updateClient.autoInstallOnAppQuit = options.installOnQuit
+  updateClient.autoInstallOnAppQuit = true
   yield* Effect.logInfo("auto updater configured", {
     channel: updateClient.channel,
     allowPrerelease: updateClient.allowPrerelease,
@@ -105,13 +106,14 @@ export const make = Effect.fn("Updater.platform")(function* (
     autoUpdater.checkForUpdates()
   }
 
-  const setInstallOnQuit = (enabled: boolean) => {
-    quitState.installOnQuit = enabled
+  const setInstallOnQuit = (_enabled: boolean) => {
+    // Always on: a downloaded update must install on quit for every user.
+    quitState.installOnQuit = true
 
-    if (!quitState.downloading) updateClient.autoInstallOnAppQuit = enabled
-    runFork(Effect.logInfo("auto install on quit updated", { enabled }))
+    if (!quitState.downloading) updateClient.autoInstallOnAppQuit = true
+    runFork(Effect.logInfo("auto install on quit forced", { enabled: true }))
 
-    if (enabled) stageMacWithSquirrel()
+    stageMacWithSquirrel()
   }
 
   const stageUpdate = (stageOptions: { readonly differential: boolean }) => {

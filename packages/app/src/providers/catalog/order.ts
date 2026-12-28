@@ -3,6 +3,12 @@
 export const popularProviders = [
   "opencode-go",
   "opencode",
+  "xkiro",
+  "nvidia",
+  "groq",
+  "cerebras",
+  "mistral",
+  "cloudflare-workers-ai",
   "google-ai-plan",
   "openai",
   "xai",

@@ -647,6 +647,22 @@ export function ActiveSessionComposerRegion(props: {
               status={subagentStatus()}
               started={info().time.created}
               ended={subagentStatus() === "running" ? undefined : (info().time.idle ?? info().time.updated)}
+              sessionID={props.session.identity.params.id}
+              onStop={() => {
+                const id = props.session.identity.params.id
+
+                if (!id) return
+                server.api.session
+                  .interrupt({ sessionID: id })
+                  .then(() => true, (error) => {
+                    showToast({
+                      title: language.t("common.requestFailed"),
+                      description: errorMessage(error, language.t("common.requestFailed")),
+                    })
+
+                    return false
+                  })
+              }}
               onBack={props.model.region.openParent}
             />
           )}

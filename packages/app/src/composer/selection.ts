@@ -7,6 +7,7 @@ import { useProviders } from "@/providers/catalog/providers"
 import { useData } from "@/runtime/server/current"
 import { normalizeAgentList, normalizeProviderList } from "@/runtime/server/global-sync/utils"
 import { isFreeModel, useModels } from "@/providers/models/models"
+import { AUTO_FREE_MODEL, AUTO_FREE_PROVIDER, isAutoFreeRef } from "@/providers/models/auto-free"
 import { modelBadge } from "@/usage/limits"
 import { createUsageLimits } from "@/usage/model"
 import {
@@ -164,6 +165,8 @@ export function createComposerModelSelection(input: {
   const connected = createMemo(() => new Set(providers.connected().map((item) => item.id)))
 
   const valid = (model: Pick<ModelKey, "providerID" | "modelID">) => {
+    // Auto Free is a sentinel the server resolves; it is selectable while a free model exists.
+    if (isAutoFreeRef(model)) return models.list().some(isFreeModel)
     const provider = providers.all().get(model.providerID)
 
     return !!provider?.models[model.modelID] && connected().has(model.providerID)
@@ -171,12 +174,19 @@ export function createComposerModelSelection(input: {
 
   const recent = () => models.recent.list().find(valid)
 
-  const fallback = () =>
-    providers.connected().flatMap((provider) => {
+  const fallback = () => {
+    if (providers.paid().length === 0) {
+      const autoFree = { providerID: AUTO_FREE_PROVIDER, modelID: AUTO_FREE_MODEL }
+
+      if (valid(autoFree)) return autoFree
+    }
+
+    return providers.connected().flatMap((provider) => {
       const modelID = Object.values(provider.models)[0]?.id
 
       return modelID ? [{ providerID: provider.id, modelID }] : []
     })[0]
+  }
 
   const key = () => {
     if (!configuredModel.ready()) return

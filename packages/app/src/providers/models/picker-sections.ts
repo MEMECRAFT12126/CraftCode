@@ -30,10 +30,10 @@ export function splitFreeModels<M extends Parameters<typeof isFreeModel>[0]>(gro
   }
 }
 
-/** `list`: the section is Favorites, Recent or Free instead of a provider. */
+/** `list`: the section is Auto Free, Favorites, Recent or Free instead of a provider. */
 export type PickerSection<M> = {
   key: string
-  list?: "favorite" | "recent" | "free"
+  list?: "auto" | "favorite" | "recent" | "free"
   items: readonly M[]
 }
 

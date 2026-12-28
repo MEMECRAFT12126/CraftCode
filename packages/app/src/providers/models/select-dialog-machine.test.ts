@@ -2,8 +2,10 @@ import { describe, expect, test } from "bun:test"
 import {
   createDialogFlyoutState,
   createModelDrawerState,
+  FLYOUT_GAP_PX,
   FLYOUT_KEYBOARD_DELAY_MS,
   FLYOUT_OPEN_DELAY_MS,
+  FLYOUT_WIDTH_PX,
   inside,
   placeFlyout,
   selectDrawerRestoreTrigger,
@@ -211,7 +213,12 @@ describe("model dialog flyout", () => {
   })
 
   test("an item the pointer highlights leaves the keys with the rows", () => {
-    const hovered = transitionDialogFlyout(keyboardOpened("a"), { type: "menu.highlighted", index: 1, input: "pointer" })
+    const hovered = transitionDialogFlyout(keyboardOpened("a"), {
+      type: "menu.highlighted",
+      index: 1,
+      input: "pointer",
+    })
+
     expect(selectFlyoutMenu(hovered.state)).toBe(1)
     expect(selectFlyoutMenuKeys(hovered.state)).toBeUndefined()
 
@@ -338,10 +345,13 @@ describe("model dialog flyout", () => {
 
     expect(placeFlyout(row, { left: 0, right: 800, top: 0, bottom: 600 }, false, 0)).toEqual({ left: 406, top: 48 })
     expect(placeFlyout({ ...row, left: 200 }, { left: 0, right: 500, top: 0, bottom: 600 }, false, 0)).toEqual({
-      left: 34,
+      left: 200 - FLYOUT_GAP_PX - FLYOUT_WIDTH_PX,
       top: 48,
     })
-    expect(placeFlyout(row, { left: 50, right: 500, top: 0, bottom: 600 }, false, 0)).toEqual({ left: 340, top: 48 })
+    expect(placeFlyout(row, { left: 50, right: 500, top: 0, bottom: 600 }, false, 0)).toEqual({
+      left: 500 - FLYOUT_WIDTH_PX,
+      top: 48,
+    })
     expect(placeFlyout(row, { left: 0, right: 800, top: 0, bottom: 600 }, true, 0)).toEqual({ left: 406, top: 48 })
   })
 

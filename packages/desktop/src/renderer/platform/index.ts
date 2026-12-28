@@ -66,6 +66,19 @@ export function createDesktopPlatform(api: ElectronAPI, windowState: DesktopWind
       return api.checkAppExists(appName)
     },
     plugins: createPluginBridge(),
+    cloudGateway: {
+      start: (token, apiUrl, email) => api.startCloudGateway(token, apiUrl, email),
+      stop: () => api.stopCloudGateway(),
+      status: () => api.cloudGatewayStatus(),
+    },
+    discordPresence: {
+      getConfig: () => api.getPresenceConfig(),
+      setConfig: (config) => api.setPresenceConfig(config),
+      getStatus: () => api.getPresenceStatus(),
+      setSession: (name) => api.setPresenceSession(name),
+      setState: (state) => api.setPresenceState(state),
+      setProject: (root) => api.setPresenceProject(root),
+    },
   }
 }
 

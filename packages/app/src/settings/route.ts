@@ -13,6 +13,7 @@ export type SettingsRootTab =
   | "servers"
   | "experimental"
   | "about"
+  | "account"
 
 declare const pluginTab: unique symbol
 
@@ -58,6 +59,7 @@ const rootTabs: Record<SettingsRootTab, true> = {
   servers: true,
   experimental: true,
   about: true,
+  account: true,
 }
 
 const projectTabs: Record<SettingsProjectTab, true> = {

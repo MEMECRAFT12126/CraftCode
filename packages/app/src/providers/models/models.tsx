@@ -2,6 +2,7 @@ import { type Accessor, createMemo } from "solid-js"
 import { createSimpleContext } from "@opencode/ui/context"
 import { useProviders } from "@/providers/catalog/providers"
 import { useGlobal } from "@/runtime/server/runtime"
+import { autoFreeItem, isAutoFreeRef } from "./auto-free"
 
 type ModelKey = { providerID: string; modelID: string }
 
@@ -16,8 +17,13 @@ function modelKey(model: ModelKey) {
   return `${model.providerID}:${model.modelID}`
 }
 
-export const isFreeModel = (model: { provider: { id: string }; cost?: { input: number } }) =>
-  model.provider.id === "opencode" && (!model.cost || model.cost.input === 0)
+// Mirrors the server's free-model rule: a zero-cost model (OpenCode, Nvidia, FreeModel…) is free. OpenRouter routing
+// pseudo-models carry no price but can bill, so they never count as free.
+const isMetaRouter = (model: { provider: { id: string }; id?: string }) =>
+  model.provider.id === "openrouter" && !!model.id?.startsWith("openrouter/") && model.id !== "openrouter/free"
+
+export const isFreeModel = (model: { provider: { id: string }; id?: string; cost?: { input: number } }) =>
+  !isMetaRouter(model) && (model.provider.id === "freemodel" || !model.cost || model.cost.input === 0)
 
 // The newest release of each family per provider. A free model shares its family and release date with its paid twin,
 // so the two are grouped apart. A tie keeps the first model listed.
@@ -111,7 +117,9 @@ const createModelsController = (directory: Accessor<string | undefined>) => {
     })),
   )
 
-  const find = (key: ModelKey) => list().find((m) => m.id === key.modelID && m.provider.id === key.providerID)
+  const find = (key: ModelKey) =>
+    list().find((m) => m.id === key.modelID && m.provider.id === key.providerID) ??
+    (isAutoFreeRef(key) ? autoFreeItem(key.modelID) : undefined)
 
   function update(model: ModelKey, state: Visibility) {
     const index = store.user.findIndex((x) => x.modelID === model.modelID && x.providerID === model.providerID)

@@ -52,6 +52,7 @@ export const description = [
   "Spawns an agent in a child session to work on the specified task.",
   'Subagents always run in the background: the call returns immediately with a sessionID, and you receive a `<background-result kind="subagent">` message each time the child goes idle, including after later work.',
   "Keep working on non-overlapping tasks, or briefly tell the user what you launched and end your response. Do not sleep, poll, or proactively check on the child's progress.",
+  "When the user asks for several things or you find independent tasks, launch multiple subagents in the same response so they run in parallel instead of doing everything one by one.",
   "New child sessions start with fresh context, so include all relevant context and instructions when you don't pass a sessionID.",
   "Pass the returned sessionID to continue that specific child conversation. A follow-up to a running child joins its current run.",
 ].join("\n")

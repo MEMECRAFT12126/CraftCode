@@ -43,6 +43,11 @@ legal-drafts-private/
 # Bun build cache (CLI compile scratch)
 **/.bun-cache/
 
+# Build output local de la app de escritorio y partes del instalador
+packages/desktop/resources/app.asar
+services/craftcode-website/public/downloads/parts/
+services/craftcode-website/public/downloads/installer.sha256
+
 # Playwright artifacts
 test-results/
 playwright-report/

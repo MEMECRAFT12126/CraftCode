@@ -5,7 +5,6 @@ import { MenuScroll } from "@opencode/ui/menu-scroll"
 import { ProviderModelIcon } from "@/providers/models/provider-group"
 import { Tooltip } from "@opencode/ui/tooltip"
 import { useDialog } from "@opencode/ui/context/dialog"
-import { useTheme } from "@opencode/ui/theme"
 import { createMemo, onCleanup, onMount, type Component, For, Show } from "solid-js"
 import { useLocal, type ModelSelection } from "@/providers/models/selection"
 import { isFreeModel } from "@/providers/models/models"
@@ -13,6 +12,7 @@ import { useIntegrations } from "@/providers/catalog/integrations"
 import { decode64 } from "@/runtime/persistence/base64"
 import { useLanguage } from "@/runtime/i18n/language"
 import { ModelTooltip } from "./tooltip"
+import { AUTO_FREE_MODES, autoFreeItem, autoFreeModeOf } from "./auto-free"
 
 type ModelState = ModelSelection
 
@@ -24,7 +24,6 @@ export const DialogSelectModelUnpaid: Component<{ model?: ModelState }> = (props
   const local = useLocal()
   const model = props.model ?? local.model
   const dialog = useDialog()
-  const theme = useTheme()
   const directory = () => decode64(local.slug())
   const integrations = useIntegrations(directory)
   const language = useLanguage()
@@ -40,6 +39,7 @@ export const DialogSelectModelUnpaid: Component<{ model?: ModelState }> = (props
     provider.id === "opencode" ? language.t("provider.connect.opencode.name") : provider.name
 
   const freeModels = createMemo(() => model.list().filter(isFreeModel))
+  const autoFree = createMemo(() => AUTO_FREE_MODES.map((mode) => autoFreeItem(mode.id)))
 
   const openProviders = (provider?: string) => {
     void import("@/providers/connect/dialog").then((x) => {
@@ -92,6 +92,40 @@ export const DialogSelectModelUnpaid: Component<{ model?: ModelState }> = (props
       <DialogBody class="min-h-0 gap-0">
         <MenuScroll viewportClass="px-2 pb-2">
           <div ref={listEl} class="flex min-h-0 flex-col">
+            <Show when={autoFree().length > 0}>
+              <div data-section="auto-free" class="flex w-full flex-col items-start pb-3">
+                <div class="flex h-8 w-full flex-none select-none flex-row items-center px-3 pb-2">
+                  <div class="flex h-5 items-center text-[13px] font-[440] leading-5 tracking-[-0.04px] text-v2-text-text-muted [font-family:var(--v2-font-family-sans)] [font-variant-numeric:tabular-nums] [font-variation-settings:'slnt'_0]">
+                    {language.t("dialog.model.autoFree")}
+                  </div>
+                </div>
+                <For each={autoFree()}>
+                  {(item) => {
+                    const mode = autoFreeModeOf(item.id)
+
+                    return (
+                      <button
+                        type="button"
+                        data-auto-free={item.id}
+                        class="flex w-full scroll-my-3.5 flex-row items-center gap-1.5 rounded-md px-3 py-2 text-left text-[13px] font-[530] leading-5 tracking-[-0.04px] text-v2-text-text-base [font-family:var(--v2-font-family-sans)] [font-variation-settings:'slnt'_0] hover:bg-v2-overlay-simple-overlay-hover focus-visible:-outline-offset-2"
+                        onClick={() => selectModel(item)}
+                      >
+                        <span class="flex min-w-0 flex-1 flex-col">
+                          <span class="truncate">{language.t(mode?.label ?? "dialog.model.autoFree")}</span>
+                          <span class="truncate text-[11px] font-[440] text-v2-text-text-muted">
+                            {language.t(mode?.subtitle ?? "dialog.model.autoFree.subtitle")}
+                          </span>
+                        </span>
+                        <Badge class="shrink-0">{language.t("model.tag.free")}</Badge>
+                        <Show when={currentKey() === modelKey(item)}>
+                          <Icon name="check" class="size-4 shrink-0 text-v2-icon-icon-base" />
+                        </Show>
+                      </button>
+                    )
+                  }}
+                </For>
+              </div>
+            </Show>
             <div data-section="free-models" class="flex w-full flex-col items-start pb-3">
               <div class="flex h-8 w-full flex-none select-none flex-row items-center px-3 pb-2">
                 <div class="flex h-5 items-center text-[13px] font-[440] leading-5 tracking-[-0.04px] text-v2-text-text-muted [font-family:var(--v2-font-family-sans)] [font-variant-numeric:tabular-nums] [font-variation-settings:'slnt'_0]">
@@ -135,13 +169,7 @@ export const DialogSelectModelUnpaid: Component<{ model?: ModelState }> = (props
             </div>
 
             <div class="flex w-full flex-col">
-              <div
-                class="flex w-full flex-col items-start rounded-lg p-2.5 pt-2 shadow-[inset_0_0_0_0.5px_var(--v2-border-border-muted)]"
-                classList={{
-                  "bg-v2-background-bg-layer-02": theme.mode() !== "dark",
-                  "bg-v2-background-bg-layer-01": theme.mode() === "dark",
-                }}
-              >
+              <div class="flex w-full flex-col items-start rounded-lg bg-v2-background-bg-layer-01 p-2.5 pt-2 shadow-[inset_0_0_0_0.5px_var(--v2-border-border-muted)]">
                 <div class="flex h-8 w-full select-none items-center px-0.5 pb-2">
                   <div class="flex h-5 items-center text-[13px] font-[440] leading-5 tracking-[-0.04px] text-v2-text-text-muted [font-family:var(--v2-font-family-sans)] [font-variant-numeric:tabular-nums] [font-variation-settings:'slnt'_0]">
                     {language.t("dialog.model.unpaid.addMore.title")}
@@ -158,12 +186,7 @@ export const DialogSelectModelUnpaid: Component<{ model?: ModelState }> = (props
                       <button
                         type="button"
                         data-provider-id={provider.id}
-                        class="flex min-h-11 w-full scroll-my-3.5 flex-row items-start gap-2 rounded-md bg-v2-background-bg-base px-3 py-2.5 text-left text-[13px] font-[530] leading-5 tracking-[-0.04px] text-v2-text-text-base [font-family:var(--v2-font-family-sans)] [font-variation-settings:'slnt'_0] hover:bg-v2-background-bg-layer-01"
-                        classList={{
-                          "border-[0.5px] border-transparent shadow-[var(--v2-elevation-raised)]":
-                            theme.mode() !== "dark",
-                          "shadow-[inset_0_0_0_0.5px_var(--v2-border-border-strong)]": theme.mode() === "dark",
-                        }}
+                        class="flex min-h-11 w-full scroll-my-3.5 flex-row items-start gap-2 rounded-md border-[0.5px] border-v2-border-border-strong bg-v2-background-bg-base px-3 py-2.5 text-left text-[13px] font-[530] leading-5 tracking-[-0.04px] text-v2-text-text-base [font-family:var(--v2-font-family-sans)] [font-variation-settings:'slnt'_0] hover:bg-v2-background-bg-layer-02"
                         onClick={() => openProviders(provider.id)}
                       >
                         <ProviderModelIcon

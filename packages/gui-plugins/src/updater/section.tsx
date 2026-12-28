@@ -72,20 +72,14 @@ export default function UpdatesSection(props: {
             <ui.SettingsRow
               id="settings-install-on-quit"
               title={ctx.t("installOnQuit.title")}
-              description={ctx.t(
-                !props.updaterDisabled?.() &&
-                  !client().state()?.installOnQuit &&
-                  client().state()?.pendingQuitInstall
-                  ? "installOnQuit.pendingMac"
-                  : "installOnQuit.description",
-              )}
+              description={ctx.t("installOnQuit.description")}
             >
               <ui.Switch
                 label={ctx.t("installOnQuit.title")}
                 hideLabel
-                disabled={client().state() === undefined || Boolean(props.updaterDisabled?.())}
-                checked={props.updaterDisabled?.() ? false : (client().state()?.installOnQuit ?? false)}
-                onChange={(checked) => void client().setInstallOnQuit(checked).catch(requestFailed)}
+                disabled={true}
+                checked={!props.updaterDisabled?.()}
+                onChange={() => {}}
               />
             </ui.SettingsRow>
           </>

@@ -1,4 +1,4 @@
-import { Show } from "solid-js"
+import { type JSX, Show } from "solid-js"
 import { Icon } from "@opencode/ui/icon"
 import { Keybind } from "@opencode/ui/keybind"
 import { useLanguage } from "@/runtime/i18n/language"
@@ -12,7 +12,9 @@ export function SidebarAction(props: {
   keybind: string[]
   pressed?: boolean
   current?: boolean
-  onClick: () => void
+  disabled?: boolean
+  trailing?: JSX.Element
+  onClick?: () => void
 }) {
   return (
     <button
@@ -20,14 +22,16 @@ export function SidebarAction(props: {
       data-titlebar-tab-action
       data-action={props.action}
       data-state={props.pressed || props.current ? "pressed" : undefined}
-      class="group flex h-7 w-full shrink-0 items-center gap-2 rounded-[6px] px-2 text-[13px] leading-[var(--line-height-compact)] text-v2-text-text-faint hover:text-v2-text-text-base data-[state=pressed]:text-v2-text-text-base"
+      class="group flex h-7 w-full shrink-0 items-center gap-2 rounded-[6px] px-2 text-[13px] leading-[var(--line-height-compact)] text-v2-text-text-faint hover:text-v2-text-text-base disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:text-v2-text-text-faint data-[state=pressed]:text-v2-text-text-base"
       aria-label={props.label}
       aria-pressed={props.pressed}
       aria-current={props.current ? "page" : undefined}
+      disabled={props.disabled}
       onClick={props.onClick}
     >
       <Icon name={props.icon} class="shrink-0" />
       <span class="min-w-0 truncate">{props.label}</span>
+      {props.trailing}
       <Show when={props.keybind.length > 0}>
         <div class="ms-auto hidden shrink-0 group-hover:block group-focus-visible:block" aria-hidden="true">
           <Keybind keys={props.keybind} variant="neutral" dir="ltr" />

@@ -153,7 +153,7 @@ export const dict = {
   "settings.about.otherContributor.other": "{{count}} outros",
   "settings.about.firstPublished": "Publicado pela primeira vez no Missouri, EUA",
   "settings.about.firstIllustrated": "Ilustrado pela primeira vez em Londres, Inglaterra",
-  "settings.about.website": "github.com/anomalyco/opencode",
+  "settings.about.website": "github.com/MEMECRAFT12126/CraftCode",
   "settings.about.description": "CraftCode, o agente de programação de código aberto",
   "settings.about.trademark": "CraftCode is based on opencode by Anomaly Innovations, Inc.",
   "settings.about.typeset": "Composto em Inter e OpenMono",

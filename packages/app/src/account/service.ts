@@ -7,15 +7,33 @@ const DASHBOARD_URL = "https://craftcode-website.pages.dev/dashboard"
 
 const TOKEN_KEY = "craftcode_account_token"
 
-const USER_KEY = "craftcode_account_user"
+const LEGACY_USER_KEY = "craftcode_account_user"
 
-export type AccountUser = { id: string; email: string }
+const USER_CACHE_KEY = "craftcode_account_user_cache"
+
+export type AccountUser = { id: string; email: string; providers?: string[] }
+
+export type AccountSession = {
+  id: string
+  created_at: number
+  expires_at: number
+  last_seen_at: number
+  user_agent: string | null
+  ip: string | null
+  current: boolean
+}
 
 export type Streak = {
   current: number
   longest: number
   checkedIn: boolean
   day: string
+}
+
+export type Announcement = {
+  id: number
+  message: string
+  created_at: number
 }
 
 export type SyncStatus = {
@@ -26,6 +44,15 @@ export type SyncStatus = {
   error?: string
 }
 
+/** Tiempo de trabajo diario con los modelos incluidos (5 h por defecto). */
+export type AccountUsage = {
+  day: string
+  limitSeconds: number
+  usedSeconds: number
+  remainingSeconds: number
+  resetsInSeconds: number
+}
+
 export type AccountState = {
   status: "anonymous" | "loading" | "signedIn" | "error"
   user: AccountUser | null
@@ -33,50 +60,71 @@ export type AccountState = {
   error: string | null
   sync: SyncStatus | null
   streak: Streak | null
+  usage: AccountUsage | null
+  maintenance: boolean
+  maintenanceMessage: string
+  /** Latest global message sent from the admin panel; null when there is none. */
+  announcement: Announcement | null
 }
 
+// The session persists on this device after the first sign-in, so reopening the
+// app does not ask for the email and password again. Signing out clears it.
+localStorage.removeItem(LEGACY_USER_KEY)
+
+function readCachedUser(): AccountUser | null {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(USER_CACHE_KEY) ?? "null")
+    if (parsed && typeof parsed.id === "string" && typeof parsed.email === "string") return parsed
+  } catch {}
+  return null
+}
+
+const initialToken = localStorage.getItem(TOKEN_KEY)
+const initialUser = initialToken ? readCachedUser() : null
+
 const [state, setState] = createStore<AccountState>({
-  status: "anonymous",
-  user: null,
-  token: localStorage.getItem(TOKEN_KEY),
+  status: initialToken ? "loading" : "anonymous",
+  user: initialUser,
+  token: initialToken,
   error: null,
   sync: null,
   streak: null,
+  usage: null,
+  maintenance: false,
+  maintenanceMessage: "",
+  announcement: null,
 })
-
-function readUser(): AccountUser | null {
-  try {
-    const raw = localStorage.getItem(USER_KEY)
-
-    // SAFETY: the stored user object is written by writeUser as an AccountUser.
-    return raw ? (JSON.parse(raw) as AccountUser) : null
-  } catch {
-    return null
-  }
-}
-
-function writeUser(user: AccountUser) {
-  localStorage.setItem(USER_KEY, JSON.stringify(user))
-}
-
-function clearStorage() {
-  localStorage.removeItem(TOKEN_KEY)
-  localStorage.removeItem(USER_KEY)
-}
 
 function setSession(token: string, user: AccountUser) {
   localStorage.setItem(TOKEN_KEY, token)
-  writeUser(user)
+  localStorage.setItem(USER_CACHE_KEY, JSON.stringify(user))
   setState({ status: "signedIn", token, user, error: null })
 }
 
 function clear() {
-  clearStorage()
-  setState({ status: "anonymous", user: null, token: null, error: null, sync: null, streak: null })
+  localStorage.removeItem(TOKEN_KEY)
+  localStorage.removeItem(USER_CACHE_KEY)
+  setState({ status: "anonymous", user: null, token: null, error: null, sync: null, streak: null, usage: null })
 }
 
-async function request(path: string, options: RequestInit = {}) {
-  const token = state.token
+function startPresence(platform: Platform) {
+  // Discord RPC turns on automatically for the signed-in user (they can turn it off in Settings).
+  void platform.discordPresence?.setSession("CraftCode").catch(() => {})
+}
+
+export class AccountRequestError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string | undefined,
+    message: string,
+  ) {
+    super(message)
+    this.name = "AccountRequestError"
+  }
+}
+
+async function request(path: string, options: RequestInit = {}, tokenOverride?: string) {
+  const token = tokenOverride ?? state.token
 
   const headers = new Headers()
 
@@ -91,26 +139,43 @@ async function request(path: string, options: RequestInit = {}) {
     headers,
   })
 
-  if (response.status === 401) {
-    clear()
-    throw new Error("unauthorized")
-  }
-
   const data = await response.json().catch(() => null)
 
-  if (!response.ok) throw new Error(data?.error ?? "request failed")
+  // A request made with an explicit token (a deep link or a fresh login) must not erase the saved session when that
+  // token is rejected; the caller decides what to do with the failure.
+  if (response.status === 401 && path !== "/auth/login" && path !== "/auth/register" && !tokenOverride) {
+    clear()
+    throw new AccountRequestError(401, data?.code, "unauthorized")
+  }
+
+  if (response.status === 503 && data?.code === "maintenance") {
+    const message = data?.error
+    setState({ maintenance: true, maintenanceMessage: message === undefined || message === null ? "" : String(message) })
+  }
+
+  if (!response.ok) {
+    throw new AccountRequestError(response.status, data?.code, data?.error ?? "request failed")
+  }
 
   return data
+}
+
+function localTimezone() {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"
+  } catch {
+    return "UTC"
+  }
 }
 
 async function checkStreak() {
   if (!state.token) return null
 
   try {
-    // The streak day is UTC by product decision.
+    // The streak day uses the member's local timezone so it changes at local midnight.
     const data = await request("/streak/checkin", {
       method: "POST",
-      body: JSON.stringify({ timezone: "UTC" }),
+      body: JSON.stringify({ timezone: localTimezone() }),
     })
 
     const streak = data?.streak ?? null
@@ -122,15 +187,97 @@ async function checkStreak() {
   }
 }
 
+function parseUsage(data: unknown): AccountUsage | null {
+  if (!data || typeof data !== "object") return null
+  const raw = data as Record<string, unknown>
+  if (typeof raw.day !== "string") return null
+  const limitSeconds = Number(raw.limit_seconds)
+  const usedSeconds = Number(raw.used_seconds)
+  const remainingSeconds = Number(raw.remaining_seconds)
+  const resetsInSeconds = Number(raw.resets_in_seconds)
+  if (![limitSeconds, usedSeconds, remainingSeconds].every(Number.isFinite)) return null
+  return {
+    day: raw.day,
+    limitSeconds: Math.max(0, limitSeconds),
+    usedSeconds: Math.max(0, usedSeconds),
+    remainingSeconds: Math.max(0, remainingSeconds),
+    resetsInSeconds: Number.isFinite(resetsInSeconds) ? Math.max(0, resetsInSeconds) : 0,
+  }
+}
+
+async function loadUsage() {
+  if (!state.token) return null
+
+  try {
+    const usage = parseUsage(await request("/usage"))
+    if (usage) setState({ usage })
+
+    return usage
+  } catch {
+    return null
+  }
+}
+
+async function addUsage(seconds: number) {
+  if (!state.token) return null
+
+  const delta = Math.max(0, Math.floor(seconds))
+  if (delta <= 0) return null
+
+  // Descuento optimista para que el compositor reaccione antes de la respuesta del Worker.
+  const current = state.usage
+  if (current) {
+    const usedSeconds = current.usedSeconds + delta
+    setState({ usage: { ...current, usedSeconds, remainingSeconds: Math.max(0, current.limitSeconds - usedSeconds) } })
+  }
+
+  try {
+    const usage = parseUsage(await request("/usage", { method: "POST", body: JSON.stringify({ seconds: delta }) }))
+    if (usage) setState({ usage })
+
+    return usage
+  } catch {
+    return null
+  }
+}
+
 async function complete(token: string, user: AccountUser | null, platform: Platform) {
-  const resolved = user ?? readUser() ?? (await request("/auth/me")).user
+  // The token can arrive from a deep link or OAuth handoff before it is stored, so the
+  // first profile request must use it directly instead of the old (or missing) session.
+  const resolved = user ?? (await request("/auth/me", {}, token)).user
   setSession(token, resolved)
-  await platform.cloudGateway?.start(token, ACCOUNT_API_URL, resolved.email)
+  const profile = await request("/auth/me").catch(() => null)
+
+  if (profile?.user) setState({ user: profile.user })
+  await platform.cloudGateway?.start(token, ACCOUNT_API_URL, resolved.email).catch(() => {})
+  startPresence(platform)
   void checkStreak()
+  void loadUsage()
 }
 
 export const account = {
   state,
+  async refreshStatus() {
+    try {
+      const response = await fetch(`${ACCOUNT_API_URL}/status`, { cache: "no-store" })
+
+      if (!response.ok) return
+      const data = await response.json()
+      const message = data?.message
+      const raw = data?.announcement
+      const announcement =
+        raw && typeof raw.id === "number" && typeof raw.message === "string" && raw.message.length > 0
+          ? { id: raw.id, message: raw.message, created_at: Number(raw.created_at) || 0 }
+          : null
+      setState({
+        maintenance: data?.maintenance === true,
+        maintenanceMessage: message === undefined || message === null ? "" : String(message),
+        announcement,
+      })
+    } catch {
+      // Network hiccups keep the current state; the next poll tries again.
+    }
+  },
   async bootstrap(platform: Platform) {
     if (!state.token) {
       setState({ status: "anonymous" })
@@ -138,16 +285,29 @@ export const account = {
       return
     }
 
-    setState({ status: "loading" })
+    if (state.status !== "signedIn") setState({ status: "loading" })
 
     try {
       const data = await request("/auth/me")
-      writeUser(data.user)
+      localStorage.setItem(USER_CACHE_KEY, JSON.stringify(data.user))
       setState({ status: "signedIn", user: data.user, error: null })
-      await platform.cloudGateway?.start(state.token, ACCOUNT_API_URL, data.user.email)
+      await platform.cloudGateway?.start(state.token, ACCOUNT_API_URL, data.user.email).catch(() => {})
+      startPresence(platform)
       void checkStreak()
-    } catch {
-      clear()
+      void loadUsage()
+    } catch (error) {
+      // Only an explicit 401 means the saved session is invalid. A network drop, a timeout or a
+      // temporary server fault must keep the user signed in with the cached profile.
+      if (error instanceof AccountRequestError && error.status === 401) {
+        clear()
+        return
+      }
+      const cached = readCachedUser()
+      setState({ status: "signedIn", user: cached, error: null })
+      startPresence(platform)
+      if (cached && state.token) {
+        await platform.cloudGateway?.start(state.token, ACCOUNT_API_URL, cached.email).catch(() => {})
+      }
     }
   },
   async login(platform: Platform, email: string, password: string) {
@@ -192,6 +352,35 @@ export const account = {
     await platform.cloudGateway?.stop()
     setState({ sync: { running: false } })
   },
+  async sessions() {
+    const data = await request("/auth/sessions")
+
+    // SAFETY: /auth/sessions returns AccountSession objects; missing sessions default to an empty list.
+    return (data?.sessions ?? []) as AccountSession[]
+  },
+  async revokeSession(id: string) {
+    await request(`/auth/sessions/${encodeURIComponent(id)}`, { method: "DELETE" })
+  },
+  async logoutOthers() {
+    const data = await request("/auth/logout-all", { method: "POST", body: "{}" })
+    const revoked = Number(data?.revoked)
+
+    return Number.isFinite(revoked) ? revoked : 0
+  },
+  async clearSessions() {
+    const data = await request("/sessions", { method: "DELETE" })
+    const deleted = Number(data?.deleted)
+
+    return Number.isFinite(deleted) ? deleted : 0
+  },
+  async changePassword(currentPassword: string, newPassword: string) {
+    await request("/auth/password", {
+      method: "POST",
+      body: JSON.stringify({ currentPassword, newPassword }),
+    })
+  },
+  refreshUsage: loadUsage,
+  addUsage,
   checkIn: checkStreak,
   handleDeepLink(url: string, platform: Platform) {
     const token = new URL(url).searchParams.get("token")
@@ -201,15 +390,18 @@ export const account = {
       try {
         await complete(token, null, platform)
       } catch {
-        clear()
+        // A bad link must not sign out a session that is already valid on this device.
+        if (state.token === token || state.status !== "signedIn") clear()
       }
     })()
   },
   startOAuth(provider: string, platform: Platform) {
+    const providerParam = `&provider=${encodeURIComponent(provider)}`
+
     const dashboard =
       platform.platform === "desktop"
-        ? `${DASHBOARD_URL}?return=${encodeURIComponent("opencode://account/auth")}`
-        : `${DASHBOARD_URL}?handoff=web`
+        ? `${DASHBOARD_URL}?return=${encodeURIComponent("opencode://account/auth")}${providerParam}`
+        : `${DASHBOARD_URL}?handoff=web${providerParam}`
 
     if (platform.platform === "desktop") {
       platform.openExternal(dashboard)

@@ -24,6 +24,7 @@ import { IconButton } from "@opencode/ui/icon-button"
 import { Loader } from "@opencode/ui/loader"
 import { ProviderModelIcon } from "@/providers/models/provider-group"
 import { usePlatform } from "@/runtime/platform/platform"
+import { showToast } from "@/shell/notifications/toast"
 import { useI18n } from "@opencode/ui/context/i18n"
 import { Button } from "@opencode/ui/button"
 import { Keybind } from "@opencode/ui/keybind"
@@ -81,6 +82,225 @@ const MobilePanelDrawer = lazy(async () => {
 
 type ComposerMode = "normal" | "shell"
 
+type SttProvider = "openai" | "nvidia" | "custom"
+
+const STT_PROVIDERS: Record<SttProvider, { label: string; hint: string; endpoint: string; model: string; keyUrl: string }> = {
+  openai: {
+    label: "OpenAI",
+    hint: "Whisper · necesita saldo",
+    endpoint: "https://api.openai.com/v1",
+    model: "whisper-1",
+    keyUrl: "https://platform.openai.com/api-keys",
+  },
+  nvidia: {
+    label: "Nvidia",
+    hint: "Gratis · Nemotron Omni",
+    endpoint: "https://integrate.api.nvidia.com/v1",
+    model: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+    keyUrl: "https://build.nvidia.com",
+  },
+  custom: {
+    label: "Otro",
+    hint: "Compatible con OpenAI",
+    endpoint: "",
+    model: "",
+    keyUrl: "",
+  },
+}
+
+const STT_PROVIDER_ORDER: SttProvider[] = ["nvidia", "openai", "custom"]
+
+const sttKeyName = (provider: SttProvider) => `craftcode.stt.apiKey.${provider}`
+
+function storedSttProvider(): SttProvider {
+  const saved = localStorage.getItem("craftcode.stt.provider")
+
+  if (saved === "openai" || saved === "nvidia" || saved === "custom") return saved
+  const endpoint = localStorage.getItem("craftcode.stt.endpoint") || ""
+
+  return endpoint.includes("nvidia") ? "nvidia" : "openai"
+}
+
+function storedSttKey(provider: SttProvider): string {
+  const own = localStorage.getItem(sttKeyName(provider))
+
+  if (own) return own
+  const legacy = localStorage.getItem("craftcode.stt.apiKey")
+
+  if (legacy && provider === storedSttProvider()) {
+    localStorage.setItem(sttKeyName(provider), legacy)
+
+    return legacy
+  }
+
+  return ""
+}
+
+type SttConfig = { provider: SttProvider; apiKey: string; endpoint: string; model: string }
+
+function readSttConfig(): SttConfig {
+  const provider = storedSttProvider()
+  const preset = STT_PROVIDERS[provider]
+  const endpoint = (localStorage.getItem("craftcode.stt.endpoint") || preset.endpoint || STT_PROVIDERS.openai.endpoint).replace(/\/+$/, "")
+  const fallbackModel = endpoint.includes("nvidia") ? STT_PROVIDERS.nvidia.model : "whisper-1"
+  const model = localStorage.getItem("craftcode.stt.model") || preset.model || fallbackModel
+
+  return { provider, apiKey: storedSttKey(provider), endpoint, model }
+}
+
+const STT_CREDIT_ERROR = /credit|quota|insufficient|billing|payment|balance|exhausted|exceeded|402|401/i
+
+const STT_TRANSIENT_ERROR = /HTTP (?:408|425|429|5\d\d)|failed to fetch|networkerror|network|abort|timeout|temporar|vacía|empty/i
+
+function sttMessageText(json: unknown): string {
+  const choices = (json as { choices?: { message?: { content?: unknown } }[] })?.choices
+  const raw = choices?.[0]?.message?.content
+  let text = ""
+
+  if (typeof raw === "string") text = raw
+  else if (Array.isArray(raw)) {
+    text = raw
+      .map((part) => (typeof part === "string" ? part : ((part as { text?: string })?.text ?? "")))
+      .join(" ")
+  }
+
+  text = text.replace(/<think>[\s\S]*?<\/think>/gi, "").trim()
+  const fenced = /^```(?:text|markdown)?\s*([\s\S]*?)\s*```$/i.exec(text)
+
+  if (fenced) text = fenced[1].trim()
+
+  if (
+    text.length > 1 &&
+    ((text.startsWith('"') && text.endsWith('"')) || (text.startsWith("“") && text.endsWith("”")))
+  ) {
+    text = text.slice(1, -1).trim()
+  }
+
+  return text
+}
+
+async function fetchWithTimeout(input: string, init: RequestInit, timeoutMs = 90_000) {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
+
+  try {
+    return await fetch(input, { ...init, signal: controller.signal })
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+async function responseError(response: Response) {
+  const detail = await response.text().catch(() => "")
+
+  return `HTTP ${response.status}${detail ? `: ${detail.slice(0, 300)}` : ""}`
+}
+
+async function transcribeWith(
+  config: SttConfig,
+  blob: Blob,
+  toBase64: (blob: Blob) => Promise<string>,
+): Promise<{ text: string; error?: string }> {
+  // OpenAI-compatible audio endpoints expect a multipart upload; Nvidia's chat endpoint takes the audio as a data URL.
+  const attempts: ("chat" | "multipart")[] = config.provider === "openai" ? ["multipart", "chat"] : ["chat", "multipart"]
+  let lastError = ""
+
+  for (const attempt of attempts) {
+    try {
+      if (attempt === "chat") {
+        const base64 = await toBase64(blob)
+        const dataUrl = `data:${blob.type || "audio/wav"};base64,${base64}`
+
+        const response = await fetchWithTimeout(`${config.endpoint}/chat/completions`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${config.apiKey}` },
+          body: JSON.stringify({
+            model: config.model,
+            temperature: 0,
+            max_tokens: 2048,
+            messages: [
+              {
+                role: "user",
+                content: [
+                  { type: "audio_url", audio_url: { url: dataUrl } },
+                  {
+                    type: "text",
+                    text: "Transcribe el audio con fidelidad y literalidad. Devuelve solo el texto transcrito, sin explicaciones, sin comillas y sin etiquetas.",
+                  },
+                ],
+              },
+            ],
+          }),
+        })
+
+        if (!response.ok) {
+          lastError = await responseError(response)
+
+          if (STT_CREDIT_ERROR.test(lastError)) break
+          continue
+        }
+
+        const text = sttMessageText(await response.json())
+
+        if (text) return { text }
+        lastError = "Respuesta vacía del modelo."
+      } else {
+        const extension = blob.type.includes("wav") ? "wav" : blob.type.includes("ogg") ? "ogg" : "webm"
+        const form = new FormData()
+        form.append("file", blob, `audio.${extension}`)
+        form.append("model", config.model)
+
+        const response = await fetchWithTimeout(`${config.endpoint}/audio/transcriptions`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${config.apiKey}` },
+          body: form,
+        })
+
+        if (!response.ok) {
+          lastError = await responseError(response)
+          continue
+        }
+
+        const json = (await response.json()) as { text?: string }
+        const text = json?.text?.trim()
+
+        if (text) return { text }
+        lastError = "Respuesta vacía del servicio."
+      }
+    } catch (error) {
+      lastError = error instanceof Error ? error.message : String(error)
+    }
+  }
+
+  return { text: "", error: lastError }
+}
+
+async function transcribeWithRetry(
+  config: SttConfig,
+  blob: Blob,
+  toBase64: (blob: Blob) => Promise<string>,
+): Promise<{ text: string; error?: string }> {
+  let result = await transcribeWith(config, blob, toBase64)
+
+  if (result.text || !STT_TRANSIENT_ERROR.test(result.error ?? "")) return result
+  await new Promise((resolve) => setTimeout(resolve, 650))
+  result = await transcribeWith(config, blob, toBase64)
+
+  return result
+}
+
+function sttFallbackConfigs(primary: SttProvider): SttConfig[] {
+  return (["nvidia", "openai"] as SttProvider[])
+    .filter((provider) => provider !== primary)
+    .map((provider) => ({
+      provider,
+      apiKey: storedSttKey(provider),
+      endpoint: STT_PROVIDERS[provider].endpoint.replace(/\/+$/, ""),
+      model: STT_PROVIDERS[provider].model,
+    }))
+    .filter((config) => config.apiKey.length > 0 && config.endpoint.length > 0)
+}
+
 const COMPOSER_SUGGESTION_MAX_HEIGHT = 320
 
 const COMPOSER_SUGGESTION_ROW_HEIGHT = 28
@@ -117,6 +337,466 @@ export function ComposerEditor(props: ComposerEditorProps) {
   const state = props.controller.state
   const view = props.controller.view
   const suggestionsID = createUniqueId()
+  const [recording, setRecording] = createSignal(false)
+  const [recordingSeconds, setRecordingSeconds] = createSignal(0)
+  const [transcribing, setTranscribing] = createSignal(false)
+  const [keyPromptOpen, setKeyPromptOpen] = createSignal(false)
+  const [keyInput, setKeyInput] = createSignal("")
+  const [providerInput, setProviderInput] = createSignal<SttProvider>("nvidia")
+  const [endpointInput, setEndpointInput] = createSignal("")
+  const [modelInput, setModelInput] = createSignal("")
+  const [sttError, setSttError] = createSignal("")
+  const [pendingStart, setPendingStart] = createSignal(false)
+  let mediaRecorder: MediaRecorder | undefined
+  let mediaStream: MediaStream | undefined
+  let chunks: Blob[] = []
+  let finalizeRecording: (() => void) | undefined
+  let recordingStartedAt = 0
+  let stopTimer: ReturnType<typeof setTimeout> | undefined
+  let tickTimer: ReturnType<typeof setInterval> | undefined
+  let maxDurationTimer: ReturnType<typeof setTimeout> | undefined
+  let disposed = false
+
+  createEffect(() => {
+    const presence = platform.discordPresence
+
+    if (!presence) return
+
+    if (recording()) void presence.setState({ type: "dictating" })
+    else if (transcribing()) void presence.setState({ type: "transcribing" })
+    else void presence.setState({ type: "idle" })
+  })
+
+  const providerPreset = () => STT_PROVIDERS[providerInput()]
+
+  function blobToBase64(blob: Blob): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onloadend = () => {
+        const result = reader.result
+        const base64 = typeof result === "string" ? result.split(",")[1] ?? "" : ""
+        resolve(base64)
+      }
+
+      reader.onerror = () => reject(reader.error)
+      reader.readAsDataURL(blob)
+    })
+  }
+
+  function openSttSettings(options?: { provider?: SttProvider; message?: string; startAfter?: boolean }) {
+    const provider = options?.provider ?? storedSttProvider()
+    const preset = STT_PROVIDERS[provider]
+    setProviderInput(provider)
+    setKeyInput(storedSttKey(provider))
+    const storedEndpoint = localStorage.getItem("craftcode.stt.endpoint") || ""
+    setEndpointInput(provider === "custom" && storedEndpoint ? storedEndpoint : preset.endpoint || storedEndpoint || STT_PROVIDERS.openai.endpoint)
+    const storedModel = localStorage.getItem("craftcode.stt.model") || ""
+    setModelInput(provider === "custom" && storedModel ? storedModel : preset.model || storedModel || "whisper-1")
+    setSttError(options?.message ?? "")
+    setPendingStart(options?.startAfter ?? false)
+    setKeyPromptOpen(true)
+  }
+
+  function chooseProvider(provider: SttProvider) {
+    const preset = STT_PROVIDERS[provider]
+    setProviderInput(provider)
+    setSttError("")
+    setKeyInput(storedSttKey(provider))
+
+    if (provider !== "custom") {
+      setEndpointInput(preset.endpoint)
+      setModelInput(preset.model)
+    } else if (!endpointInput()) {
+      setEndpointInput(STT_PROVIDERS.openai.endpoint)
+      setModelInput("whisper-1")
+    }
+  }
+
+  function submitKey() {
+    const provider = providerInput()
+    const preset = STT_PROVIDERS[provider]
+    const value = keyInput().trim()
+    const endpoint = (endpointInput().trim() || preset.endpoint || "").replace(/\/+$/, "")
+    const model = modelInput().trim() || preset.model
+
+    if (!value) {
+      setSttError("Pega tu API key para continuar.")
+
+      return
+    }
+
+    if (!endpoint) {
+      setSttError("Escribe el endpoint del proveedor.")
+
+      return
+    }
+
+    localStorage.setItem("craftcode.stt.provider", provider)
+    localStorage.setItem(sttKeyName(provider), value)
+    localStorage.setItem("craftcode.stt.apiKey", value)
+    localStorage.setItem("craftcode.stt.endpoint", endpoint)
+    localStorage.setItem("craftcode.stt.model", model || (endpoint.includes("nvidia") ? STT_PROVIDERS.nvidia.model : "whisper-1"))
+    setKeyPromptOpen(false)
+    setSttError("")
+
+    if (pendingStart()) {
+      setPendingStart(false)
+      void startRecording()
+
+      return
+    }
+
+    showToast({ title: `Dictado listo con ${preset.label}` })
+  }
+
+  function cancelKey() {
+    setKeyPromptOpen(false)
+    setPendingStart(false)
+  }
+
+  function clearRecordingTimers() {
+    if (stopTimer) {
+      clearTimeout(stopTimer)
+      stopTimer = undefined
+    }
+
+    if (tickTimer) {
+      clearInterval(tickTimer)
+      tickTimer = undefined
+    }
+
+    if (maxDurationTimer) {
+      clearTimeout(maxDurationTimer)
+      maxDurationTimer = undefined
+    }
+  }
+
+  function releaseStream() {
+    mediaStream?.getTracks().forEach((track) => track.stop())
+    mediaStream = undefined
+  }
+
+  function resetRecorder() {
+    chunks = []
+    mediaRecorder = undefined
+  }
+
+  function pcm16Wav(samples: Float32Array, sampleRate: number): Blob {
+    const buffer = new ArrayBuffer(44 + samples.length * 2)
+    const view = new DataView(buffer)
+
+    const writeString = (offset: number, value: string) => {
+      for (let i = 0; i < value.length; i++) view.setUint8(offset + i, value.charCodeAt(i))
+    }
+
+    writeString(0, "RIFF")
+    view.setUint32(4, 36 + samples.length * 2, true)
+    writeString(8, "WAVE")
+    writeString(12, "fmt ")
+    view.setUint32(16, 16, true)
+    view.setUint16(20, 1, true)
+    view.setUint16(22, 1, true)
+    view.setUint32(24, sampleRate, true)
+    view.setUint32(28, sampleRate * 2, true)
+    view.setUint16(32, 2, true)
+    view.setUint16(34, 16, true)
+    writeString(36, "data")
+    view.setUint32(40, samples.length * 2, true)
+
+    for (let i = 0; i < samples.length; i++) {
+      const sample = Math.max(-1, Math.min(1, samples[i] ?? 0))
+      view.setInt16(44 + i * 2, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true)
+    }
+
+    return new Blob([buffer], { type: "audio/wav" })
+  }
+
+  async function audioBlobToWav(blob: Blob): Promise<Blob> {
+    const arrayBuffer = await blob.arrayBuffer()
+    const context = new AudioContext()
+    let audioBuffer: AudioBuffer
+
+    try {
+      audioBuffer = await context.decodeAudioData(arrayBuffer.slice(0))
+    } finally {
+      await context.close().catch(() => undefined)
+    }
+
+    // Whisper and Nvidia accept 16 kHz mono WAV much more reliably than a large 48 kHz stereo WebM payload.
+    const targetRate = 16_000
+    const frames = Math.max(1, Math.ceil(audioBuffer.duration * targetRate))
+
+    if (typeof OfflineAudioContext !== "undefined") {
+      try {
+        const offline = new OfflineAudioContext(1, frames, targetRate)
+        const source = offline.createBufferSource()
+        source.buffer = audioBuffer
+        source.connect(offline.destination)
+        source.start(0)
+        const rendered = await offline.startRendering()
+
+        return pcm16Wav(rendered.getChannelData(0), targetRate)
+      } catch {
+        // Fall through to the decoded buffer's first channel.
+      }
+    }
+
+    return pcm16Wav(audioBuffer.getChannelData(0), audioBuffer.sampleRate)
+  }
+
+  function insertTranscription(text: string) {
+    if (!editor || disposed || !text.trim()) return
+    editor.focus()
+    const current = editor.textContent || ""
+    const prefix = current.length > 0 && !/\s$/.test(current) ? " " : ""
+    const selection = window.getSelection()
+    const range = document.createRange()
+    range.selectNodeContents(editor)
+    range.collapse(false)
+    const node = document.createTextNode(prefix + text.trim())
+    range.insertNode(node)
+    range.setStartAfter(node)
+    range.collapse(true)
+    selection?.removeAllRanges()
+    selection?.addRange(range)
+    editor.dispatchEvent(new Event("input", { bubbles: true }))
+  }
+
+  async function handleRecording(raw: Blob, durationMs: number) {
+    if (disposed) return
+
+    if (durationMs < 350 || raw.size < 512) {
+      showToast({ title: "Graba al menos un momento antes de detener." })
+
+      return
+    }
+
+    // Lock the microphone button while the audio converts, so a new recording cannot overlap the transcription.
+    setTranscribing(true)
+    let blob = raw
+
+    try {
+      blob = await audioBlobToWav(raw)
+    } catch {
+      // Keep the original recording if the WAV conversion fails.
+    }
+
+    if (disposed) return
+    await transcribe(blob)
+  }
+
+  async function transcribe(blob: Blob) {
+    if (disposed) return
+    setTranscribing(true)
+
+    try {
+      const config = readSttConfig()
+
+      if (!config.apiKey) {
+        openSttSettings({ message: "Pega tu API key para dictar. Nvidia es gratis.", startAfter: true })
+
+        return
+      }
+
+      const candidates = [config, ...sttFallbackConfigs(config.provider)]
+      let used: SttConfig | undefined
+      let text = ""
+      let primaryError = ""
+
+      for (const candidate of candidates) {
+        const result = await transcribeWithRetry(candidate, blob, blobToBase64)
+
+        if (result.text) {
+          used = candidate
+          text = result.text
+          break
+        }
+
+        if (!primaryError) primaryError = result.error || "Error desconocido"
+      }
+
+      if (!used || !text) {
+        if (STT_CREDIT_ERROR.test(primaryError)) {
+          const suggested: SttProvider = config.provider === "nvidia" ? "openai" : "nvidia"
+          openSttSettings({
+            provider: suggested,
+            message:
+              config.provider === "nvidia"
+                ? "Nvidia no respondió o agotó su cuota. Prueba con OpenAI u otra API."
+                : "Ese proveedor no tiene créditos. Cambia a Nvidia (gratis) u otra API.",
+            startAfter: false,
+          })
+
+          return
+        }
+
+        showToast({ title: primaryError ? `No se pudo transcribir: ${primaryError}` : "Sin transcripción" })
+
+        return
+      }
+
+      const switchedOnCredit = used.provider !== config.provider && STT_CREDIT_ERROR.test(primaryError)
+
+      if (switchedOnCredit) {
+        localStorage.setItem("craftcode.stt.provider", used.provider)
+        localStorage.setItem("craftcode.stt.endpoint", used.endpoint)
+        localStorage.setItem("craftcode.stt.model", used.model)
+      }
+
+      if (used.provider !== config.provider) {
+        showToast({ title: `Usé ${STT_PROVIDERS[used.provider].label} para transcribir` })
+      }
+
+      insertTranscription(text)
+    } catch (error) {
+      showToast({ title: error instanceof Error ? error.message : "Error de transcripción" })
+    } finally {
+      if (!disposed) setTranscribing(false)
+    }
+  }
+
+  async function startRecording() {
+    if (recording() || transcribing() || finalizeRecording) return
+    let stream: MediaStream | undefined
+
+    try {
+      if (!navigator.mediaDevices?.getUserMedia) throw new Error("Micrófono no disponible")
+
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+        })
+      } catch {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      }
+
+      if (disposed) {
+        stream.getTracks().forEach((track) => track.stop())
+
+        return
+      }
+
+      mediaStream = stream
+      chunks = []
+
+      const mimeType = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4"].find(
+        (type) => typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(type),
+      )
+
+      let recorder: MediaRecorder
+
+      try {
+        recorder = mimeType ? new MediaRecorder(stream, { mimeType, audioBitsPerSecond: 64_000 }) : new MediaRecorder(stream)
+      } catch {
+        recorder = new MediaRecorder(stream)
+      }
+
+      mediaRecorder = recorder
+      recordingStartedAt = Date.now()
+      setRecordingSeconds(0)
+      let finalized = false
+
+      const finalize = (transcribeAudio: boolean, eventData?: Blob) => {
+        if (finalized) return
+        finalized = true
+        clearRecordingTimers()
+        finalizeRecording = undefined
+        setRecording(false)
+        releaseStream()
+        const parts = eventData && eventData.size > 0 ? [...chunks, eventData] : chunks
+        const raw = new Blob(parts, { type: recorder.mimeType || mimeType || "audio/webm" })
+        const durationMs = Date.now() - recordingStartedAt
+
+        if (mediaRecorder === recorder) resetRecorder()
+
+        if (transcribeAudio) void handleRecording(raw, durationMs)
+      }
+
+      finalizeRecording = () => finalize(true)
+      recorder.ondataavailable = (event) => {
+        if (event.data && event.data.size > 0) chunks.push(event.data)
+      }
+
+      recorder.onerror = () => {
+        finalize(false)
+
+        if (!disposed) showToast({ title: "El micrófono falló durante la grabación." })
+      }
+
+      recorder.onstop = () => finalizeRecording?.()
+      recorder.start(250)
+      setRecording(true)
+      tickTimer = setInterval(() => setRecordingSeconds((value) => value + 1), 1000)
+      maxDurationTimer = setTimeout(() => {
+        if (mediaRecorder === recorder && recorder.state === "recording") stopRecording()
+      }, 120_000)
+    } catch (error) {
+      stream?.getTracks().forEach((track) => track.stop())
+
+      if (mediaStream === stream) mediaStream = undefined
+      clearRecordingTimers()
+      finalizeRecording = undefined
+      resetRecorder()
+      setRecording(false)
+      const detail = error instanceof Error ? error.message : ""
+      showToast({ title: detail ? `Micrófono: ${detail}` : "No se pudo acceder al micrófono" })
+    }
+  }
+
+  function stopRecording() {
+    if (!recording()) return
+    clearRecordingTimers()
+    setRecording(false)
+    const recorder = mediaRecorder
+
+    if (!recorder || recorder.state === "inactive") {
+      if (finalizeRecording) finalizeRecording()
+      else {
+        releaseStream()
+        resetRecorder()
+      }
+
+      return
+    }
+
+    try {
+      recorder.stop()
+    } catch {
+      finalizeRecording?.()
+
+      return
+    }
+
+    stopTimer = setTimeout(() => {
+      stopTimer = undefined
+      finalizeRecording?.()
+    }, 2500)
+  }
+
+  onCleanup(() => {
+    disposed = true
+    clearRecordingTimers()
+    finalizeRecording = undefined
+    const recorder = mediaRecorder
+    mediaRecorder = undefined
+
+    if (recorder) {
+      recorder.ondataavailable = null
+      recorder.onstop = null
+      recorder.onerror = null
+
+      if (recorder.state !== "inactive") {
+        try {
+          recorder.stop()
+        } catch {
+          // The recorder is going away with the component.
+        }
+      }
+    }
+
+    releaseStream()
+    chunks = []
+  })
 
   // Command and mention suggestions keep focus in the editor, which points at the active row; history has its own input.
   const suggestionsOpen = () =>
@@ -139,6 +819,7 @@ export function ComposerEditor(props: ComposerEditorProps) {
   const [dock, setDock] = createSignal<HTMLElement>()
 
   onMount(() => setDock(document.querySelector<HTMLElement>('[data-slot="composer-touch-bar-mount"]') ?? undefined))
+
 
   createEffect(() => {
     const preview = historyHeight() !== undefined
@@ -500,6 +1181,17 @@ export function ComposerEditor(props: ComposerEditorProps) {
           </div>
         </div>
 
+        <Show when={recording() || transcribing()}>
+          <div class="craftcode-voice-status" role="status">
+            <span class="craftcode-voice-dot" aria-hidden="true" />
+            <span>
+              {recording()
+                ? `Grabando… (${Math.floor(recordingSeconds() / 60)}:${String(recordingSeconds() % 60).padStart(2, "0")}) · pulsa el micrófono para terminar`
+                : `Transcribiendo con ${STT_PROVIDERS[storedSttProvider()].label}…`}
+            </span>
+          </div>
+        </Show>
+
         <div class="flex h-11 shrink-0 items-center px-2" classList={{ hidden: touch() && mode() === "shell" }}>
           <Show when={!touch()}>
             <div
@@ -596,6 +1288,57 @@ export function ComposerEditor(props: ComposerEditorProps) {
                   </span>
                 </Button>
               </Show>
+              <Show when={!touch()}>
+                <div class="flex items-center gap-0.5">
+                  <Tooltip
+                    placement="top"
+                    value={
+                      recording()
+                        ? "Detener dictado"
+                        : transcribing()
+                          ? "Transcribiendo…"
+                          : `Dictar por voz · ${STT_PROVIDERS[storedSttProvider()].label}`
+                    }
+                  >
+                    <IconButton
+                      data-action="composer-voice"
+                      data-recording={recording() ? "true" : undefined}
+                      type="button"
+                      variant={recording() ? "submit" : "ghost"}
+                      class="size-7 rounded-md p-[6px]"
+                      aria-label={recording() ? "Detener dictado" : "Dictar por voz"}
+                      aria-pressed={recording()}
+                      disabled={transcribing()}
+                      onClick={() => (recording() ? stopRecording() : startRecording())}
+                      icon={
+                        transcribing() ? (
+                          <Loader />
+                        ) : (
+                          <svg viewBox="0 0 24 24" aria-hidden="true" class="size-4 fill-current">
+                            <path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z" />
+                          </svg>
+                        )
+                      }
+                    />
+                  </Tooltip>
+                  <Tooltip placement="top" value="Ajustes de dictado (Nvidia / OpenAI)">
+                    <IconButton
+                      data-action="composer-voice-settings"
+                      type="button"
+                      variant="ghost"
+                      class="size-7 rounded-md p-[6px]"
+                      aria-label="Ajustes de dictado"
+                      disabled={transcribing()}
+                      onClick={() => openSttSettings()}
+                      icon={
+                        <svg viewBox="0 0 24 24" aria-hidden="true" class="size-4 fill-current">
+                          <path d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.07-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.1 7.1 0 0 0-1.62-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.58.24-1.12.55-1.62.94l-2.39-.96a.5.5 0 0 0-.61.22L2.74 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.05.3-.07.62-.07.94s.02.64.07.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.31.61.22l2.39-.96c.5.39 1.04.7 1.62.94l.36 2.54c.05.24.25.42.5.42h3.84c.25 0 .46-.18.5-.42l.36-2.54c.58-.24 1.12-.55 1.62-.94l2.39.96c.22.09.48 0 .61-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z" />
+                        </svg>
+                      }
+                    />
+                  </Tooltip>
+                </div>
+              </Show>
               <ComposerEditorSubmitButton
                 mode={mode()}
                 stopping={view.submit.stopping()}
@@ -618,6 +1361,119 @@ export function ComposerEditor(props: ComposerEditorProps) {
             </Portal>
           )}
         </Show>
+      </Show>
+      <Show when={keyPromptOpen()}>
+        <div
+          class="craftcode-stt-backdrop"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.currentTarget === event.target) cancelKey()
+          }}
+        >
+          <div class="craftcode-stt-modal" role="dialog" aria-modal="true" aria-label="Ajustes de dictado">
+            <div class="craftcode-stt-header">
+              <div class="craftcode-stt-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" class="size-5 fill-current">
+                  <path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z" />
+                </svg>
+              </div>
+              <div>
+                <h2 class="craftcode-stt-title">Dictado por voz</h2>
+                <p class="craftcode-stt-subtitle">Elige el proveedor de transcripción y pega tu API key.</p>
+              </div>
+            </div>
+            <div class="craftcode-stt-providers" role="radiogroup" aria-label="Proveedor de transcripción">
+              <For each={STT_PROVIDER_ORDER}>
+                {(provider) => {
+                  const preset = STT_PROVIDERS[provider]
+
+                  return (
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={providerInput() === provider}
+                      class="craftcode-stt-provider"
+                      classList={{ "is-active": providerInput() === provider }}
+                      onClick={() => chooseProvider(provider)}
+                    >
+                      <span class="craftcode-stt-provider-name">
+                        {preset.label}
+                        <Show when={provider === "nvidia"}>
+                          <em>Gratis</em>
+                        </Show>
+                      </span>
+                      <span class="craftcode-stt-provider-hint">{preset.hint}</span>
+                    </button>
+                  )
+                }}
+              </For>
+            </div>
+            <label class="craftcode-stt-field">
+              <span class="craftcode-stt-label">
+                API key
+                <Show when={providerPreset().keyUrl}>
+                  <button
+                    type="button"
+                    class="craftcode-stt-link"
+                    onClick={() => platform.openExternal(providerPreset().keyUrl)}
+                  >
+                    Conseguir key ↗
+                  </button>
+                </Show>
+              </span>
+              <input
+                type="password"
+                value={keyInput()}
+                onInput={(event) => setKeyInput(event.currentTarget.value)}
+                autocomplete="off"
+                spellcheck={false}
+                placeholder={providerInput() === "nvidia" ? "nvapi-…" : "sk-…"}
+              />
+            </label>
+            <div class="craftcode-stt-row">
+              <label class="craftcode-stt-field">
+                <span class="craftcode-stt-label">Endpoint</span>
+                <input
+                  type="text"
+                  value={endpointInput()}
+                  onInput={(event) => setEndpointInput(event.currentTarget.value)}
+                  autocomplete="off"
+                  spellcheck={false}
+                  placeholder="https://integrate.api.nvidia.com/v1"
+                />
+              </label>
+              <label class="craftcode-stt-field">
+                <span class="craftcode-stt-label">Modelo</span>
+                <input
+                  type="text"
+                  value={modelInput()}
+                  onInput={(event) => setModelInput(event.currentTarget.value)}
+                  autocomplete="off"
+                  spellcheck={false}
+                  placeholder="whisper-1"
+                />
+              </label>
+            </div>
+            <Show when={providerInput() === "nvidia"}>
+              <p class="craftcode-stt-tip">
+                Nvidia es gratis: crea tu clave en build.nvidia.com y pégala aquí. El dictado usa el modelo Nemotron Omni.
+              </p>
+            </Show>
+            <Show when={sttError()}>
+              <p class="craftcode-stt-error" role="alert">
+                {sttError()}
+              </p>
+            </Show>
+            <div class="craftcode-stt-footer">
+              <button type="button" class="craftcode-stt-button" onClick={cancelKey}>
+                Cancelar
+              </button>
+              <button type="button" class="craftcode-stt-button is-primary" onClick={submitKey}>
+                {pendingStart() ? "Guardar y dictar" : "Guardar"}
+              </button>
+            </div>
+          </div>
+        </div>
       </Show>
     </div>
   )

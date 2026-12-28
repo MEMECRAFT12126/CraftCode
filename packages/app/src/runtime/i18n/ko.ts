@@ -683,7 +683,7 @@ export const dict = {
   "settings.about.otherContributor.other": "외 {{count}}명",
   "settings.about.firstPublished": "미국 미주리주에서 처음 출간",
   "settings.about.firstIllustrated": "영국 런던에서 처음 그려짐",
-  "settings.about.website": "github.com/anomalyco/opencode",
+  "settings.about.website": "github.com/MEMECRAFT12126/CraftCode",
   "settings.about.description": "오픈소스 코딩 에이전트 CraftCode",
   "settings.about.trademark": "CraftCode is based on opencode by Anomaly Innovations, Inc.",
   "settings.about.typeset": "Inter와 OpenMono로 조판",

@@ -106,7 +106,7 @@ describe("settings schema", () => {
         wrapCodeBlocks: false,
         sidebarOrganize: "list",
         mobileTitlebarPosition: "top",
-        followUpBehavior: "steer",
+        followUpBehavior: "queue",
         questionSubmitKey: "enter",
       },
       appearance: {
@@ -178,7 +178,7 @@ describe("settings schema", () => {
       showTerminal: true,
       autoSave: false,
       timelineDetail: timelinePresets[2].value,
-      followUpBehavior: "steer",
+      followUpBehavior: "queue",
       questionSubmitKey: "enter",
       backgroundActivity: "left",
       timelineWidth: "comfortable",

@@ -104,5 +104,11 @@ export const api: ElectronAPI = {
   setPresenceState: (state) =>
     invoke("PresenceSetState", state.type === "editing" ? { type: "editing", file: state.file } : { type: state.type }),
   pushPresenceRecentFile: (path) => invoke("PresencePushRecentFile", { path }),
+  setPresenceProject: (root) => invoke("PresenceSetProject", { root }),
   getPresenceStatus: () => invoke("PresenceGetStatus"),
+  getPresenceConfig: () => invoke("PresenceGetConfig"),
+  setPresenceConfig: (config) => invoke("PresenceConfigure", config),
+  startCloudGateway: (token: string, apiUrl: string, email: string) => invoke("CloudGatewayStart", { token, apiUrl, email }),
+  stopCloudGateway: () => invoke("CloudGatewayStop"),
+  cloudGatewayStatus: () => invoke("CloudGatewayStatus"),
 }

@@ -19,6 +19,7 @@ export const Draft = Persistence.struct({
   draftID: Schema.String,
   server: ServerKey,
   directory: Schema.String,
+  chat: Persistence.optional(Schema.Boolean),
   worktree: Persistence.optional(Schema.String),
   branch: Persistence.optional(Schema.String),
   mcp: Persistence.optional(Persistence.struct({ target: Schema.String, states: Persistence.record(Schema.Boolean) })),

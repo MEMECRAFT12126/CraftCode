@@ -4,6 +4,8 @@ import { createSimpleContext } from "@opencode/ui/context"
 const VERSION = "1.0.0"
 
 const GITHUB_API = "https://api.github.com/repos/MEMECRAFT12126/CraftCode/releases/latest"
+const ACCOUNT_API = "https://craftcode-account-api-production.bddjf00.workers.dev"
+const UPDATE_SEEN_KEY = "craftcode_update_seen"
 
 type UpdateStatus = "checking" | "up-to-date" | "update-available" | "error"
 
@@ -45,6 +47,18 @@ export const useUpdate = (): UpdateMachine => {
     setState({ ...initialState, status: "checking" })
 
     try {
+      // When the owner presses "Actualizar" in the admin panel, every app hides the download notice.
+      const status = await fetch(`${ACCOUNT_API}/status`, { cache: "no-store" })
+        .then((res) => (res.ok ? res.json() : null))
+        .catch(() => null)
+      const updateAt = Number(status?.update_at ?? 0)
+      const seen = Number(localStorage.getItem(UPDATE_SEEN_KEY) ?? "0")
+      if (updateAt > 0 && updateAt > seen) {
+        localStorage.setItem(UPDATE_SEEN_KEY, String(updateAt))
+        setState({ status: "up-to-date", currentVersion: VERSION })
+        return
+      }
+
       const response = await fetch(GITHUB_API, {
         headers: { Accept: "application/vnd.github+json" },
       })

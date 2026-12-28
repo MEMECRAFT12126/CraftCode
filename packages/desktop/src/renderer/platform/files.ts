@@ -77,9 +77,11 @@ export function createDesktopFiles(api: DesktopFileAPI, os: DesktopOS) {
     saveFile: async (options: { title?: string; defaultPath?: string }, content: string) => {
       const saved = await api.saveFile({ title: options.title, defaultPath: options.defaultPath }, content)
       const path = options.defaultPath
+
       if (saved && path && (/^[A-Za-z]:[\\/]/.test(path) || path.startsWith("/"))) {
         void api.pushPresenceRecentFile(path)
       }
+
       return saved
     },
     openExternal: (url: string) => api.openExternal(url),

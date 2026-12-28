@@ -70,6 +70,7 @@ import { providerAccounts } from "@/settings/providers/accounts"
 import { useProviderAccountActions } from "@/settings/providers/account-actions"
 import { accountSection, pickerSections, signInAccounts, splitFreeModels, type PickerSection } from "./picker-sections"
 import { WorkspaceHeader } from "./picker-header"
+import { AUTO_FREE_MODES, AUTO_FREE_PROVIDER, autoFreeItem, autoFreeModeOf, isAutoFreeItem } from "./auto-free"
 import "@/settings/settings.css"
 import "@/shell/commands/dialog.css"
 import "./select-dialog.css"
@@ -86,37 +87,7 @@ type ModelItem = ReturnType<ModelState["list"]>[number]
 
 const favoriteKeybind = parseKeybind("mod+f")
 
-// The Auto Free sentinel is not a catalog model: the server resolves it to a free model and
-// rotates to the next one when the current free model hits its usage limit. It is committed as
-// `opencode/__auto_free__` and rendered as its own first row.
-const AUTO_FREE_PROVIDER = "opencode"
-const AUTO_FREE_MODEL = "__auto_free__"
-
-const autoFreeItem = (): ModelItem => ({
-  id: AUTO_FREE_MODEL,
-  providerID: AUTO_FREE_PROVIDER,
-  api: { id: AUTO_FREE_MODEL, url: "", npm: "" },
-  name: "Auto Free",
-  family: "auto",
-  capabilities: {
-    temperature: true,
-    reasoning: true,
-    attachment: true,
-    toolcall: true,
-    input: { text: true, audio: false, image: true, video: false, pdf: true },
-    output: { text: true, audio: false, image: false, video: false, pdf: false },
-    interleaved: false,
-  },
-  cost: { input: 0, output: 0, cache: { read: 0, write: 0 } },
-  limit: { context: 200_000, output: 32_000 },
-  status: "active",
-  options: {},
-  headers: {},
-  release_date: "2026-01-01T00:00:00.000Z",
-  variants: {},
-  provider: { id: AUTO_FREE_PROVIDER, name: "OpenCode", source: "config", env: [], options: {}, models: {} },
-  latest: false,
-})
+const AUTO_FREE_SECTION = "auto-free"
 
 const modelKey = (model: ModelItem) => `${model.provider.id}:${model.id}`
 
@@ -161,24 +132,42 @@ const ModelList: Component<{
     collapsed: {},
   })
 
-  const autoFreeKey = createMemo(() => modelKey(controller.autoFree()))
-  const isAutoFreeSelected = () => controller.current() === autoFreeKey()
-
   const models = createMemo(() => controller.models(store.search))
   const modelGroups = createMemo(() => controller.groups(models()))
   const expanded = (provider: string) => store.search.length > 0 || !store.collapsed[provider]
 
-  // Hay modelos gratis disponibles en el catálogo (sin contar el sentinel Auto Free).
+  // Free models are available in the catalog (excluding the Auto Free sentinel).
   const hasFreeModels = createMemo(() => {
     const split = splitFreeModels(modelGroups())
+
     return split.free !== undefined && split.free.items.length > 0
   })
 
-  // Rows in display order: ProviderModelSections lists the free models last.
+  // Auto Free modes lead the list while no search is active, and when the search names them.
+  const autoFree = createMemo(() => {
+    if (!hasFreeModels()) return []
+    const search = store.search.trim()
+
+    if (!search) return controller.autoFree()
+
+    return controller.autoFree().filter((item) => {
+      const mode = autoFreeModeOf(item.id)
+
+      return matchesModelSearch(search, [
+        language.t(mode?.label ?? "dialog.model.autoFree"),
+        item.name,
+        item.id,
+        AUTO_FREE_PROVIDER,
+      ])
+    })
+  })
+
+  // Rows in display order: Auto Free modes first, then the provider sections and the free models last.
   const visibleModels = () => {
     const split = splitFreeModels(modelGroups())
 
     return [
+      ...autoFree(),
       ...split.groups.flatMap((group) => (expanded(group.category) ? group.items : [])),
       ...(split.free && expanded(split.free.category) ? split.free.items : []),
     ]
@@ -322,42 +311,54 @@ const ModelList: Component<{
           classList={{ "h-full px-4": !props.mobile, "max-h-[min(360px,40dvh)]": props.mobile }}
         >
           <Show
-            when={models().length > 0 || controller.autoFree()}
+            when={models().length > 0 || autoFree().length > 0}
             fallback={<div class="settings-models-status">{language.t("dialog.model.empty")}</div>}
           >
             {hasFreeModels() ? (
               <>
-                <button
-                  type="button"
-                  data-component="settings-row"
-                  data-option-key={modelKey(controller.autoFree())}
-                  aria-pressed={isAutoFreeSelected()}
-                  class="-mx-4 w-[calc(100%+32px)] px-4 text-start first:rounded-t-lg last:rounded-b-lg hover:bg-v2-overlay-simple-overlay-hover focus-visible:-outline-offset-2"
-                  classList={{ "bg-v2-overlay-simple-overlay-hover": store.active === modelKey(controller.autoFree()) }}
-                  onMouseEnter={() => setStore("active", modelKey(controller.autoFree()))}
-                  onMouseLeave={() => setStore("active", "")}
-                  onClick={() => controller.select(controller.autoFree())}
-                >
-                  <div data-slot="settings-row-copy">
-                    <div data-slot="settings-row-title" class="flex items-center gap-2">
-                      <Tooltip
-                        inactive={props.mobile}
-                        placement="right-start"
-                        gutter={12}
-                        openDelay={0}
-                        value={<ModelTooltip model={controller.autoFree()} latest={false} free v2 />}
+                <For each={autoFree()}>
+                  {(item) => {
+                    const mode = () => autoFreeModeOf(item.id)
+                    const label = () => language.t(mode()?.label ?? "dialog.model.autoFree")
+
+                    return (
+                      <button
+                        type="button"
+                        data-component="settings-row"
+                        data-option-key={modelKey(item)}
+                        aria-pressed={controller.current() === modelKey(item)}
+                        class="-mx-4 w-[calc(100%+32px)] px-4 text-start first:rounded-t-lg last:rounded-b-lg hover:bg-v2-overlay-simple-overlay-hover focus-visible:-outline-offset-2"
+                        classList={{ "bg-v2-overlay-simple-overlay-hover": store.active === modelKey(item) }}
+                        onMouseEnter={() => setStore("active", modelKey(item))}
+                        onMouseLeave={() => setStore("active", "")}
+                        onClick={() => controller.select(item)}
                       >
-                        <span class="min-w-0 truncate">{language.t("dialog.model.autoFree")}</span>
-                      </Tooltip>
-                      <span class="text-xs text-v2-foreground-muted">{language.t("dialog.model.autoFree.subtitle")}</span>
-                    </div>
-                  </div>
-                  <div data-slot="settings-row-control" class="size-4">
-                    <Show when={isAutoFreeSelected()}>
-                      <Icon name="check" class="shrink-0 text-v2-icon-icon-base" />
-                    </Show>
-                  </div>
-                </button>
+                        <div data-slot="settings-row-copy">
+                          <div data-slot="settings-row-title" class="flex items-center gap-2">
+                            <Tooltip
+                              inactive={props.mobile}
+                              placement="right-start"
+                              gutter={12}
+                              openDelay={0}
+                              value={<ModelTooltip model={{ ...item, name: label() }} latest={false} free v2 />}
+                            >
+                              <span class="min-w-0 truncate">{label()}</span>
+                            </Tooltip>
+                            <Badge class="shrink-0">{language.t("model.tag.free")}</Badge>
+                            <span class="truncate text-[13px] leading-[var(--line-height-compact)] text-v2-text-text-muted">
+                              {language.t(mode()?.subtitle ?? "dialog.model.autoFree.subtitle")}
+                            </span>
+                          </div>
+                        </div>
+                        <div data-slot="settings-row-control" class="size-4">
+                          <Show when={controller.current() === modelKey(item)}>
+                            <Icon name="check" class="shrink-0 text-v2-icon-icon-base" />
+                          </Show>
+                        </div>
+                      </button>
+                    )
+                  }}
+                </For>
                 <ProviderModelSections
                   groups={modelGroups()}
                   expanded={expanded}
@@ -369,15 +370,19 @@ const ModelList: Component<{
             ) : (
               <div class="px-4 py-3">
                 <div class="mb-3">
-                  <div class="text-sm font-medium">{language.t("dialog.model.noFree.title")}</div>
-                  <div class="text-xs text-v2-foreground-muted mt-1">{language.t("dialog.model.noFree.description")}</div>
+                  <div class="text-[13px] leading-[var(--line-height-compact)] font-[530]">
+                    {language.t("dialog.model.noFree.title")}
+                  </div>
+                  <div class="mt-1 text-[13px] leading-[var(--line-height-compact)] text-v2-text-text-muted">
+                    {language.t("dialog.model.noFree.description")}
+                  </div>
                 </div>
                 <div class="flex flex-wrap gap-2">
                   <a
                     href="https://platform.openai.com/api-keys"
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="px-3 py-1.5 text-sm border rounded hover:bg-v2-accent"
+                    class="rounded-md border-[0.5px] border-v2-border-border-base px-3 py-1.5 text-[13px] leading-[var(--line-height-compact)] text-v2-text-text-base hover:bg-v2-overlay-simple-overlay-hover focus-visible:-outline-offset-2"
                   >
                     OpenAI
                   </a>
@@ -385,7 +390,7 @@ const ModelList: Component<{
                     href="https://console.anthropic.com/settings/keys"
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="px-3 py-1.5 text-sm border rounded hover:bg-v2-accent"
+                    class="rounded-md border-[0.5px] border-v2-border-border-base px-3 py-1.5 text-[13px] leading-[var(--line-height-compact)] text-v2-text-text-base hover:bg-v2-overlay-simple-overlay-hover focus-visible:-outline-offset-2"
                   >
                     Anthropic
                   </a>
@@ -393,7 +398,7 @@ const ModelList: Component<{
                     href="https://makersuite.google.com/app/apikey"
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="px-3 py-1.5 text-sm border rounded hover:bg-v2-accent"
+                    class="rounded-md border-[0.5px] border-v2-border-border-base px-3 py-1.5 text-[13px] leading-[var(--line-height-compact)] text-v2-text-text-base hover:bg-v2-overlay-simple-overlay-hover focus-visible:-outline-offset-2"
                   >
                     Google
                   </a>
@@ -401,7 +406,7 @@ const ModelList: Component<{
                     href="https://console.groq.com/keys"
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="px-3 py-1.5 text-sm border rounded hover:bg-v2-accent"
+                    class="rounded-md border-[0.5px] border-v2-border-border-base px-3 py-1.5 text-[13px] leading-[var(--line-height-compact)] text-v2-text-text-base hover:bg-v2-overlay-simple-overlay-hover focus-visible:-outline-offset-2"
                   >
                     Groq
                   </a>
@@ -409,7 +414,7 @@ const ModelList: Component<{
                     href="https://openrouter.ai/settings/keys"
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="px-3 py-1.5 text-sm border rounded hover:bg-v2-accent"
+                    class="rounded-md border-[0.5px] border-v2-border-border-base px-3 py-1.5 text-[13px] leading-[var(--line-height-compact)] text-v2-text-text-base hover:bg-v2-overlay-simple-overlay-hover focus-visible:-outline-offset-2"
                   >
                     OpenRouter
                   </a>
@@ -606,17 +611,16 @@ function createModelSelectorController(input: {
       .list()
       .filter((item) => visible(item) && inProvider(item))
       .toSorted((a, b) => a.name.localeCompare(b.name))
-    return [...catalog, autoFreeItem()]
-  })
 
-  const isAutoFree = (item: ModelItem) => item.id === AUTO_FREE_MODEL && item.provider.id === AUTO_FREE_PROVIDER
+    return [...catalog, ...AUTO_FREE_MODES.map((mode) => autoFreeItem(mode.id))]
+  })
 
   return {
     all: () => model.list().filter(inProvider),
-    autoFree: () => autoFreeItem(),
+    autoFree: () => AUTO_FREE_MODES.map((mode) => autoFreeItem(mode.id)),
     models: (search: string) => {
       const query = search.trim()
-      const list = allModels().filter((item) => !isAutoFree(item))
+      const list = allModels().filter((item) => !isAutoFreeItem(item))
 
       if (!query) return list
 
@@ -648,6 +652,7 @@ function createModelSelectorController(input: {
 }
 
 const listTitles = {
+  auto: "dialog.model.autoFree",
   favorite: "dialog.model.favorites",
   recent: "dialog.model.recent",
   free: "dialog.model.group.free",
@@ -736,6 +741,28 @@ export function DialogSelectModel(props: { provider?: string; model?: ModelState
 
   // `navigated`: the arrows have moved through the results since the query last changed.
   const [query, setQuery] = createStore({ search: "", navigated: false })
+
+  const hasFreeModels = createMemo(() => controller.models("").some(isFreeModel))
+
+  // Auto Free modes lead the list while no search is active, and when the search names them.
+  const autoFree = createMemo(() => {
+    if (!hasFreeModels()) return []
+    const search = query.search.trim()
+
+    if (!search) return controller.autoFree()
+
+    return controller.autoFree().filter((item) => {
+      const mode = autoFreeModeOf(item.id)
+
+      return matchesModelSearch(search, [
+        language.t(mode?.label ?? "dialog.model.autoFree"),
+        item.name,
+        item.id,
+        item.provider.id,
+      ])
+    })
+  })
+
   const [flyout, setFlyout] = createSignal(createDialogFlyoutState())
   const [flyoutEl, setFlyoutEl] = createSignal<HTMLDivElement>()
 
@@ -748,14 +775,18 @@ export function DialogSelectModel(props: { provider?: string; model?: ModelState
   let timer: ReturnType<typeof setTimeout> | undefined
   let pointer: { x: number; y: number } | undefined
 
-  const sections = createMemo(() =>
-    pickerSections({
+  const sections = createMemo(() => {
+    const base = pickerSections({
       groups: controller.groups(controller.models(query.search)),
       favorites: controller.favorites(),
       recent: controller.recent(),
       searching: query.search.trim().length > 0,
-    }),
-  )
+    })
+
+    if (autoFree().length === 0) return base
+
+    return [{ key: AUTO_FREE_SECTION, list: "auto" as const, items: autoFree() }, ...base]
+  })
 
   const headed = createMemo(() => (accounts().length > 0 ? accountSection(sections()) : undefined))
 
@@ -1215,7 +1246,14 @@ export function DialogSelectModel(props: { provider?: string; model?: ModelState
     const item = () => row.model.item
     const selected = () => isSelected(row.model.id)
     const active = () => row.attrs["data-active"] !== undefined
+
     const budget = createMemo(() => usage(item()))
+
+    const displayName = () => {
+      if (!isAutoFreeItem(item())) return item().name
+
+      return language.t(autoFreeModeOf(item().id)?.label ?? "dialog.model.autoFree")
+    }
 
     return (
       <button
@@ -1258,8 +1296,13 @@ export function DialogSelectModel(props: { provider?: string; model?: ModelState
         </span>
         <span data-slot="model-dialog-name">
           <span class="min-w-0 truncate">
-            <SearchHighlight text={item().name} />
+            <SearchHighlight text={displayName()} />
           </span>
+          <Show when={row.model.list === "auto"}>
+            <span class="min-w-0 shrink-[999] truncate text-v2-text-text-muted">
+              {language.t(autoFreeModeOf(item().id)?.subtitle ?? "dialog.model.autoFree.subtitle")}
+            </span>
+          </Show>
           {/* Favorites and Recent mix providers, so their rows name one. */}
           <Show when={row.model.list === "favorite" || row.model.list === "recent"}>
             <span class="min-w-0 shrink-[999] truncate text-v2-text-text-faint">{item().provider.name}</span>
@@ -1351,38 +1394,42 @@ export function DialogSelectModel(props: { provider?: string; model?: ModelState
             items={rows()}
             key={(row) => row.id}
             section={(row) => row.section}
-            header={(row) => (
-              <span data-slot="model-dialog-header-label" class="flex min-w-0 flex-1 flex-col">
-                {/* OpenCode's or Go's first section carries the signed-in account and its Go usage. */}
-                <Show
-                  when={!row.list && row.section === headed()}
-                  fallback={
-                    <span data-slot="model-dialog-header-line" class="flex min-w-0 items-center gap-1.5">
-                      <span class="min-w-0 truncate">
-                        {row.list ? language.t(listTitles[row.list]) : row.item.provider.name}
+            header={(row) => {
+              if (row.section === AUTO_FREE_SECTION) return undefined
+
+              return (
+                <span data-slot="model-dialog-header-label" class="flex min-w-0 flex-1 flex-col">
+                  {/* OpenCode's or Go's first section carries the signed-in account and its Go usage. */}
+                  <Show
+                    when={!row.list && row.section === headed()}
+                    fallback={
+                      <span data-slot="model-dialog-header-line" class="flex min-w-0 items-center gap-1.5">
+                        <span class="min-w-0 truncate">
+                          {row.list ? language.t(listTitles[row.list]) : row.item.provider.name}
+                        </span>
                       </span>
-                    </span>
-                  }
-                >
-                  <WorkspaceHeader
-                    provider={row.item.provider.name}
-                    accounts={accounts()}
-                    go={go()}
-                    usage={goUsage()}
-                    onActivate={(account) =>
-                      void accountActions.activate({
-                        integrationID: CONSOLE_INTEGRATION,
-                        provider: row.item.provider.name,
-                        account,
-                      })
                     }
-                    onAdd={() => void connectOpenCode(false)}
-                    onManage={() => void connectOpenCode(true)}
-                    onViewUsage={() => void dialog.show(() => <DialogUsage location={location().ref} />)}
-                  />
-                </Show>
-              </span>
-            )}
+                  >
+                    <WorkspaceHeader
+                      provider={row.item.provider.name}
+                      accounts={accounts()}
+                      go={go()}
+                      usage={goUsage()}
+                      onActivate={(account) =>
+                        void accountActions.activate({
+                          integrationID: CONSOLE_INTEGRATION,
+                          provider: row.item.provider.name,
+                          account,
+                        })
+                      }
+                      onAdd={() => void connectOpenCode(false)}
+                      onManage={() => void connectOpenCode(true)}
+                      onViewUsage={() => void dialog.show(() => <DialogUsage location={location().ref} />)}
+                    />
+                  </Show>
+                </span>
+              )
+            }}
             empty={language.t("dialog.model.empty")}
             onSelect={(row) => controller.select(row.item)}
             onKeyDown={onKeyDown}
@@ -1479,7 +1526,19 @@ export function DialogSelectModel(props: { provider?: string; model?: ModelState
                   <Keybind keys={formatKeybindParts("mod+f", language.t)} variant="neutral" class="shrink-0" />
                 </div>
                 <div data-slot="menu-v2-separator" role="separator" />
-                <ModelDetails model={item()} provider={item().provider.name} compact standalone />
+                <ModelDetails
+                  model={
+                    isAutoFreeItem(item())
+                      ? {
+                          ...item(),
+                          name: language.t(autoFreeModeOf(item().id)?.label ?? "dialog.model.autoFree"),
+                        }
+                      : item()
+                  }
+                  provider={item().provider.name}
+                  compact
+                  standalone
+                />
               </MenuScroll>
             </div>
           )}

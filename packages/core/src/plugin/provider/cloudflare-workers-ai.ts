@@ -24,6 +24,9 @@ export const CloudflareWorkersAIPlugin = define({
             },
           ])
     yield* ctx.integration.transform((editor) => {
+      editor.update(providerID, (ref) => {
+        ref.name = "Cloudflare Workers AI"
+      })
       editor.method.update({
         integrationID: providerID,
         method: { type: "env", names: ["CLOUDFLARE_API_KEY", "CLOUDFLARE_WORKERS_AI_TOKEN", "CLOUDFLARE_API_TOKEN"] },

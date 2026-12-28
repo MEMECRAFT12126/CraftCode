@@ -78,7 +78,7 @@ export async function runSubagent(
 export async function runSubagents(
   requests: readonly { agent: ParityAgentConfig; prompt: string }[],
   deps: SubagentDeps,
-  concurrency = 2,
+  concurrency = 8,
 ): Promise<SubagentResult[]> {
   const results: SubagentResult[] = []
   let next = 0

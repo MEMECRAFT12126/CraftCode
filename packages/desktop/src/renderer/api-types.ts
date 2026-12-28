@@ -15,6 +15,14 @@ import type {
   TitlebarTheme,
 } from "../shared/ipc-contract"
 
+export type CloudGatewayStatus = {
+  running: boolean
+  lastSyncAt?: number
+  lastSyncSessions?: number
+  lastSyncMessages?: number
+  error?: string
+}
+
 export type ElectronAPI = {
   awaitInitialization(): Promise<ServerReadyData>
   reconnectService(signal?: AbortSignal): Promise<ServerReadyData>
@@ -97,5 +105,15 @@ export type ElectronAPI = {
   setPresenceSession(name: string): Promise<void>
   setPresenceState(state: PresenceState): Promise<void>
   pushPresenceRecentFile(path: string): Promise<void>
+  setPresenceProject(root?: string): Promise<void>
   getPresenceStatus(): Promise<{ enabled: boolean; connected: boolean }>
+  getPresenceConfig(): Promise<{ enabled: boolean; clientId: string; buttonUrl: string }>
+  setPresenceConfig(config: { enabled: boolean; clientId: string; buttonUrl: string }): Promise<{
+    enabled: boolean
+    clientId: string
+    buttonUrl: string
+  }>
+  startCloudGateway(token: string, apiUrl: string, email: string): Promise<CloudGatewayStatus>
+  stopCloudGateway(): Promise<null>
+  cloudGatewayStatus(): Promise<CloudGatewayStatus>
 }

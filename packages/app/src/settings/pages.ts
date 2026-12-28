@@ -15,6 +15,7 @@ export const pageIcons = {
   servers: "server",
   experimental: "flask",
   about: "info",
+  account: "user",
 } as const satisfies Record<SettingsRootTab, IconProps["name"]>
 
 export const pageLabels = {
@@ -30,4 +31,5 @@ export const pageLabels = {
   servers: "settings.section.server",
   experimental: "settings.tab.experimental",
   about: "settings.tab.about",
+  account: "settings.tab.account",
 } as const satisfies Record<SettingsRootTab, Parameters<ReturnType<typeof useLanguage>["t"]>[0]>

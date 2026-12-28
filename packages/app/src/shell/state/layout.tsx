@@ -94,7 +94,7 @@ export const currentRoute = (pathname: string, search: string): LayoutRoute => {
 
   if (parts[0] === "components") return { type: "components" }
 
-  if (parts[0] === "new-session") {
+  if (parts[0] === "new-session" || parts[0] === "chat") {
     const draftID = new URLSearchParams(search).get("draftId")
 
     if (!draftID) return { type: "home" }

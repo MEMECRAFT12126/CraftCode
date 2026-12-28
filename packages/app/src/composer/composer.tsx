@@ -15,6 +15,7 @@ import { formatKeybind, useCommand } from "@/shell/commands/command"
 import { useLanguage } from "@/runtime/i18n/language"
 import { useUsageFormat } from "@/usage/format"
 import type { ModelBadge } from "@/usage/limits"
+import { IncludedQuotaNotice } from "@/account/quota-notice"
 import type { ComposerModel } from "./model"
 import type { ComposerModelLabel } from "./model-label"
 import {
@@ -88,6 +89,13 @@ export function Composer(props: {
             onUnpaidClick={() => dialog.show(() => <DialogSelectModelUnpaid model={props.model.model.selection} />)}
           />
         }
+      />
+      <IncludedQuotaNotice
+        selection={() => props.model.model.selection}
+        model={() => {
+          const current = props.model.model.selection.current()
+          return current ? { providerID: current.provider.id, modelID: current.id } : undefined
+        }}
       />
     </div>
   )

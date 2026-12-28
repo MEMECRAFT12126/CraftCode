@@ -14,6 +14,7 @@ import { finishFirstLaunchOnboarding, isFirstLaunchOnboardingPending } from "../
 import { BackgroundService } from "../service/background-service"
 import { getKeepServiceRunning, setKeepServiceRunning } from "../service/keep-running"
 import { SidecarCredentials } from "../service/sidecar-credentials"
+import { start as startGateway, status as gatewayStatus, stop as stopGateway } from "../account/cloud-gateway"
 import { getWindowID, setBackgroundColor } from "../windows"
 import { sender } from "./context"
 
@@ -70,6 +71,15 @@ export const appHandlers = AppRpcs.toLayer(
           setNativeTranslations(bundle)
         }),
       AppRelaunch: () => Effect.sync(lifecycle.relaunch),
+      CloudGatewayStart: ({ token, apiUrl, email }) =>
+        Effect.tryPromise(() => startGateway(token, apiUrl, email)).pipe(Effect.orDie),
+      CloudGatewayStop: () =>
+        Effect.tryPromise(async () => {
+          await stopGateway()
+
+          return null
+        }).pipe(Effect.orDie),
+      CloudGatewayStatus: () => Effect.tryPromise(() => gatewayStatus()).pipe(Effect.orDie),
     })
   }),
 )

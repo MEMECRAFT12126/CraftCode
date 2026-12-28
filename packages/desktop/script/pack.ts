@@ -72,11 +72,9 @@ async function writeUpdateConfig(resources: string) {
 
   if (!publish) return
 
-  const name: string = (await Bun.file("package.json").json()).name
-
   const config = {
     ...publish,
-    updaterCacheDirName: `${name.replace(/[/\\:*?"<>|]/g, "").toLowerCase()}-updater`,
+    updaterCacheDirName: "craftcode-desktop-updater",
   }
 
   await Bun.write(

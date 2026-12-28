@@ -2,8 +2,12 @@ import { createPromptProjectController } from "@/new-session/project/selector"
 import { useNewSessionLocationDialog } from "@/new-session/location/dialog"
 import { useTabs, type DraftTab } from "@/shell/tabs/tabs"
 import { useLayout } from "@/shell/state/layout"
-import { useSearchParams } from "@solidjs/router"
-import { createEffect, createMemo, createResource, on, untrack } from "solid-js"
+import { useNavigate, useSearchParams } from "@solidjs/router"
+import { createEffect, createMemo, createResource, on, Show, untrack } from "solid-js"
+import { Button } from "@opencode/ui/button"
+import { Icon } from "@opencode/ui/icon"
+import { useLanguage } from "@/runtime/i18n/language"
+import { useNewChat } from "@/chat/start"
 import { createComposerModel } from "@/composer/model"
 import { useComposerCommands } from "@/composer/commands"
 import { createNewSessionComposerAdapter, createNewSessionStartStore } from "./composer-adapter"
@@ -11,12 +15,16 @@ import { NewSessionView } from "./view"
 import { createNewSessionWorkspaceController } from "./workspace/controller"
 import { useNewSessionCommands } from "./commands"
 import { createDraftMcpControls } from "./mcp"
+import "./chat-menu.css"
 
 /** The draft-only Session page. Submitting promotes the draft into a real Session. */
 export default function NewSessionPage(props: { draftId: string }) {
   const [search, setSearch] = useSearchParams<{ draftId?: string; prompt?: string }>()
   const tabs = useTabs()
   const layout = useLayout()
+  const language = useLanguage()
+  const navigate = useNavigate()
+  const newChat = useNewChat()
 
   const draftTab = createMemo(() =>
     tabs.store.find((tab): tab is DraftTab => tab.type === "draft" && tab.draftID === search.draftId),
@@ -109,9 +117,38 @@ export default function NewSessionPage(props: { draftId: string }) {
     (promise) => promise.then(() => true),
   )
 
+  const isChat = () => draftTab()?.chat === true
+
   return (
     <div class="relative size-full overflow-hidden flex flex-col">
       {suspendUntilPromptReady()}
+      <Show when={isChat()}>
+        <div data-slot="chat-menu" class="chat-menu">
+          <div class="chat-menu-id">
+            <span class="chat-menu-icon" aria-hidden="true">
+              <Icon name="comment" />
+            </span>
+            <div class="chat-menu-text">
+              <span class="chat-menu-title">{language.t("chat.title")}</span>
+              <span class="chat-menu-subtitle">{language.t("chat.subtitle")}</span>
+            </div>
+          </div>
+          <div class="chat-menu-actions">
+            <Button
+              variant="ghost-muted"
+              icon="arrow-left"
+              data-action="chat-exit"
+              onClick={() => navigate("/")}
+            >
+              {language.t("chat.exit")}
+            </Button>
+            <span class="chat-menu-divider" aria-hidden="true" />
+            <Button variant="contrast" icon="plus" data-action="chat-new" onClick={() => newChat()}>
+              {language.t("chat.new")}
+            </Button>
+          </div>
+        </div>
+      </Show>
       <div class="flex-1 min-h-0 flex flex-col gap-2 px-[var(--shell-inline-inset,8px)] pb-[var(--shell-bottom-inset,8px)] pt-[var(--shell-top-inset,8px)]">
         <NewSessionView composer={model} project={project} workspace={workspace} location={location} />
       </div>

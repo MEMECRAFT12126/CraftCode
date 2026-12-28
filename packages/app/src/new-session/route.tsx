@@ -31,6 +31,24 @@ export function DraftRoute() {
   )
 }
 
+// The dedicated Chat area: its menu and fresh conversation live under /chat, apart from project tabs.
+export function ChatDraftRoute() {
+  const [search] = useSearchParams<{ draftId?: string }>()
+  const tabs = useTabs()
+
+  return (
+    <Show
+      when={tabs.store.find(
+        (tab): tab is DraftTab => tab.type === "draft" && tab.chat === true && tab.draftID === search.draftId,
+      )}
+      keyed
+      fallback={tabs.ready() && <Navigate href="/" />}
+    >
+      {(draft) => <ResolvedDraftRoute draft={draft} />}
+    </Show>
+  )
+}
+
 function ResolvedDraftRoute(props: { draft: DraftTab }) {
   const global = useGlobal()
   const conn = createMemo(() => global.servers.list().find((item) => ServerConnection.key(item) === props.draft.server))

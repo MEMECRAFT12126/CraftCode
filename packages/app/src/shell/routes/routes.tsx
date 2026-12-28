@@ -22,10 +22,16 @@ const loadSessionRoute = () => Promise.all([import("@/session/route"), File.prel
 
 const DraftRoute = lazy(() => import("@/new-session/route").then((module) => ({ default: module.DraftRoute })))
 
+const ChatRoute = lazy(() => import("@/new-session/route").then((module) => ({ default: module.ChatDraftRoute })))
+
 const SettingsScreen = lazy(() => import("@/settings/shell").then((module) => ({ default: module.SettingsScreen })))
 
 const AutomationsScreen = lazy(() =>
   import("@/automations/route").then((module) => ({ default: module.AutomationsScreen })),
+)
+
+const DiagramsScreen = lazy(() =>
+  import("@/diagrams/route").then((module) => ({ default: module.DiagramsScreen })),
 )
 
 const ConnectServerScreen = lazy(() =>
@@ -48,9 +54,13 @@ export function preloadRoute(url: string) {
 
   if (pathname === "/new-session") return DraftRoute.preload().then(() => undefined)
 
+  if (pathname === "/chat") return ChatRoute.preload().then(() => undefined)
+
   if (pathname === "/settings") return SettingsScreen.preload().then(() => undefined)
 
   if (pathname === "/automations") return AutomationsScreen.preload().then(() => undefined)
+
+  if (pathname === "/diagrams") return DiagramsScreen.preload().then(() => undefined)
 
   if (/^\/server\/[^/]+\/session\/[^/]+$/.test(pathname))
     return TargetSessionRouteContent.preload().then(() => undefined)
@@ -63,6 +73,7 @@ export function AppRoutes() {
     <Route component={AppLayout}>
       <Route path="/" component={Home} />
       <Route path="/automations" component={AutomationsScreen} />
+      <Route path="/diagrams" component={DiagramsScreen} />
       <Route path="/settings" component={SettingsScreen} />
       <Route
         path="/server/:serverKey/session/:id"
@@ -83,6 +94,7 @@ export function AppRoutes() {
         )}
       />
       <Route path="/new-session" component={DraftRoute} />
+      <Route path="/chat" component={ChatRoute} />
       {Lab && <Route path="/components" component={Lab} />}
     </Route>
   )

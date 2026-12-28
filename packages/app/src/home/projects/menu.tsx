@@ -20,6 +20,7 @@ export function ProjectMenuItems(props: {
   onEditProject: (server: ServerConnection.Any, project: LocalProject) => void
   onRevealProject: (server: ServerConnection.Any, project: LocalProject) => void
   onClearNotifications: (server: ServerConnection.Any, project: LocalProject) => void
+  onDeleteSessions: (server: ServerConnection.Any, project: LocalProject) => void
   onHideProject: (server: ServerConnection.Any, project: LocalProject) => void
 }) {
   const language = useLanguage()
@@ -60,6 +61,9 @@ export function ProjectMenuItems(props: {
       </Show>
       <Menu.Item disabled={!props.unread} onSelect={() => props.onClearNotifications(props.server, props.project)}>
         {language.t("sidebar.project.clearNotifications")}
+      </Menu.Item>
+      <Menu.Item onSelect={() => props.onDeleteSessions(props.server, props.project)}>
+        {language.t("home.project.deleteSessions")}
       </Menu.Item>
       <Menu.Separator />
       <Menu.Item onSelect={() => props.onHideProject(props.server, props.project)}>

@@ -43,7 +43,7 @@ without affecting the app. The values live in `.env` (copy `.env.example`) or th
 
 | Variable                 | Meaning                                                                        |
 | ------------------------ | ------------------------------------------------------------------------------ |
-| `DISCORD_CLIENT_ID`      | Discord app client ID. Empty disables presence.                                |
+| `DISCORD_CLIENT_ID`      | Discord app client ID override. Defaults to the built-in CraftCode app ID (1582052031005204603). |
 | `DISCORD_RPC_BUTTON_URL` | Optional activity button URL.                                                  |
 | `SESSION_NAME`           | Optional session/activity name (defaults to `CraftCode`).                      |
 | `DISCORD_RPC_ROOT`       | Optional path prefix stripped from recent-file paths (the workspace root).     |

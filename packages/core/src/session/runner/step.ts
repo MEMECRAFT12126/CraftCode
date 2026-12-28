@@ -34,6 +34,8 @@ export type Outcome = Data.TaggedEnum<{
     readonly error: SessionError.Error
     readonly decision: SessionRunnerRetry.Decision
     readonly freshAssistant?: boolean
+    /** Auto Free already moved the session to the next free model: retry at once, without waiting. */
+    readonly rotated?: boolean
   }
   RecoverFull: {}
   Compacted: {}
@@ -57,6 +59,8 @@ interface Input {
   readonly prepared: Omit<SessionModelRequest.Prepared, "event">
   /** Set when this attempt runs because an earlier one in the step scheduled a retry. */
   readonly retryAttempt?: number
+  /** Auto Free: advances the session to the next free model and reports whether it moved. */
+  readonly rotate?: (error: SessionError.Error) => Effect.Effect<boolean>
   readonly retry: (
     cause: AIError,
     error: SessionError.Error,
@@ -308,8 +312,17 @@ export const make = Effect.gen(function* () {
           !recorded.outputStarted
         )
           return Outcome.RecoverFull()
-        const retry =
-          llmFailure && llmError && llmFailure.details.kind !== "context-overflow"
+        // Auto Free: on any recoverable failure of a free model, move to the next free model now, so a bad
+        // or unavailable provider does not stop the whole request.
+        const rotated =
+          input.rotate !== undefined &&
+          llmError !== undefined &&
+          llmFailure?.details?.kind !== "context-overflow"
+            ? yield* restore(input.rotate(llmError))
+            : false
+        const retry = rotated
+          ? ({ retry: true, attempt: 1, delay: 0 } as const)
+          : llmFailure && llmError && llmFailure.details.kind !== "context-overflow"
             ? yield* restore(
                 input.retry(
                   llmFailure,
@@ -321,7 +334,7 @@ export const make = Effect.gen(function* () {
         if (llmError && retry?.retry && !recorded.outputStarted) {
           // Retry state projects onto the existing assistant, even before it has produced output.
           yield* publisher.startAssistant()
-          return Outcome.Retry({ error: llmError, decision: retry })
+          return Outcome.Retry({ error: llmError, decision: retry, ...(rotated ? { rotated: true } : {}) })
         }
         if (llmError) yield* publisher.failAssistant(llmError)
 
@@ -382,7 +395,7 @@ export const make = Effect.gen(function* () {
         }
 
         if (llmError && retry?.retry && tools.declines.length === 0 && !tools.interrupted)
-          return Outcome.Retry({ error: llmError, decision: retry, freshAssistant: true })
+          return Outcome.Retry({ error: llmError, decision: retry, freshAssistant: true, ...(rotated ? { rotated: true } : {}) })
 
         if (Exit.isFailure(stream)) return yield* Effect.failCause(stream.cause)
         if (tools.declines.length > 0) {

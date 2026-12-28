@@ -37,6 +37,8 @@ import {
   type SubmissionKind,
   type SubmitSnapshot,
 } from "./machine"
+import { isAutoFreeRef } from "@/providers/models/auto-free"
+import { quotaExhaustedFor } from "@/account/quota"
 import { retryFingerprint } from "./retry"
 import {
   SERVER_PROMPT_STATUS,
@@ -115,6 +117,8 @@ type ComposerSubmitInput = {
   notify: {
     missingSelection: () => void
     unqueueable: () => void
+    /** Aviso propio cuando el límite diario de modelos incluidos está agotado. */
+    quotaExceeded?: () => void
     // oxlint-disable-next-line anti-slop/no-unknown-parameters -- a rejected send is opaque; the notifier formats it
     failed: (kind: "shell" | "command" | "prompt", error: unknown) => void
   }
@@ -676,6 +680,18 @@ function dispatchPrompt(
   value: ComposerSubmission,
   gate: Gate | undefined,
 ): PromptSend {
+  // Límite diario: los modelos incluidos se bloquean cuando la cuenta agotó sus horas; el proveedor propio no.
+  if (quotaExhaustedFor({ providerID: value.selection.model.providerID, modelID: value.selection.model.modelID })) {
+    return {
+      settled: (restore) => {
+        restore(false)
+        if (input.notify.quotaExceeded) input.notify.quotaExceeded()
+        else input.notify.failed("prompt", new Error("Daily included-model limit reached"))
+        return Promise.resolve(false)
+      },
+    }
+  }
+
   // A steer appears in the timeline before the composer clears; queued prompts appear in the queue on admission.
   if (value.delivery === "steer")
     session.handoff.set({
@@ -929,11 +945,18 @@ async function applySelection(
     // model, and cached SSE state may lag this client's earlier switch, which must also match.
     const model = `${selection.model.providerID}/${selection.model.modelID}/${selection.variant ?? ""}`
     const saved = current?.model && `${current.model.providerID}/${current.model.id}/${current.model.variant ?? ""}`
+    // The server owns an Auto Free sentinel's rotation index, so sending with the sentinel still selected
+    // must not reset it to the first free model.
+
+    const sameAutoFree =
+      isAutoFreeRef(selection.model) &&
+      current?.model !== undefined &&
+      isAutoFreeRef({ providerID: current.model.providerID, modelID: current.model.id })
 
     if (
       current?.agent === selection.agent &&
       !current.revert &&
-      saved === model &&
+      (saved === model || sameAutoFree) &&
       (switched.get(session.id) ?? model) === model
     )
       return

@@ -1,12 +1,13 @@
 #!/usr/bin/env bun
 import { createHash } from "node:crypto"
 import { existsSync } from "node:fs"
-import { readFile } from "node:fs/promises"
+import { readFile, stat } from "node:fs/promises"
 import path from "node:path"
 
 type ReleaseAsset = {
   readonly id: number
   readonly name: string
+  readonly size?: number
 }
 
 type Release = {
@@ -90,54 +91,154 @@ const headers = {
 
 const release = await readRelease()
 
-const assets = release.assets ?? []
+// New files are uploaded under a staging name and only replace the live assets once
+// every upload is complete. A failed upload therefore leaves the previous feed intact.
+const stagedPrefix = "staged-"
 
-for (const asset of assets) {
-  if (!uploads.includes(asset.name)) continue
+const stagedName = (file: string) => `${stagedPrefix}${file}`
 
-  const removed = await fetch(`${api}/releases/assets/${asset.id}`, { method: "DELETE", headers })
+await removeStagedAssets(release.id)
 
-  if (!removed.ok) throw new Error(`Delete asset ${asset.name} failed: ${removed.status} ${await removed.text()}`)
-}
+await uploadAll(release)
+
+const refreshed = await readReleaseById(release.id)
+
+const stagedIds = new Map<string, number>()
 
 for (const file of uploads) {
-  const asset = path.join(dir, file)
+  const staged = refreshed.assets.find((asset) => asset.name === stagedName(file))
 
-  const upload = release.upload_url.replace(/\{\?.*\}/, "") + `?name=${encodeURIComponent(file)}`
+  if (!staged) throw new Error(`Staged asset ${stagedName(file)} is missing after upload`)
 
-  const proc = Bun.spawnSync({
-    cmd: [
-      "curl.exe",
-      "-L",
-      "-sS",
-      "-X",
-      "POST",
-      "-H",
-      `Authorization: Bearer ${token}`,
-      "-H",
-      "Accept: application/vnd.github+json",
-      "-H",
-      "Content-Type: application/octet-stream",
-      "--data-binary",
-      `@${asset}`,
-      upload,
-    ],
-    stdout: "pipe",
-    stderr: "pipe",
-  })
+  const localSize = (await stat(path.join(dir, file))).size
 
-  if (proc.exitCode !== 0) {
-    throw new Error(`Upload ${file} failed: ${proc.stderr.toString().trim() || proc.exitCode}`)
+  if (staged.size !== undefined && staged.size !== localSize) {
+    throw new Error(`Size mismatch for ${stagedName(file)}: ${staged.size} != ${localSize}`)
   }
 
-  console.log(`Uploaded ${file}`)
+  stagedIds.set(file, staged.id)
 }
+
+// Swap each file in order, with latest.yml last. The new manifest only becomes live
+// after the new installer and blockmap are already in place under their final names.
+for (const file of uploads) {
+  const current = refreshed.assets.find((asset) => asset.name === file)
+
+  if (current) await deleteAsset(current)
+
+  await renameAsset(stagedIds.get(file)!, file)
+
+  console.log(`Published ${file}`)
+}
+
+// electron-updater's GitHub feed reads /releases/latest, which ignores prereleases.
+// Mark this release as the latest stable one so every installed app sees the new version.
+const published = await fetch(`${api}/releases/${release.id}`, {
+  method: "PATCH",
+  headers,
+  body: JSON.stringify({ prerelease: false, make_latest: "true" }),
+})
+
+if (!published.ok) throw new Error(`Mark release latest failed: ${published.status} ${await published.text()}`)
 
 console.log(`Published ${version} to ${release.html_url}`)
 
 console.log(`Update release: https://github.com/${owner}/${repo}/releases/tag/${tag}`)
 
 console.log(`Update asset: https://github.com/${owner}/${repo}/releases/download/${tag}/latest.yml`)
+
+async function uploadAll(release: Release) {
+  try {
+    for (const file of uploads) await uploadAsset(release, file, stagedName(file))
+  } catch (error) {
+    await removeStagedAssets(release.id).catch(() => undefined)
+    throw error
+  }
+}
+
+async function uploadAsset(release: Release, file: string, name: string) {
+  const asset = path.join(dir, file)
+  const expectedSize = (await stat(asset)).size
+  const upload = release.upload_url.replace(/\{\?.*\}/, "") + `?name=${encodeURIComponent(name)}`
+  const attempts = 6
+  let detail = ""
+
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    const proc = Bun.spawnSync({
+      cmd: [
+        "curl.exe",
+        "-L",
+        "-sS",
+        "--fail-with-body",
+        "-X",
+        "POST",
+        "-H",
+        `Authorization: Bearer ${token}`,
+        "-H",
+        "Accept: application/vnd.github+json",
+        "-H",
+        "Content-Type: application/octet-stream",
+        "--data-binary",
+        `@${asset}`,
+        upload,
+      ],
+      stdout: "pipe",
+      stderr: "pipe",
+    })
+
+    if (proc.exitCode === 0) {
+      console.log(`Uploaded ${name}`)
+      return
+    }
+
+    detail = proc.stderr.toString().trim() || proc.stdout.toString().trim() || String(proc.exitCode)
+    // A reset can arrive after GitHub already stored the asset. Check before sending it again.
+    const stored = (await readReleaseById(release.id)).assets.find((item) => item.name === name)
+    if (stored?.size === expectedSize) {
+      console.log(`Uploaded ${name} (stored before the connection dropped)`)
+      return
+    }
+
+    if (attempt < attempts) {
+      console.log(`Upload of ${name} failed (attempt ${attempt}/${attempts}): ${detail}. Retrying...`)
+      await Bun.sleep(5000)
+    }
+  }
+
+  throw new Error(`Upload ${name} failed: ${detail}`)
+}
+
+async function deleteAsset(asset: ReleaseAsset) {
+  const removed = await fetch(`${api}/releases/assets/${asset.id}`, { method: "DELETE", headers })
+
+  if (!removed.ok && removed.status !== 404) {
+    throw new Error(`Delete asset ${asset.name} failed: ${removed.status} ${await removed.text()}`)
+  }
+}
+
+async function renameAsset(id: number, name: string) {
+  const renamed = await fetch(`${api}/releases/assets/${id}`, {
+    method: "PATCH",
+    headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify({ name }),
+  })
+
+  if (!renamed.ok) throw new Error(`Rename asset ${id} to ${name} failed: ${renamed.status} ${await renamed.text()}`)
+}
+
+async function removeStagedAssets(releaseId: number) {
+  const stale = (await readReleaseById(releaseId)).assets.filter((asset) => asset.name.startsWith(stagedPrefix))
+
+  for (const asset of stale) await deleteAsset(asset)
+}
+
+async function readReleaseById(id: number): Promise<Release> {
+  const response = await fetch(`${api}/releases/${id}`, { headers })
+
+  if (!response.ok) throw new Error(`Read release ${id} failed: ${response.status} ${await response.text()}`)
+
+  return parseRelease(response)
+}
 
 async function readRelease(): Promise<Release> {
   const existing = await fetch(`${api}/releases/tags/${tag}`, { headers })
@@ -150,7 +251,7 @@ async function readRelease(): Promise<Release> {
         tag_name: tag,
         target_commitish: "main",
         name: `CraftCode ${version}`,
-        prerelease: true,
+        prerelease: false,
         generate_release_notes: false,
       }),
     })
@@ -177,7 +278,7 @@ async function parseRelease(response: Response): Promise<Release> {
     tag_name: body.tag_name,
     html_url: body.html_url,
     upload_url: body.upload_url,
-    assets: body.assets ?? [],
+    assets: (body.assets ?? []).map((asset) => ({ id: asset.id, name: asset.name, size: asset.size })),
   }
 }
 

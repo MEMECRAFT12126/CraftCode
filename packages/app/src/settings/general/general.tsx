@@ -1,5 +1,6 @@
-import { Component, Show, createMemo } from "solid-js"
+import { Component, Show, createMemo, createSignal, onMount } from "solid-js"
 import { createMediaQuery } from "@solid-primitives/media"
+import { Button } from "@opencode/ui/button"
 import { Select } from "@opencode/ui/select"
 import { Switch } from "@opencode/ui/switch"
 import { Icon } from "@opencode/ui/icon"
@@ -258,6 +259,150 @@ const LanguageSetting = () => {
   )
 }
 
+const DiscordPresenceSetting: Component = () => {
+  const language = useLanguage()
+  const platform = usePlatform()
+  const [enabled, setEnabled] = createSignal(false)
+  const [clientId, setClientId] = createSignal("")
+  const [buttonUrl, setButtonUrl] = createSignal("")
+  const [status, setStatus] = createSignal<{ enabled: boolean; connected: boolean } | null>(null)
+  const [saving, setSaving] = createSignal(false)
+
+  const refresh = async () => {
+    const presence = platform.discordPresence
+
+    if (!presence) return
+
+    try {
+      const config = await presence.getConfig()
+      setEnabled(config.enabled)
+      setClientId(config.clientId)
+      setButtonUrl(config.buttonUrl)
+      setStatus(await presence.getStatus())
+    } catch {
+      // The desktop bridge is not reachable while it is starting.
+    }
+  }
+
+  onMount(() => {
+    void refresh()
+  })
+
+  const apply = async (next?: { enabled?: boolean; clientId?: string; buttonUrl?: string }) => {
+    const presence = platform.discordPresence
+
+    if (!presence) return
+    const value = { enabled: enabled(), clientId: clientId(), buttonUrl: buttonUrl(), ...next }
+    setEnabled(value.enabled)
+    setClientId(value.clientId)
+    setButtonUrl(value.buttonUrl)
+    setSaving(true)
+
+    try {
+      const saved = await presence.setConfig(value)
+      setEnabled(saved.enabled)
+      setClientId(saved.clientId)
+      setButtonUrl(saved.buttonUrl)
+      setStatus(await presence.getStatus())
+    } catch {
+      // Keep the typed values so the user can try again.
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const statusText = () => {
+    if (!enabled()) return language.t("settings.discord.status.off")
+
+    if (!clientId().trim()) return language.t("settings.discord.status.unconfigured")
+
+    if (status()?.connected) return language.t("settings.discord.status.connected")
+
+    return language.t("settings.discord.status.waiting")
+  }
+
+  return (
+    <>
+      <SettingsRow
+        title={language.t("settings.discord.enabled.title")}
+        description={language.t("settings.discord.enabled.description")}
+      >
+        <div data-action="settings-discord-presence-enabled">
+          <Switch checked={enabled()} onChange={(checked) => void apply({ enabled: checked })} />
+        </div>
+      </SettingsRow>
+      <SettingsRow
+        title={language.t("settings.discord.clientId.title")}
+        description={
+          <>
+            {language.t("settings.discord.clientId.description")}{" "}
+            <ExternalLink href="https://discord.com/developers/applications" class="settings-link">
+              {language.t("settings.discord.clientId.link")}
+            </ExternalLink>
+          </>
+        }
+        align="start"
+      >
+        <input
+          data-action="settings-discord-presence-client-id"
+          class="craftcode-setting-input"
+          type="text"
+          inputmode="numeric"
+          autocomplete="off"
+          spellcheck={false}
+          placeholder={language.t("settings.discord.clientId.placeholder")}
+          value={clientId()}
+          onInput={(event) => setClientId(event.currentTarget.value)}
+          disabled={saving()}
+        />
+      </SettingsRow>
+      <SettingsRow
+        title={language.t("settings.discord.buttonUrl.title")}
+        description={language.t("settings.discord.buttonUrl.description")}
+        align="start"
+      >
+        <input
+          data-action="settings-discord-presence-button-url"
+          class="craftcode-setting-input"
+          type="url"
+          autocomplete="off"
+          spellcheck={false}
+          placeholder="https://discord.gg/zDWVqyPyfW"
+          value={buttonUrl()}
+          onInput={(event) => setButtonUrl(event.currentTarget.value)}
+          disabled={saving()}
+        />
+      </SettingsRow>
+      <SettingsRow
+        title={language.t("settings.discord.apply.title")}
+        description={
+          <span>
+            {language.t("settings.discord.apply.description")}{" "}
+            <span
+              class="craftcode-setting-status"
+              data-connected={status()?.connected ? "true" : undefined}
+              role="status"
+            >
+              {statusText()}
+            </span>
+          </span>
+        }
+      >
+        <Button
+          type="button"
+          size="small"
+          variant="outline"
+          data-action="settings-discord-presence-save"
+          disabled={saving()}
+          onClick={() => void apply()}
+        >
+          {language.t("settings.discord.apply.button")}
+        </Button>
+      </SettingsRow>
+    </>
+  )
+}
+
 export const SettingsGeneral: Component = () => {
   const language = useLanguage()
   const platform = usePlatform()
@@ -367,6 +512,10 @@ export const SettingsGeneral: Component = () => {
           </SettingsRow>
         </Show>
 
+        <Show when={desktop() && platform.discordPresence}>
+          <DiscordPresenceSetting />
+        </Show>
+
         <Show when={linux()}>
           <SettingsRow
             title={language.t("settings.general.row.smoothScrolling.title")}
@@ -410,7 +559,7 @@ export const SettingsGeneral: Component = () => {
           <div class="settings-tab-header-actions">
             <ExternalLink
               data-action="settings-help-feedback"
-              href="https://github.com/anomalyco/opencode/issues/new?template=bug_report.yml"
+              href="https://github.com/MEMECRAFT12126/CraftCode/issues/new?template=bug-report.yml"
               class="inline-flex items-center gap-1.5 text-13-regular text-v2-text-text-muted no-underline hover:text-v2-text-text-base hover:underline"
             >
               {language.t("settings.helpFeedback")}

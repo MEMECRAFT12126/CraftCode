@@ -11,7 +11,7 @@ import { ModelResolver } from "../../model-resolver.js"
 import { PluginHooks } from "../../plugin/hooks.js"
 import { SessionSchema } from "../schema.js"
 import { SessionStore } from "../store.js"
-import { AUTO_FREE_MODEL, AUTO_FREE_PROVIDER, isAutoFree, parseIndex, resolveAutoFree } from "../auto-free.js"
+import { AUTO_FREE_PROVIDER, autoFreeMode, isAutoFree, parseIndex, resolveAutoFree } from "../auto-free.js"
 
 export class ModelNotSelectedError extends Schema.TaggedError<ModelNotSelectedError>()(
   "SessionRunnerModel.ModelNotSelectedError",
@@ -99,12 +99,16 @@ export const layer = Layer.effect(
       if (session.model) {
         const info = yield* find(session.model)
         if (info) return { info, variant: session.model.variant }
-        // The auto-free sentinel is not a catalog model; resolve it to a free model by index.
+        // The auto-free sentinel is not a catalog model; resolve it to a free model of its mode by index.
         if (isAutoFree(session.model)) {
           const catalog = yield* available()
           const index = parseIndex(session.model.variant)
-          const resolved = resolveAutoFree(catalog, index)
-          if (!resolved) return yield* new ModelUnavailableError({ providerID: Provider.ID.make(AUTO_FREE_PROVIDER), modelID: Model.ID.make(AUTO_FREE_MODEL) })
+          const resolved = resolveAutoFree(catalog, index, autoFreeMode(session.model.id) ?? "all")
+          if (!resolved)
+            return yield* new ModelUnavailableError({
+              providerID: Provider.ID.make(AUTO_FREE_PROVIDER),
+              modelID: Model.ID.make(session.model.id),
+            })
           return { info: resolved, variant: undefined }
         }
         return yield* new ModelUnavailableError({ providerID: session.model.providerID, modelID: session.model.id })

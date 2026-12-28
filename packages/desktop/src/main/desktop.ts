@@ -9,10 +9,14 @@ import { ApplicationLifecycle } from "./lifecycle"
 import { DesktopLogging } from "./native/logging"
 import { BackgroundService } from "./service/background-service"
 import { DesktopCli } from "./service/desktop-cli"
+import { prepareSessionData } from "./service/session-data"
 import { marks } from "./lifecycle/marks"
 
 // Everything above has been loaded and evaluated by now; the layers start below.
 marks.bundle = Date.now()
+
+// Recover chats from old channel databases and schedule the daily local backup before the service starts.
+prepareSessionData()
 
 const runIpc = Effect.fn("Desktop.runIpc")(function* () {
   const lifecycle = yield* ApplicationLifecycle.Service

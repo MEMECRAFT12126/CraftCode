@@ -27,6 +27,7 @@ import { createPanelMotion, guardClosingFocus, panelOpacity, setPanelResizing } 
 import { createSidebarPeek } from "@/shell/sidebar-peek"
 import { windowDragEnabled } from "@/session/header/drag-area"
 import { useLayout } from "@/shell/state/layout"
+import { UsageTracker } from "@/account/usage-tracker"
 
 type SidebarPose = { closed: number; peek: number | undefined }
 
@@ -410,6 +411,7 @@ function MainShell(props: ParentProps) {
           Last in order, so it stays below a bottom titlebar (also order-last, but earlier in the DOM). */}
       <div data-slot="composer-touch-bar-mount" class="order-last shrink-0" />
       <PluginSlot at="window.bottom" input={{}} />
+      <UsageTracker />
       <ToastRegion />
       <UploadToastHost />
     </div>

@@ -35,6 +35,7 @@ import { Snapshot } from "../../snapshot.js"
 import { makeLocationNode } from "@opencode/util/effect/app-node"
 import { aiClient } from "../../effect/app-node-platform.js"
 import { StepFailedError } from "../error.js"
+import { isAutoFree } from "../auto-free.js"
 import { SessionRunnerRetry } from "./retry.js"
 import { SessionStep } from "./step.js"
 import { PersistentPty } from "../../persistent-pty/index.js"
@@ -45,17 +46,6 @@ import { MAX_STEPS_PROMPT } from "./max-steps.js"
 
 const CONTINUE_AFTER_OUTPUT_LIMIT =
   "Your last response hit the output token limit (stop reason: length). Do not apologize, recap, or repeat yourself. Break the remaining work into smaller pieces."
-
-const EXHAUSTION_TYPES = new Set([
-  "provider.rate-limit",
-  "provider.quota",
-  "provider.free-limit",
-  "provider.chatgpt-limit",
-  "provider.chatgpt-workspace-limit",
-  "provider.budget-limit",
-])
-
-const isExhaustion = (error: { readonly type: string }) => EXHAUSTION_TYPES.has(error.type)
 
 type DrainInput = Parameters<Interface["drain"]>[0]
 
@@ -358,6 +348,10 @@ const layer = Layer.effect(
             assistantMessageID,
             agent: loaded.agent.id,
             model: loaded.model,
+            rotate:
+              loaded.session.model && isAutoFree(loaded.session.model)
+                ? () => context.advanceAutoFree(sessionID, loaded.model)
+                : undefined,
             prepared: {
               ...prepared,
               // A tool call can arrive during a reload; its permission check reads the session's agent.
@@ -400,15 +394,13 @@ const layer = Layer.effect(
             return outcome.needsContinuation
           }),
           Retry: Effect.fnUntraced(function* (outcome) {
-            retryAttempt = outcome.decision.attempt
-            // Auto-free: when a free model hits its usage/quota limit, move to the next free model.
-            if (isExhaustion(outcome.error)) {
-              const advanced = yield* context.advanceAutoFree(sessionID, loaded.model)
-              if (advanced) {
-                // The next retry iteration re-reads the context and resolves the advanced sentinel model.
-                assistantMessageID = SessionMessage.ID.create()
-              }
+            // Auto Free already advanced the session to the next free model: retry at once on the new model.
+            if (outcome.rotated) {
+              retryAttempt = undefined
+              if (outcome.freshAssistant) assistantMessageID = SessionMessage.ID.create()
+              return
             }
+            retryAttempt = outcome.decision.attempt
             yield* retry
               .wait({
                 decision: outcome.decision,

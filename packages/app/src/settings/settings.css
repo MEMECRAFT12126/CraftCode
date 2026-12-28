@@ -352,11 +352,10 @@
 }
 
 .settings-about-wordmark {
-  width: 260px;
+  width: 210px;
   height: 42px;
   flex-shrink: 0;
-  opacity: 0.35;
-  color: var(--v2-text-text-muted);
+  color: var(--v2-text-text-base);
   overflow: visible;
 }
 
@@ -2347,4 +2346,159 @@
   > [data-slot="tabs-v2-list"]
   [data-slot="tabs-v2-trigger"] {
   padding-inline: 8px;
+}
+
+.settings-account {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 720px;
+}
+
+.settings-account-head h2 {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.settings-account-head p {
+  margin: 0;
+  color: var(--v2-text-text-muted);
+  font-size: 13px;
+  line-height: var(--line-height-base);
+}
+
+.settings-account-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 260px;
+}
+
+.settings-account-modes {
+  display: flex;
+  gap: 6px;
+}
+
+.settings-account-form form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.settings-account-oauth {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.settings-account-error {
+  color: var(--v2-accent-red-fg);
+  font-size: 12px;
+}
+
+.settings-account-success {
+  color: var(--v2-text-text);
+  font-size: 12px;
+}
+
+.settings-account .account-gate-toggle {
+  align-self: flex-start;
+}
+
+.settings-account .account-gate-hint {
+  margin: 0;
+  color: var(--v2-text-text-muted);
+  font-size: 12px;
+}
+
+.settings-account-streak {
+  color: var(--v2-text-text);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.settings-account-sync {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.settings-account-muted {
+  color: var(--v2-text-text-muted);
+  font-size: 12px;
+}
+
+.settings-account-form input {
+  width: 100%;
+  box-sizing: border-box;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--v2-border-weak);
+  border-radius: 6px;
+  background: var(--v2-background-base);
+  color: var(--v2-text-text);
+  font-size: 13px;
+}
+
+.settings-account-form input:focus {
+  outline: none;
+  border-color: var(--v2-border-focus);
+}
+
+/* Discord Rich Presence settings */
+.craftcode-setting-input {
+  width: min(100%, 280px);
+  min-height: 34px;
+  padding: 6px 10px;
+  border: 0.5px solid var(--v2-border-border-muted);
+  border-radius: 8px;
+  background: var(--v2-background-bg-deep);
+  color: var(--v2-text-text-base);
+  font-size: 12.5px;
+  outline: none;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.craftcode-setting-input::placeholder {
+  color: var(--v2-text-text-faint);
+}
+
+.craftcode-setting-input:hover {
+  border-color: var(--v2-border-border-base);
+}
+
+.craftcode-setting-input:focus-visible {
+  border-color: var(--v2-text-text-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--v2-text-text-accent) 22%, transparent);
+}
+
+.craftcode-setting-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--v2-background-bg-layer-02);
+  color: var(--v2-text-text-muted);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.craftcode-setting-status::before {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--v2-text-text-faint);
+  content: "";
+}
+
+.craftcode-setting-status[data-connected="true"] {
+  background: color-mix(in srgb, #5ad6c5 16%, transparent);
+  color: #5ad6c5;
+}
+
+.craftcode-setting-status[data-connected="true"]::before {
+  background: #5ad6c5;
+  box-shadow: 0 0 0 3px rgba(90, 214, 197, 0.18);
 }

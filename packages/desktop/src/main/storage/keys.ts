@@ -21,3 +21,9 @@ export const BUNDLED_CLI_VERSION_KEY = "bundledCliVersion"
 export const KEEP_SERVICE_RUNNING_KEY = "keepServiceRunning"
 
 export const BACKGROUND_NOTICE_SHOWN_KEY = "backgroundNoticeShown"
+
+export const DISCORD_PRESENCE_ENABLED_KEY = "discordPresenceEnabled"
+
+export const DISCORD_PRESENCE_CLIENT_ID_KEY = "discordPresenceClientId"
+
+export const DISCORD_PRESENCE_BUTTON_URL_KEY = "discordPresenceButtonUrl"

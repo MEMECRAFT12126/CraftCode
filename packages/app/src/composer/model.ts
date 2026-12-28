@@ -407,6 +407,11 @@ export function createComposerModel(adapter: ComposerAdapter, options?: { queue?
           description: language.t("prompt.toast.modelAgentRequired.description"),
         }),
       unqueueable: () => showToast({ title: language.t("prompt.toast.unqueueable.title") }),
+      quotaExceeded: () =>
+        showToast({
+          title: language.t("quota.toast.title"),
+          description: language.t("quota.toast.description"),
+        }),
       failed: (kind, error) =>
         showToast({
           title: language.t(sendFailedTitle[kind]),

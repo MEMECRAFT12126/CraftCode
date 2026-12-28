@@ -1,6 +1,7 @@
 import { showToast } from "@opencode/ui/toast"
 import { createSignal, lazy, onCleanup, Suspense, untrack } from "solid-js"
-import { Command, createKeyed, SettingsPage, TitlebarItem, type SetupContext, type Plugin } from "@opencode/plugin/gui"
+import { Command, createKeyed, SettingsPage, Slot, TitlebarItem, type SetupContext, type Plugin } from "@opencode/plugin/gui"
+import { UpdatePrompt } from "./prompt"
 import { onIdle } from "@opencode/plugin/gui/builtin"
 import { Updater } from "@opencode/plugin/gui/updater"
 import { updaterAction } from "./action"
@@ -88,6 +89,29 @@ const setup: Plugin.Setup<typeof definition> = (ctx) => {
       busy: installing,
       run: () => act("install"),
     }
+  })
+
+  // Aviso centrado en pantalla mientras hay una actualización descargándose, lista o instalándose.
+  ctx.add(Slot, {
+    at: "window.bottom",
+    order: 100,
+    render: () => (
+      <UpdatePrompt
+        state={state}
+        onInstall={() => act("install")}
+        labels={{
+          title: ctx.t("prompt.title"),
+          version: ctx.t("prompt.version"),
+          ready: ctx.t("prompt.ready"),
+          downloading: ctx.t("prompt.downloading"),
+          downloadRequired: ctx.t("prompt.downloadRequired"),
+          installing: ctx.t("prompt.installing"),
+          install: ctx.t("prompt.install"),
+          download: ctx.t("prompt.download"),
+          later: ctx.t("prompt.later"),
+        }}
+      />
+    ),
   })
 
   ctx.add(SettingsPage, {

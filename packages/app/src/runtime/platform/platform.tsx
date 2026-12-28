@@ -181,6 +181,38 @@ type PlatformBase = {
 
   /** GUI plugin bridge to the main-process plugin host (desktop only). */
   plugins?: Bridge
+  /** Discord Rich Presence: shows what the user is working on in Discord (desktop only). */
+  discordPresence?: {
+    getConfig(): Promise<{ enabled: boolean; clientId: string; buttonUrl: string }>
+    setConfig(config: { enabled: boolean; clientId: string; buttonUrl: string }): Promise<{
+      enabled: boolean
+      clientId: string
+      buttonUrl: string
+    }>
+    getStatus(): Promise<{ enabled: boolean; connected: boolean }>
+    setSession(name: string): Promise<void>
+    setState(state: { type: "idle" } | { type: "dictating" } | { type: "transcribing" } | { type: "editing"; file: string }): Promise<void>
+    /** Reports the open project directory so Discord shows its main language. */
+    setProject?(root?: string): Promise<void>
+  }
+  /** Launches and tracks the cloud-gateway process that syncs this PC (desktop only). */
+  cloudGateway?: {
+    start(token: string, apiUrl: string, email: string): Promise<{
+      running: boolean
+      lastSyncAt?: number
+      lastSyncSessions?: number
+      lastSyncMessages?: number
+      error?: string
+    } | null>
+    stop(): Promise<null>
+    status(): Promise<{
+      running: boolean
+      lastSyncAt?: number
+      lastSyncSessions?: number
+      lastSyncMessages?: number
+      error?: string
+    } | null>
+  }
 }
 
 export type Platform = PlatformBase &

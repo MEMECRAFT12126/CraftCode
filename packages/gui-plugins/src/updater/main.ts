@@ -37,11 +37,13 @@ const setup: Plugin.MainSetup = async (ctx) => {
     initial: true,
   })
 
-  // Opt-in preference: install a downloaded update automatically when the app quits.
+  // A downloaded update always installs when the app quits, so every computer moves to the
+  // new release without extra steps. Older builds stored this as false; force it back on.
   const installOnQuit = ctx.storage.store("installOnQuit", {
     schema: Schema.Boolean,
-    initial: false,
+    initial: true,
   })
+  installOnQuit.set(true)
 
   const publishPreferences = { changed: () => {} }
 
@@ -50,7 +52,7 @@ const setup: Plugin.MainSetup = async (ctx) => {
     ? await import("./platform").then((module) =>
         runPromise(
           module.make(build.channel, {
-            installOnQuit: installOnQuit.value,
+            installOnQuit: true,
             onQuitPendingChanged: () => publishPreferences.changed(),
           }),
         ),
@@ -65,16 +67,16 @@ const setup: Plugin.MainSetup = async (ctx) => {
   const preferences = ctx.provide(UpdaterPreferences, {
     state: () => ({
       autoCheck: autoCheck.value,
-      installOnQuit: installOnQuit.value,
+      installOnQuit: true,
       pendingQuitInstall: platform?.isPendingQuitInstall() ?? false,
     }),
     setAutoCheck: (value) => {
       autoCheck.set(value)
       preferences.changed()
     },
-    setInstallOnQuit: (value) => {
-      installOnQuit.set(value)
-      platform?.setInstallOnQuit(value)
+    setInstallOnQuit: () => {
+      installOnQuit.set(true)
+      platform?.setInstallOnQuit(true)
       preferences.changed()
     },
   })
@@ -108,6 +110,33 @@ const setup: Plugin.MainSetup = async (ctx) => {
   })
 
   publish.changed = () => provider.changed()
+
+  // The admin panel "Actualizar" button updates /status.update_at. When it changes, every
+  // open app checks for the new release at once and starts downloading it in the background.
+  const ACCOUNT_API = "https://craftcode-account-api-production.bddjf00.workers.dev"
+  let lastUpdateAt: number | undefined
+  const checkAdminUpdate = async () => {
+    try {
+      const response = await fetch(`${ACCOUNT_API}/status`, { cache: "no-store" })
+      if (!response.ok) return
+      const data = (await response.json()) as { update_at?: unknown }
+      const value = Number(data?.update_at ?? 0)
+      if (!Number.isFinite(value)) return
+      if (lastUpdateAt === undefined) {
+        lastUpdateAt = value
+        return
+      }
+      if (value <= lastUpdateAt) return
+      lastUpdateAt = value
+      runFork(Effect.logInfo("admin update signal received", { update_at: value }))
+      await runPromise(updater.check).catch(() => {})
+    } catch {
+      // Network errors keep the current state; the next poll tries again.
+    }
+  }
+  const adminUpdateTimer = setInterval(() => void checkAdminUpdate(), 30_000)
+  ctx.onCleanup(() => clearInterval(adminUpdateTimer))
+  void checkAdminUpdate()
 
   const show = Effect.gen(function* () {
     const state = yield* updater.check

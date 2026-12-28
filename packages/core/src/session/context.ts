@@ -8,9 +8,9 @@ import { eq } from "drizzle-orm"
 import { Agent } from "../agent.js"
 import { SessionTable } from "./sql.js"
 import {
-  AUTO_FREE_MODEL,
   AUTO_FREE_PROVIDER,
   autoFreeIndex,
+  autoFreeMode,
   isAutoFree,
   nextAutoFreeIndex,
 } from "./auto-free.js"
@@ -295,12 +295,13 @@ const layer = Layer.effect(
       const catalog = yield* model.available()
       const currentInfo = catalog.find((m) => m.providerID === current.ref.providerID && m.id === current.ref.id)
       if (!currentInfo) return false
-      const index = autoFreeIndex(catalog, currentInfo)
-      const next = nextAutoFreeIndex(catalog, index)
+      const mode = autoFreeMode(session.model.id) ?? "all"
+      const index = autoFreeIndex(catalog, currentInfo, mode)
+      const next = nextAutoFreeIndex(catalog, index, mode)
       if (next.exhausted) return false
       const ref = Model.Ref.make({
         providerID: Provider.ID.make(AUTO_FREE_PROVIDER),
-        id: Model.ID.make(AUTO_FREE_MODEL),
+        id: Model.ID.make(session.model.id),
         variant: Model.VariantID.make(String(next.index)),
       })
       yield* db.update(SessionTable).set({ model: ref }).where(eq(SessionTable.id, sessionID)).pipe(Effect.orDie)

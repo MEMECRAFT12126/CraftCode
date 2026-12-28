@@ -1,4 +1,5 @@
 import { defineConfig } from "electron-vite"
+import { readFileSync } from "node:fs"
 import type { Plugin } from "vite"
 import { pickerPlugin } from "./script/picker"
 import { nodePtyPackage } from "./script/utils"
@@ -11,6 +12,20 @@ function resolveChannel() {
   if (raw === "latest") return "prod"
 
   return "dev"
+}
+
+// The bundled CLI registers its background service under its own channel (from a preview version
+// like 0.0.0-<channel>-<n>), so a production desktop build must look for that same file.
+function resolveServiceChannel(channel: string) {
+  if (process.env.OPENCODE_SERVICE_CHANNEL) return process.env.OPENCODE_SERVICE_CHANNEL
+  if (channel === "prod") {
+    try {
+      const version = readFileSync(new URL("./resources/opencode-cli.version", import.meta.url), "utf8").trim()
+      const match = /^0\.0\.0-(.+?)-\d+(?:\.\d+)?$/.exec(version)
+      if (match) return match[1]
+    } catch {}
+  }
+  return process.env.OPENCODE_CHANNEL ?? "dev"
 }
 
 const appPlugin = (await import("@opencode/app/vite")).default
@@ -35,7 +50,7 @@ const initialChunk: Plugin = {
 
 export default defineConfig(({ command }) => {
   const channel = resolveChannel()
-  const serviceChannel = process.env.OPENCODE_CHANNEL ?? "dev"
+  const serviceChannel = resolveServiceChannel(channel)
   const nodePtyPkg = nodePtyPackage()
 
   return {

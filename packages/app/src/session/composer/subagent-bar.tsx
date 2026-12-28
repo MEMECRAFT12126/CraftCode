@@ -18,6 +18,8 @@ export function SubagentBar(props: {
   status?: SubagentStatus
   started: number
   ended?: number
+  sessionID?: string
+  onStop?: () => void
   onBack: () => void
 }) {
   const language = useLanguage()
@@ -105,6 +107,11 @@ export function SubagentBar(props: {
           )}
         </For>
       </div>
+      <Show when={props.status === "running" && props.onStop}>
+        <Button type="button" variant="ghost-faint" size="small" class="shrink-0 gap-1.5 px-1.5" onClick={props.onStop}>
+          {language.t("session.running.stop.subagent")}
+        </Button>
+      </Show>
       <Button type="button" variant="ghost-faint" size="small" class="shrink-0 gap-1.5 px-1.5" onClick={props.onBack}>
         {language.t("session.child.backToParent")}
         <span class="hidden sm:block">

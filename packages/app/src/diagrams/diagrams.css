@@ -1,0 +1,15 @@
+.diagrams-screen {
+  min-height: 0;
+}
+
+.diagrams-sidebar {
+  background: var(--v2-background-bg-base);
+}
+
+.diagrams-textarea {
+  font-family: var(--font-family-mono, monospace);
+}
+
+.diagrams-split {
+  min-height: 0;
+}

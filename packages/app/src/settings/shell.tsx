@@ -26,6 +26,7 @@ import { useWorkspacesPrefetch } from "./workspaces/queries"
 import { SettingsProjects } from "./workspaces/projects"
 import { SettingsExtensions } from "./providers/extensions"
 import { SettingsAbout } from "./about/about"
+import { SettingsAccount } from "./account/account"
 import { SettingsServerDataScope } from "./server-scope"
 import { SettingsNavigation, SettingsPanel, type SettingsNavGroup } from "./navigation"
 import { SettingsProjectGeneral } from "./workspaces/project"
@@ -41,6 +42,7 @@ const rootClientTabs = [
   { value: "appearance", icon: pageIcons.appearance, label: "settings.general.section.appearance" },
   { value: "notifications", icon: pageIcons.notifications, label: "settings.tab.notifications" },
   { value: "shortcuts", icon: pageIcons.shortcuts, label: "settings.tab.shortcuts" },
+  { value: "account", icon: pageIcons.account, label: "settings.tab.account" },
 ] as const
 
 const serverTabs = [
@@ -270,6 +272,9 @@ function RootSettings() {
       </SettingsPanel>
       <SettingsPanel value="about" class="settings-about">
         <SettingsAbout active={surface.view().tab === "about"} />
+      </SettingsPanel>
+      <SettingsPanel value="account">
+        <SettingsAccount />
       </SettingsPanel>
       <Show
         when={reachable()}

@@ -34,6 +34,10 @@ export function useProviders(directory: Accessor<string | undefined>) {
           if (!ref) await data.location.syncInfo()
           const resolved = ref ?? data.location.default()
           await Promise.all([data.location.provider.sync(resolved), data.location.model.sync(resolved)])
+          // A Location can answer before its plugins finish booting. Retry while the catalog is empty.
+          const providers = data.location.provider.list(resolved) ?? []
+          const models = data.location.model.list(resolved) ?? []
+          if (providers.length === 0 || models.length === 0) throw new TypeError("provider catalog is still loading")
         },
       }),
     )

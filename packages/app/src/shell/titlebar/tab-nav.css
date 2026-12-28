@@ -94,6 +94,21 @@
   background: linear-gradient(var(--tab-overlay), var(--tab-overlay)), var(--tab-base);
 }
 
+/* CraftCode design refresh: accent marker on the active tab and a smooth hover. */
+[data-titlebar-tab] {
+  transition:
+    background 120ms ease,
+    box-shadow 140ms ease;
+}
+
+[data-titlebar-tab][data-active="true"]:not([data-orientation="vertical"]) {
+  box-shadow: inset 0 -2px 0 0 var(--v2-icon-icon-accent);
+}
+
+[data-titlebar-tab][data-orientation="vertical"][data-active="true"] {
+  box-shadow: inset 2px 0 0 0 var(--v2-icon-icon-accent);
+}
+
 [data-titlebar-tab][data-orientation="vertical"]:has([data-slot="tab-project"]) {
   height: 45px;
 }

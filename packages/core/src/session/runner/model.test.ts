@@ -8,7 +8,7 @@ import { Agent } from "../../agent.js"
 import { PluginHooks } from "../../plugin/hooks.js"
 import { SessionStore } from "../store.js"
 import { SessionRunnerModel, layer } from "./model.js"
-import { AUTO_FREE_MODEL, AUTO_FREE_PROVIDER } from "../auto-free.js"
+import { AUTO_FREE_FAST_MODEL, AUTO_FREE_MODEL, AUTO_FREE_PROVIDER, AUTO_FREE_SMART_MODEL } from "../auto-free.js"
 
 const free = (id: string, input: number): Model.Info => ({
   id: id as Model.ID,
@@ -51,11 +51,11 @@ const stubServices = Layer.mergeAll(
 
 const environment = Layer.provide(layer, stubServices)
 
-const runSelect = (session: SessionSchema.Info) =>
+const runSelect = (session: SessionSchema.Info, available: ReadonlyArray<Model.Info> = catalog) =>
   Effect.runPromise(
     Effect.gen(function* () {
       const svc = yield* SessionRunnerModel.Service
-      return yield* svc.select(session, () => Effect.succeed(catalog))
+      return yield* svc.select(session, () => Effect.succeed(available))
     }).pipe(Effect.provide(environment)),
   )
 
@@ -77,6 +77,20 @@ describe("session runner model auto-free", () => {
     const advanced = { ...sentinel, variant: "1" } as SessionSchema.Info["model"]
     const result = await runSelect({ ...session, model: advanced })
     expect(String(result.info.id)).toBe("free-b")
+  })
+
+  test("fast and smart sentinels resolve inside their own free model modes", async () => {
+    const mixed = [free("muse-ember-free", 0), free("deepseek-flash-free", 0)]
+    const fast = await runSelect(
+      { ...session, model: { id: AUTO_FREE_FAST_MODEL, providerID: AUTO_FREE_PROVIDER, variant: "0" } as SessionSchema.Info["model"] },
+      mixed,
+    )
+    expect(String(fast.info.id)).toBe("deepseek-flash-free")
+    const smart = await runSelect(
+      { ...session, model: { id: AUTO_FREE_SMART_MODEL, providerID: AUTO_FREE_PROVIDER, variant: "0" } as SessionSchema.Info["model"] },
+      mixed,
+    )
+    expect(String(smart.info.id)).toBe("muse-ember-free")
   })
 
   test("fails with the sentinel when no free model exists at the index", async () => {

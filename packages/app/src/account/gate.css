@@ -1,0 +1,408 @@
+.account-gate {
+  --gate-bg: #f2f4f7;
+  --gate-panel: #ffffff;
+  --gate-ink: #14202b;
+  --gate-mut: #5b6875;
+  --gate-line: #d5dbe2;
+  --gate-acc: #3446c9;
+  --gate-acc-ink: #ffffff;
+  --gate-err: #b3261e;
+  --gate-code-bg: #14202b;
+  --gate-code-ink: #dfe7ef;
+  --gate-code-mut: #7d8c9b;
+  --gate-code-acc: #f0b45a;
+  min-height: 100dvh;
+  width: 100%;
+  background: var(--gate-bg);
+  color: var(--gate-ink);
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  overflow: auto;
+  font: 15px/1.5 "IBM Plex Sans", system-ui, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  .account-gate {
+    --gate-bg: #0e141b;
+    --gate-panel: #161e28;
+    --gate-ink: #e8edf2;
+    --gate-mut: #93a1af;
+    --gate-line: #2a3643;
+    --gate-acc: #8fa2ff;
+    --gate-acc-ink: #0e141b;
+    --gate-err: #ff8a80;
+    --gate-code-bg: #0a0f15;
+  }
+}
+
+.account-gate-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  width: 100%;
+  min-height: 100dvh;
+}
+
+.account-gate-showcase {
+  background: var(--gate-code-bg);
+  color: var(--gate-code-ink);
+  padding: 48px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 32px;
+}
+
+.account-gate-logo {
+  font: 700 26px/1 "Bricolage Grotesque", "IBM Plex Sans", system-ui, sans-serif;
+  letter-spacing: -0.01em;
+}
+
+.account-gate-logo b {
+  color: var(--gate-code-acc);
+}
+
+.account-gate-logo--dark {
+  color: var(--gate-ink);
+  text-align: center;
+}
+
+.account-gate-logo--dark b {
+  color: var(--gate-acc);
+}
+
+.account-gate-term {
+  font: 13px/1.7 "JetBrains Mono", ui-monospace, monospace;
+  white-space: pre-wrap;
+  min-height: 200px;
+}
+
+.account-gate-term-p {
+  color: var(--gate-code-acc);
+}
+
+.account-gate-term-m {
+  color: var(--gate-code-mut);
+}
+
+.account-gate-term-g {
+  color: #7fd6a4;
+}
+
+.account-gate-pitch h2 {
+  font: 700 30px/1.15 "Bricolage Grotesque", "IBM Plex Sans", system-ui, sans-serif;
+  margin: 0 0 8px;
+  max-width: 20ch;
+  color: var(--gate-code-ink);
+}
+
+.account-gate-pitch p {
+  margin: 0;
+  color: var(--gate-code-mut);
+  max-width: 44ch;
+}
+
+.account-gate-side {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 20px;
+}
+
+.account-gate-card {
+  width: 100%;
+  max-width: 400px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.account-gate-card--plain {
+  align-items: center;
+  padding: 24px;
+}
+
+.account-gate-title {
+  margin: 0 0 2px;
+  font: 700 28px/1.2 "Bricolage Grotesque", "IBM Plex Sans", system-ui, sans-serif;
+  letter-spacing: -0.01em;
+}
+
+.account-gate-subtitle {
+  margin: 0 0 8px;
+  color: var(--gate-mut);
+}
+
+.account-gate-oauth {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.account-gate-oauth-button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 11px;
+  border-radius: 8px;
+  border: 1px solid var(--gate-line);
+  background: var(--gate-panel);
+  color: var(--gate-ink);
+  font: 500 15px "IBM Plex Sans", system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.account-gate-oauth-button:hover:not(:disabled) {
+  border-color: var(--gate-acc);
+}
+
+.account-gate-oauth-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.account-gate-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--gate-mut);
+  font-size: 13px;
+  margin: 8px 0 2px;
+}
+
+.account-gate-divider::before,
+.account-gate-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--gate-line);
+}
+
+.account-gate-modes {
+  display: flex;
+  gap: 8px;
+}
+
+.account-gate-mode {
+  flex: 1;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--gate-line);
+  background: transparent;
+  color: var(--gate-mut);
+  font: 500 13px "IBM Plex Sans", system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.account-gate-mode[aria-selected="true"] {
+  border-color: var(--gate-acc);
+  color: var(--gate-ink);
+  background: color-mix(in srgb, var(--gate-acc) 12%, transparent);
+}
+
+.account-gate-form {
+  display: flex;
+  flex-direction: column;
+}
+
+.account-gate-label {
+  font-weight: 500;
+  font-size: 13px;
+  margin: 12px 0 6px;
+}
+
+.account-gate-input {
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid var(--gate-line);
+  border-radius: 8px;
+  background: var(--gate-panel);
+  color: var(--gate-ink);
+  font: inherit;
+  box-sizing: border-box;
+}
+
+.account-gate-input:focus-visible,
+.account-gate-oauth-button:focus-visible,
+.account-gate-submit:focus-visible,
+.account-gate-mode:focus-visible,
+.account-gate-toggle:focus-visible {
+  outline: 2px solid var(--gate-acc);
+  outline-offset: 2px;
+}
+
+.account-gate-password {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.account-gate-password .account-gate-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.account-gate-toggle {
+  border: 0;
+  background: transparent;
+  color: var(--gate-mut);
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  padding: 6px 4px;
+  white-space: nowrap;
+}
+
+.account-gate-toggle:hover {
+  color: var(--gate-ink);
+}
+
+.account-gate-hint {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--gate-mut);
+}
+
+.account-gate-error {
+  margin-top: 12px;
+  border: 1px solid var(--gate-err);
+  color: var(--gate-err);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 13px;
+}
+
+.account-gate-submit {
+  width: 100%;
+  margin-top: 18px;
+  padding: 12px;
+  border-radius: 8px;
+  border: 0;
+  background: var(--gate-acc);
+  color: var(--gate-acc-ink);
+  font: 500 15px "IBM Plex Sans", system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.account-gate-submit:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.account-gate-note {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--gate-mut);
+  text-align: center;
+}
+
+.account-gate-legal {
+  margin: 0;
+  font-size: 11px;
+  color: var(--gate-mut);
+  text-align: center;
+}
+
+.account-gate-maintenance {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 420px;
+  margin: auto;
+  padding: 32px 24px;
+  text-align: center;
+}
+
+.account-gate-maintenance-icon {
+  font-size: 40px;
+}
+
+.account-gate-maintenance .account-gate-subtitle {
+  margin-bottom: 12px;
+}
+
+@media (max-width: 860px) {
+  .account-gate-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .account-gate-showcase {
+    padding: 24px 20px;
+    gap: 16px;
+  }
+
+  .account-gate-term {
+    min-height: 0;
+    font-size: 12px;
+  }
+
+  .account-gate-pitch h2 {
+    font-size: 22px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .account-gate * {
+    transition: none !important;
+  }
+}
+
+.account-announcement {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(680px, calc(100vw - 24px));
+  padding: 10px 12px;
+  border: 1px solid #2d3f8f;
+  border-radius: 10px;
+  background: #14202b;
+  color: #e8edf2;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.28);
+  font: 14px/1.45 "IBM Plex Sans", system-ui, sans-serif;
+}
+
+.account-announcement-tag {
+  flex: 0 0 auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #3446c9;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.account-announcement-text {
+  flex: 1 1 auto;
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.account-announcement-close {
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #93a1af;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.account-announcement-close:hover {
+  background: rgb(255 255 255 / 0.08);
+  color: #e8edf2;
+}

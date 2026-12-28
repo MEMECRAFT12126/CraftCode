@@ -158,7 +158,7 @@ export function BaseBranchPicker(props: { workspace: NewSessionWorkspaceControll
           ref={trigger}
           aria-busy={selectBranchBusy(picker())}
           aria-description={language.t("command.session.branch.choose")}
-          class="flex h-7 min-w-0 max-w-[220px] items-center gap-1.5 rounded-sm px-1.5 text-v2-text-text-muted transition-colors hover:bg-v2-overlay-simple-overlay-hover hover:text-v2-text-text-base focus-visible:bg-v2-overlay-simple-overlay-hover focus-visible:text-v2-text-text-base focus-visible:outline-none data-[expanded]:bg-v2-overlay-simple-overlay-pressed data-[expanded]:text-v2-text-text-base"
+          class="flex h-7 min-w-0 max-w-[220px] items-center gap-1.5 rounded-sm px-1.5 text-v2-text-text-muted transition-colors hover:bg-v2-overlay-simple-overlay-hover hover:text-v2-text-text-base focus-visible:bg-v2-overlay-simple-overlay-hover focus-visible:text-v2-text-text-base focus-visible:-outline-offset-2 data-[expanded]:bg-v2-overlay-simple-overlay-pressed data-[expanded]:text-v2-text-text-base"
         >
           <Icon name="outline-worktree" size="normal" class="shrink-0 text-v2-icon-icon-muted" />
           <span ref={observe} dir="auto" class="min-w-0 truncate">

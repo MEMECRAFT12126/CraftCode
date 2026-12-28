@@ -371,7 +371,7 @@ export const defaultSettings: Settings = {
     wrapCodeBlocks: false,
     sidebarOrganize: "list",
     mobileTitlebarPosition: "top",
-    followUpBehavior: "steer",
+    followUpBehavior: "queue",
     questionSubmitKey: "enter",
   },
   appearance: { fontSize: 14, mono: "", sans: "", terminal: "", tabLayout: "horizontal", reduceMotion: "system" },

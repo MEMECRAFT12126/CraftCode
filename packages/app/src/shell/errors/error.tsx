@@ -489,18 +489,20 @@ export const ErrorPage: Component<ErrorPageProps> = (props) => {
           </Show>
         </div>
         <Show when={selectActionError(pageState())}>
-          {(message) => <p class="text-xs text-text-danger-base text-center max-w-2xl">{message()}</p>}
+          {(message) => <p class="text-xs text-v2-state-fg-danger text-center max-w-2xl">{message()}</p>}
         </Show>
         <div class="flex flex-col items-center gap-2 text-xs text-center">
           <div class="flex flex-wrap items-center justify-center gap-1">
             {language.t("error.page.report.prefix")}
             <button
               type="button"
-              class="flex items-center text-text-interactive-base gap-1"
-              onClick={() => platform.openExternal("https://github.com/anomalyco/opencode/issues/new?template=bug_report.yml")}
+              class="flex items-center text-v2-text-text-accent hover:text-v2-text-text-accent-hover hover:underline underline-offset-2 gap-1"
+              onClick={() =>
+                platform.openExternal("https://github.com/MEMECRAFT12126/CraftCode/issues/new?template=bug-report.yml")
+              }
             >
               <div>{language.t("error.page.report.discord")}</div>
-              <Icon name="github" class="text-text-interactive-base" />
+              <Icon name="github" />
             </button>
           </div>
           <Show when={platform.version}>

@@ -14,14 +14,14 @@ import type { HomeController } from "../model"
 import { createProjectActions } from "./actions"
 import type { HomeAutomationsEntry } from "./view"
 
-export type HomeProjectsUtility = { settings: () => void; help: () => void; automations?: HomeAutomationsEntry }
+export type HomeProjectsUtility = { settings: () => void; help: () => void; automations?: HomeAutomationsEntry; diagrams?: HomeAutomationsEntry }
 
 export const HomeServersSchema = Schema.Struct({
   collapsed: Persistence.record(Persistence.fallback(Schema.Boolean, () => false)),
 })
 
 // Automations come from the shell's AutomationSource; surfaces mounted without it (pages) leave the entry out.
-export function createHomeProjectsController(home: HomeController, options?: { automations?: HomeAutomationsEntry }) {
+export function createHomeProjectsController(home: HomeController, options?: { automations?: HomeAutomationsEntry; diagrams?: HomeAutomationsEntry }) {
   const platform = usePlatform()
 
   const pickDirectory = useDirectoryPicker()
@@ -53,10 +53,12 @@ export function createHomeProjectsController(home: HomeController, options?: { a
 
   const utility: HomeProjectsUtility = {
     settings: openSettings,
-    help: () => platform.openExternal("https://github.com/anomalyco/opencode/issues/new?template=bug_report.yml"),
+    help: () => platform.openExternal("https://github.com/MEMECRAFT12126/CraftCode/issues/new?template=bug-report.yml"),
   }
 
   if (options?.automations) utility.automations = options.automations
+
+  if (options?.diagrams) utility.diagrams = options.diagrams
 
   return {
     copy: {
@@ -100,6 +102,7 @@ export function createHomeProjectsController(home: HomeController, options?: { a
       edit: actions.edit,
       hasUnread: actions.hasUnread,
       clearNotifications: actions.clearNotifications,
+      deleteSessions: actions.deleteSessions,
       choose: (conn: ServerConnection.Any) => {
         if (actions.authenticate(conn, (next) => choose(next))) return
 

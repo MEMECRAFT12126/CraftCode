@@ -68,9 +68,11 @@ export function canonical(ref: Location.Ref) {
   // Workspace refs can hold remote POSIX paths even on a Windows host.
   const flavor = process.platform === "win32" && !ref.directory.startsWith("/") ? path.win32 : path.posix
   const normalized = flavor.normalize(ref.directory)
-  const trailing = normalized.endsWith(flavor.sep) && normalized.length > flavor.parse(normalized).root.length
+  // Windows drive letters are case-insensitive: `c:\\repo` and `C:\\repo` must share one Location.
+  const rooted = flavor === path.win32 && /^[a-z]:/.test(normalized) ? normalized[0].toUpperCase() + normalized.slice(1) : normalized
+  const trailing = rooted.endsWith(flavor.sep) && rooted.length > flavor.parse(rooted).root.length
   return Location.Ref.make({
-    directory: AbsolutePath.make(trailing ? normalized.slice(0, -1) : normalized),
+    directory: AbsolutePath.make(trailing ? rooted.slice(0, -1) : rooted),
     workspaceID: ref.workspaceID,
   })
 }

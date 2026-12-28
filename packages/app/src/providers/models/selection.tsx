@@ -3,7 +3,7 @@ import { base64Encode } from "@opencode/util/encode"
 import { useParams } from "@solidjs/router"
 import { batch, createEffect, createMemo, createRoot, createSignal, onCleanup, untrack } from "solid-js"
 import { Predicate, Schema, SchemaGetter } from "effect"
-import { useModels } from "@/providers/models/models"
+import { isFreeModel, useModels } from "@/providers/models/models"
 import { useSettings } from "@/settings/model"
 import { useProviders } from "@/providers/catalog/providers"
 import { retryCatalog } from "@/providers/catalog/retry"
@@ -43,6 +43,7 @@ import { normalizeAgentList } from "@/runtime/server/global-sync/utils"
 import { useServerSDK } from "@/runtime/server/client"
 import { ScopedKey, type ServerScope } from "@/runtime/server/scope"
 import { useConfiguredModel } from "./configured"
+import { AUTO_FREE_MODEL, AUTO_FREE_PROVIDER, isAutoFreeRef } from "./auto-free"
 
 const ModelKeySchema = Schema.Struct({
   providerID: Schema.String,
@@ -365,6 +366,8 @@ export const { use: useLocal, provider: LocalProvider } = createSimpleContext({
     const [draft, setDraft] = createSignal<Selection>()
 
     const validModel = (model: Pick<ModelKey, "providerID" | "modelID">) => {
+      // Auto Free is a sentinel the server resolves; it is selectable while a free model exists.
+      if (isAutoFreeRef(model)) return models.list().some(isFreeModel)
       const provider = providers.all().get(model.providerID)
 
       return !!provider?.models[model.modelID] && connected().has(model.providerID)
@@ -397,6 +400,13 @@ export const { use: useLocal, provider: LocalProvider } = createSimpleContext({
     }
 
     const defaultModel = () => {
+      // Users without a connected paid provider start on Auto Free: free models rotate automatically.
+      if (providers.paid().length === 0) {
+        const autoFree = { providerID: AUTO_FREE_PROVIDER, modelID: AUTO_FREE_MODEL }
+
+        if (validModel(autoFree)) return autoFree
+      }
+
       for (const provider of providers.connected()) {
         const first = Object.values(provider.models)[0]
 

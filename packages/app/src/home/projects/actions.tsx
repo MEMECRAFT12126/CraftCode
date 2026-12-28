@@ -1,8 +1,13 @@
 import { Schema } from "effect"
 import { useLocation } from "@solidjs/router"
-import { createSignal, onCleanup, untrack } from "solid-js"
+import { useQueryClient } from "@tanstack/solid-query"
+import type { SessionInfo } from "@opencode/client/promise"
+import { Button } from "@opencode/ui/button"
 import { useDialog } from "@opencode/ui/context/dialog"
+import { Dialog, DialogFooter, DialogHeader, DialogTitleGroup } from "@opencode/ui/dialog"
+import { displayName } from "@opencode/ui/project-avatar"
 import { toaster } from "@opencode/ui/toast"
+import { createSignal, onCleanup, Show, untrack } from "solid-js"
 import { useLanguage } from "@/runtime/i18n/language"
 import { usePlatform } from "@/runtime/platform/platform"
 import { ServerConnection } from "@/runtime/server/registry"
@@ -13,6 +18,10 @@ import { errorMessage } from "@/shell/layout/helpers"
 import { showToast } from "@/shell/notifications/toast"
 import type { LocalProject } from "@/shell/state/layout"
 import { createProjectSessionActions } from "@/shell/tabs/project-sessions"
+import { notifySessionTabsRemoved } from "@/shell/titlebar/session-events"
+import { projectSessionDirectories } from "@/home/sessions/queries"
+import { listAllSessions } from "@/session/list"
+import { sessionTreeIDs } from "@/session/requests/session-request-tree"
 import {
   INITIAL_PROJECT_IMPORT_STATE,
   selectProjectImporting,
@@ -153,6 +162,181 @@ export function createProjectActions() {
 
   onCleanup(() => dispatchImport({ type: "disposed" }))
 
+  function DeleteProjectSessionsDialog(props: { server: ServerConnection.Any; project: LocalProject }) {
+    const id = ServerConnection.key(props.server)
+    const directories = projectSessionDirectories(props.project)
+    const queryClient = useQueryClient()
+
+    const [state, setState] = createSignal<{
+      status: "loading" | "ready" | "failed"
+      sessions: SessionInfo[]
+      error?: unknown
+    }>({ status: "loading", sessions: [] })
+
+    const [deleting, setDeleting] = createSignal(false)
+    let active = true
+
+    onCleanup(() => {
+      active = false
+    })
+
+    async function load() {
+      setState({ status: "loading", sessions: [] })
+      const ctx = untrack(() => global.serverCtx(id))
+
+      if (!ctx) {
+        if (active) setState({ status: "failed", sessions: [] })
+
+        return
+      }
+
+      try {
+        const pages = await Promise.all(
+          directories.map((directory) =>
+            listAllSessions(ctx.sdk.api.session, { directory, parentID: null, order: "desc" }),
+          ),
+        )
+
+        if (!active) return
+        setState({
+          status: "ready",
+          sessions: [...new Map(pages.flat().map((session) => [session.id, session] as const)).values()],
+        })
+      } catch (error) {
+        if (active) setState({ status: "failed", sessions: [], error })
+      }
+    }
+
+    void load()
+
+    const description = () => {
+      const current = state()
+
+      if (current.status === "loading") return language.t("home.project.deleteSessions.loading")
+
+      if (current.status === "failed")
+        return current.error
+          ? errorMessage(current.error, language.t("home.project.deleteSessions.loadFailed"))
+          : language.t("home.project.deleteSessions.loadFailed")
+
+      if (current.sessions.length === 0) return language.t("home.project.deleteSessions.empty")
+
+      return language.plural("home.project.deleteSessions.confirm", current.sessions.length, {
+        name: displayName(props.project),
+      })
+    }
+
+    async function confirm() {
+      const current = state()
+      const ctx = untrack(() => global.serverCtx(id))
+
+      if (!ctx || current.status !== "ready") return
+
+      if (current.sessions.length === 0) return dialog.close()
+      setDeleting(true)
+
+      const known = ctx.data.session.list()
+      const roots = current.sessions.map((session) => session.id)
+      const results: PromiseSettledResult<void>[] = []
+
+      // Bound concurrent deletes so a large project does not flood the local server.
+      for (let index = 0; index < roots.length; index += 8) {
+        results.push(
+          ...(await Promise.allSettled(
+            roots.slice(index, index + 8).map((sessionID) => ctx.data.session.remove(sessionID)),
+          )),
+        )
+      }
+
+      const removed = new Set<string>()
+      let deleted = 0
+
+      results.forEach((result, index) => {
+        if (result.status === "rejected") return
+        const sessionID = roots[index]
+
+        if (!sessionID) return
+
+        deleted++
+        sessionTreeIDs(known, sessionID).forEach((removedID) => removed.add(removedID))
+        removed.add(sessionID)
+      })
+
+      if (removed.size > 0)
+        notifySessionTabsRemoved({
+          server: id,
+          directory: props.project.worktree,
+          sessionIDs: [...removed],
+        })
+
+      queryClient.setQueryData<SessionInfo[]>(["home-sessions", props.server], (sessions) =>
+        sessions?.filter((session) => !removed.has(session.id)),
+      )
+      void queryClient.invalidateQueries({ queryKey: ["home-sessions", props.server], exact: true })
+      void queryClient.invalidateQueries({ queryKey: ["project-sessions"] })
+
+      if (!active) return
+      setDeleting(false)
+      dialog.close()
+
+      if (deleted === roots.length) {
+        showToast({
+          title: language.t("home.project.deleteSessions.done.title"),
+          description: language.plural("home.project.deleteSessions.done", deleted, {
+            name: displayName(props.project),
+          }),
+        })
+
+        return
+      }
+
+      showToast({
+        title: language.t("home.project.deleteSessions.failed.title"),
+        description: language.t("home.project.deleteSessions.failed", { deleted, total: roots.length }),
+      })
+    }
+
+    return (
+      <Dialog fit>
+        <DialogHeader hideClose>
+          <DialogTitleGroup
+            title={language.t("home.project.deleteSessions.title")}
+            description={description()}
+          />
+        </DialogHeader>
+        <DialogFooter>
+          <Button variant="ghost" autofocus disabled={deleting()} onClick={() => dialog.close()}>
+            {language.t("common.cancel")}
+          </Button>
+          <Show
+            when={state().status === "failed"}
+            fallback={
+              <Button
+                variant="danger"
+                disabled={deleting() || state().status !== "ready" || state().sessions.length === 0}
+                onClick={() => void confirm()}
+              >
+                {language.t(
+                  deleting()
+                    ? "home.project.deleteSessions.deleting"
+                    : "home.project.deleteSessions.button",
+                )}
+              </Button>
+            }
+          >
+            <Button variant="neutral" onClick={() => void load()}>
+              {language.t("common.retry")}
+            </Button>
+          </Show>
+        </DialogFooter>
+      </Dialog>
+    )
+  }
+
+  const deleteSessions = (conn: ServerConnection.Any, project: LocalProject) => {
+    void dialog.show(() => <DeleteProjectSessionsDialog server={conn} project={project} />)
+  }
+
   return {
     authenticate,
     editServer,
@@ -181,6 +365,7 @@ export function createProjectActions() {
 
       directories(project).forEach((directory) => notification?.project.markViewed(directory))
     },
+    deleteSessions,
     hide: (conn: ServerConnection.Any, project: LocalProject) =>
       global.serverCtx(ServerConnection.key(conn))?.projects.hide(project),
     canReveal: revealProject.available,

@@ -22,6 +22,8 @@ export function configureApplication() {
   } catch {}
 
   process.env.OPENCODE_DISABLE_EMBEDDED_WEB_UI = "true"
+  // One stable session database for every version and build channel, so updates never hide chats.
+  process.env.OPENCODE_DISABLE_CHANNEL_DB ??= "1"
 
   app.setName(APP_NAME)
   app.setAppUserModelId(APP_USER_MODEL_ID)

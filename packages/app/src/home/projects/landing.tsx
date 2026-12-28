@@ -1,4 +1,5 @@
 import { Button } from "@opencode/ui/button"
+import { Mark } from "@opencode/ui/logo"
 import { displayName } from "@opencode/ui/project-avatar"
 import { uuid } from "@opencode/util/uuid"
 import { Navigate, useLocation } from "@solidjs/router"
@@ -41,6 +42,7 @@ function EmptyProjects() {
     <SessionRouteFrame padded>
       <SessionPanelFrame raised>
         <div class="m-auto flex max-w-full flex-col items-center gap-3 px-6 text-center">
+          <Mark class="mb-2 size-12 shrink-0" />
           <Button
             size="large"
             variant="neutral"
