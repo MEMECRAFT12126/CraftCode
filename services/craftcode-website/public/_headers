@@ -1,4 +1,24 @@
 /*.html
   Cache-Control: no-cache, must-revalidate
+/
+  Cache-Control: no-cache, must-revalidate
+/caracteristicas
+  Cache-Control: no-cache, must-revalidate
+/diagramas
+  Cache-Control: no-cache, must-revalidate
+/proveedores
+  Cache-Control: no-cache, must-revalidate
+/comunidad
+  Cache-Control: no-cache, must-revalidate
+/novedades
+  Cache-Control: no-cache, must-revalidate
+/preguntas
+  Cache-Control: no-cache, must-revalidate
+/descargar
+  Cache-Control: no-cache, must-revalidate
+/marca
+  Cache-Control: no-cache, must-revalidate
 /dashboard
+  Cache-Control: no-cache, must-revalidate
+/craftauth
   Cache-Control: no-cache, must-revalidate

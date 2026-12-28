@@ -1,0 +1,16 @@
+{
+  "name": "CraftCode — Panel de sesiones",
+  "short_name": "CraftCode",
+  "description": "Consulta y continúa tus sesiones de CraftCode desde el móvil o la web.",
+  "lang": "es",
+  "start_url": "/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#05090d",
+  "theme_color": "#05090d",
+  "icons": [
+    { "src": "/brand.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/brand-lockup.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

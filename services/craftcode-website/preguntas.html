@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#05090d" />
+    <meta name="robots" content="index, follow" />
+    <meta name="description" content="Preguntas frecuentes de CraftCode: instalación, servidor local, diagramas, Chat con IA, Auto Free con Nvidia, dictado por voz, Discord Rich Presence y comunidad." />
+    <meta property="og:title" content="Preguntas — CraftCode" />
+    <meta property="og:type" content="website" />
+    <link rel="icon" type="image/svg+xml" href="/brand.svg" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="stylesheet" href="/src/style.css" />
+    <title>Preguntas — CraftCode</title>
+  </head>
+  <body>
+    <div class="scroll-progress" aria-hidden="true"></div>
+    <a class="skip-link" href="#contenido">Saltar al contenido</a>
+    <div class="backdrop" aria-hidden="true">
+      <span class="orb orb-1"></span>
+      <span class="orb orb-2"></span>
+      <span class="orb orb-3"></span>
+    </div>
+
+    <header class="site-header" id="inicio">
+      <div class="header-shell">
+        <a class="brand" href="/" aria-label="CraftCode, inicio">
+          <img src="/brand.svg" width="36" height="36" alt="" />
+          <span>Craft<span class="brand-accent">Code</span></span>
+        </a>
+        <button class="menu-toggle" type="button" aria-label="Abrir menú" aria-expanded="false" aria-controls="main-nav">
+          <span></span><span></span><span></span>
+        </button>
+        <nav id="main-nav" aria-label="Navegación principal">
+          <a href="/">Inicio</a>
+          <a href="/caracteristicas">Características</a>
+          <a href="/diagramas">Diagramas</a>
+          <a href="/proveedores">Proveedores</a>
+          <a href="/skills">Skills</a>
+          <a href="/planes">Planes</a>
+          <a href="/promocion">Promoción</a>
+          <a href="/craftauth">CraftAuth</a>
+          <a href="/comunidad">Comunidad</a>
+          <a href="/novedades">Novedades</a>
+          <a href="/preguntas" aria-current="page">Preguntas</a>
+                  <a class="nav-mobile-only" href="/descargar">Descargar para Windows</a>
+        </nav>
+        <div class="header-actions">
+          <a class="header-cta-quiet" id="web-sessions-link" href="/dashboard">Chat web</a>
+          <a class="header-cta" href="/descargar">Descargar <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+    </header>
+
+    <main id="contenido">
+      <section class="section-shell page-hero">
+        <div class="page-hero-inner" data-reveal>
+          <p class="eyebrow">Lo esencial</p>
+          <h1>Preguntas rápidas.</h1>
+          <p class="page-lead">Todo lo que hace falta para instalar CraftCode, usar el dictado, los diagramas y la sincronización.</p>
+        </div>
+      </section>
+
+      <section class="section-shell page-section faq-section" aria-label="Preguntas frecuentes">
+        <div class="faq-list" data-reveal>
+          <details><summary>¿Necesito un servidor externo?</summary><p>No para empezar. CraftCode crea un servicio local en tu máquina al abrir la aplicación. Después puedes conectar otros servidores si los necesitas.</p></details>
+          <details><summary>¿Qué incluye la descarga?</summary><p>Un instalador NSIS para Windows x64 y un ZIP portable con la aplicación de escritorio y el servicio local. El portable no se instala: extrae el ZIP y ejecuta CraftCode.exe junto a su carpeta resources.</p></details>
+          <details><summary>¿Cómo funcionan los diagramas?</summary><p>Abre Diagrams desde la pantalla de inicio. Escribe el código Mermaid o describe el diagrama en el campo de IA y pulsa Generar con IA. La vista previa se actualiza al instante y los diagramas se guardan en tu equipo.</p></details>
+          <details><summary>¿Qué es el Chat con IA?</summary><p>Es un modo de conversación para chatear con la IA sin crear código. Todavía no está disponible: por ahora verás el acceso Chat con un candado en la barra superior de CraftCode.</p></details>
+          <details><summary>¿Cómo funciona Auto Free con Nvidia?</summary><p>Auto Free elige primero modelos gratuitos de Nvidia y luego otros proveedores gratuitos conectados. Si un modelo falla o se queda sin créditos, cambia solo al siguiente y reintenta tu mensaje.</p></details>
+          <details><summary>¿Cómo uso el dictado por voz?</summary><p>Abre Ajustes de dictado junto al micrófono, elige Nvidia u OpenAI, pega tu API key y guarda. En Nvidia la clave es gratis en build.nvidia.com. Si OpenAI no tiene créditos, CraftCode te avisa y puedes cambiar a Nvidia.</p></details>
+          <details><summary>¿Cómo activo Discord Rich Presence?</summary><p>Abre Ajustes → Preferencias → Discord Rich Presence, activa el interruptor, pega el Application ID de una app creada en el Portal de Desarrolladores de Discord y pulsa Guardar y conectar. CraftCode muestra la sesión, el estado de dictado, los archivos recientes y el lenguaje del proyecto.</p></details>
+          <details><summary>¿Cómo funcionan los niveles y roles del Discord?</summary><p>Participa en el chat para ganar XP: de 15 a 25 XP por mensaje cada 30 segundos. Con <strong>/rank</strong> ves tu nivel y tu puesto, con <strong>/leaderboard</strong> el ranking y con <strong>/roles</strong> eliges tus intereses. Al llegar a los niveles 5, 10, 20, 35 y 50 recibes un rol automático.</p></details>
+          <details><summary>¿Es una versión de producción?</summary><p>Es la primera release pública. El instalador aún no está firmado digitalmente, así que Windows puede mostrar una advertencia de SmartScreen: revisa el origen antes de instalar.</p></details>
+        </div>
+      </section>
+
+      <section class="section-shell cta-section">
+        <div class="cta-band" data-reveal>
+          <div>
+            <p class="eyebrow">¿Listo para probar?</p>
+            <h2>Descarga CraftCode para Windows x64.</h2>
+            <p>Instalador NSIS y versión portable, con servicio local incluido.</p>
+          </div>
+          <a class="button button-primary button-large" href="/descargar">Ir a descargas <span aria-hidden="true">→</span></a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer section-shell">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="/" aria-label="CraftCode, inicio">
+            <img src="/brand.svg" width="30" height="30" alt="" />
+            <span>Craft<span class="brand-accent">Code</span></span>
+          </a>
+          <p>Diseñado para crear con intención. Agentes de IA, diagramas y sesiones sincronizadas en tu propia máquina.</p>
+        </div>
+        <nav class="footer-col" aria-label="Producto">
+          <h2>Producto</h2>
+          <a href="/caracteristicas">Características</a>
+          <a href="/diagramas">Diagramas</a>
+          <a href="/proveedores">Proveedores</a>
+          <a href="/skills">Skills</a>
+          <a href="/promocion">Promoción</a>
+          <a href="/craftauth">CraftAuth</a>
+          <a href="/novedades">Novedades</a>
+        </nav>
+        <nav class="footer-col" aria-label="Recursos">
+          <h2>Recursos</h2>
+          <a href="/descargar">Descargar</a>
+          <a href="/preguntas">Preguntas</a>
+          <a href="/comunidad">Comunidad</a>
+          <a href="/marca">Marca</a>
+        </nav>
+        <nav class="footer-col" aria-label="Cuenta">
+          <h2>Cuenta</h2>
+          <a href="/dashboard">Chat web</a>
+          <a href="opencode/">App</a>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <p class="footer-meta"><span data-year></span> · Licencia MIT · Créditos incluidos en el proyecto</p>
+        <p>CraftCode · Windows x64</p>
+      </div>
+    </footer>
+    <script type="module" src="/src/pages/preguntas.js"></script>
+  </body>
+</html>

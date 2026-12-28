@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#05090d" />
+    <meta name="robots" content="index, follow" />
+    <meta name="description" content="Diagrams de CraftCode: describe un diagrama, la IA escribe el Mermaid, la vista previa se dibuja al instante y tu biblioteca queda guardada en tu equipo." />
+    <meta property="og:title" content="Diagramas — CraftCode" />
+    <meta property="og:type" content="website" />
+    <link rel="icon" type="image/svg+xml" href="/brand.svg" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="stylesheet" href="/src/style.css" />
+    <title>Diagramas — CraftCode</title>
+  </head>
+  <body>
+    <div class="scroll-progress" aria-hidden="true"></div>
+    <a class="skip-link" href="#contenido">Saltar al contenido</a>
+    <div class="backdrop" aria-hidden="true">
+      <span class="orb orb-1"></span>
+      <span class="orb orb-2"></span>
+      <span class="orb orb-3"></span>
+    </div>
+
+    <header class="site-header" id="inicio">
+      <div class="header-shell">
+        <a class="brand" href="/" aria-label="CraftCode, inicio">
+          <img src="/brand.svg" width="36" height="36" alt="" />
+          <span>Craft<span class="brand-accent">Code</span></span>
+        </a>
+        <button class="menu-toggle" type="button" aria-label="Abrir menú" aria-expanded="false" aria-controls="main-nav">
+          <span></span><span></span><span></span>
+        </button>
+        <nav id="main-nav" aria-label="Navegación principal">
+          <a href="/">Inicio</a>
+          <a href="/caracteristicas">Características</a>
+          <a href="/diagramas" aria-current="page">Diagramas</a>
+          <a href="/proveedores">Proveedores</a>
+          <a href="/skills">Skills</a>
+          <a href="/planes">Planes</a>
+          <a href="/promocion">Promoción</a>
+          <a href="/craftauth">CraftAuth</a>
+          <a href="/comunidad">Comunidad</a>
+          <a href="/novedades">Novedades</a>
+          <a href="/preguntas">Preguntas</a>
+          <a class="nav-mobile-only" href="/descargar">Descargar para Windows</a>
+        </nav>
+        <div class="header-actions">
+          <a class="header-cta-quiet" id="web-sessions-link" href="/dashboard">Chat web</a>
+          <a class="header-cta" href="/descargar">Descargar <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+    </header>
+
+    <main id="contenido">
+      <section class="section-shell page-hero">
+        <div class="page-hero-inner" data-reveal>
+          <p class="eyebrow">Nuevo · Diagramas</p>
+          <h1>Pide un diagrama.<br />Velo cobrar vida.</h1>
+          <p class="page-lead">
+            Abre <strong>Diagrams</strong> en CraftCode, describe lo que necesitas y deja que la IA escriba el Mermaid. Edita el código, mira la vista previa en vivo y organiza todos tus diagramas en un solo lugar.
+          </p>
+        </div>
+      </section>
+
+      <section class="section-shell page-section" aria-label="Cómo funcionan los diagramas">
+        <div class="diagram-layout">
+          <div class="diagram-copy" data-reveal>
+            <ul class="diagram-points">
+              <li><span>01</span><div><strong>Generación con IA</strong><p>Escribe «un flujo de login con OAuth» y la IA devuelve el diagrama listo.</p></div></li>
+              <li><span>02</span><div><strong>Vista previa al instante</strong><p>Cada cambio en el código se dibuja al momento, sin salir de CraftCode.</p></div></li>
+              <li><span>03</span><div><strong>Biblioteca local</strong><p>Crea, duplica, renombra y guarda tus diagramas en tu propio equipo.</p></div></li>
+            </ul>
+            <a class="button button-quiet" href="/descargar">Probar Diagrams <span aria-hidden="true">→</span></a>
+          </div>
+          <div class="diagram-demo" data-reveal aria-label="Ejemplo del editor de diagramas">
+            <div class="diagram-demo-top">
+              <span class="demo-dot"></span><span class="demo-dot"></span><span class="demo-dot"></span>
+              <span class="diagram-demo-title">Diagrams · Flujo de compra</span>
+            </div>
+            <div class="diagram-demo-body">
+              <div class="diagram-demo-code">
+                <span class="code-line"><i class="c-key">flowchart</i> LR</span>
+                <span class="code-line">  <i class="c-id">A</i>[Idea] --&gt; <i class="c-id">B</i>[CraftCode IA]</span>
+                <span class="code-line">  <i class="c-id">B</i> --&gt; <i class="c-id">C</i>[Código]</span>
+                <span class="code-line">  <i class="c-id">B</i> --&gt; <i class="c-id">D</i>[Diagrama]</span>
+                <span class="code-line">  <i class="c-id">C</i> --&gt; <i class="c-id">E</i>[Entrega]</span>
+              </div>
+              <div class="diagram-demo-preview">
+                <svg viewBox="0 0 440 220" role="img" aria-label="Vista previa del diagrama">
+                  <defs>
+                    <marker id="arrowDemo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                      <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor" />
+                    </marker>
+                  </defs>
+                  <path class="dg-edge" d="M116 110 H156" marker-end="url(#arrowDemo)" />
+                  <path class="dg-edge" d="M270 84 C304 84 304 52 336 52" marker-end="url(#arrowDemo)" />
+                  <path class="dg-edge" d="M270 136 C304 136 304 168 336 168" marker-end="url(#arrowDemo)" />
+                  <path class="dg-edge" d="M382 72 V124" marker-end="url(#arrowDemo)" />
+                  <g class="dg-node is-start"><rect x="12" y="84" width="104" height="52" rx="14" /><text x="64" y="115">Idea</text></g>
+                  <g class="dg-node is-accent"><rect x="156" y="78" width="114" height="64" rx="16" /><text x="213" y="115">CraftCode IA</text></g>
+                  <g class="dg-node"><rect x="336" y="26" width="92" height="48" rx="14" /><text x="382" y="55">Código</text></g>
+                  <g class="dg-node is-violet"><rect x="336" y="144" width="92" height="48" rx="14" /><text x="382" y="173">Diagrama</text></g>
+                  <g class="dg-node is-start"><rect x="336" y="88" width="92" height="48" rx="14" /><text x="382" y="117">Entrega</text></g>
+                </svg>
+                <span class="diagram-ready"><span class="status-dot"></span> Vista previa en vivo</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section-shell cta-section">
+        <div class="cta-band" data-reveal>
+          <div>
+            <p class="eyebrow">Empieza en tu máquina</p>
+            <h2>Dibuja tu primer diagrama hoy.</h2>
+            <p>Diagrams viene incluido en CraftCode para Windows x64.</p>
+          </div>
+          <a class="button button-primary button-large" href="/descargar">Descargar CraftCode <span aria-hidden="true">→</span></a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer section-shell">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="/" aria-label="CraftCode, inicio">
+            <img src="/brand.svg" width="30" height="30" alt="" />
+            <span>Craft<span class="brand-accent">Code</span></span>
+          </a>
+          <p>Diseñado para crear con intención. Agentes de IA, diagramas y sesiones sincronizadas en tu propia máquina.</p>
+        </div>
+        <nav class="footer-col" aria-label="Producto">
+          <h2>Producto</h2>
+          <a href="/caracteristicas">Características</a>
+          <a href="/diagramas">Diagramas</a>
+          <a href="/proveedores">Proveedores</a>
+          <a href="/skills">Skills</a>
+          <a href="/craftauth">CraftAuth</a>
+          <a href="/novedades">Novedades</a>
+        </nav>
+        <nav class="footer-col" aria-label="Recursos">
+          <h2>Recursos</h2>
+          <a href="/descargar">Descargar</a>
+          <a href="/preguntas">Preguntas</a>
+          <a href="/comunidad">Comunidad</a>
+          <a href="/marca">Marca</a>
+        </nav>
+        <nav class="footer-col" aria-label="Cuenta">
+          <h2>Cuenta</h2>
+          <a href="/dashboard">Chat web</a>
+          <a href="opencode/">App</a>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <p class="footer-meta"><span data-year></span> · Licencia MIT · Créditos incluidos en el proyecto</p>
+        <p>CraftCode · Windows x64</p>
+      </div>
+    </footer>
+    <script type="module" src="/src/pages/diagramas.js"></script>
+  </body>
+</html>

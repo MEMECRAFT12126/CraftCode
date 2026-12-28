@@ -103,9 +103,16 @@ El script descarga esos assets durante el build. Si no hay URL ni binario local,
 
 > El instalador ocupa unos 263 MB y el portable unos 336 MB. GitHub no admite archivos normales de más de 100 MB por archivo; usa GitHub Releases, un bucket externo o Git LFS. No metas los binarios directamente en una rama normal del repositorio.
 
+## Cuenta, verificación y racha
+
+- `/dashboard` es el panel de sesiones: exige iniciar sesión (correo/contraseña, Google o Discord) y guarda la sesión en el navegador.
+- La racha diaria aparece en el panel: al entrar se registra el día automáticamente con la zona horaria local y se muestran la racha actual, la mejor y si hoy ya cuenta.
+- `/verify/start` y `/verify/callback` (en `functions/verify/`, copiadas a `dist/functions/` por `npm run build`) verifican la cuenta de Discord, dan el rol `Verificado` y enlazan al panel. Al iniciar sesión con Discord en CraftCode, la API de cuentas vincula la cuenta y vuelve a conceder el rol de forma automática si falta.
+
 ## Personalización
 
-- Edita `index.html` para cambiar textos y secciones.
+- Cada menú tiene su propia página HTML (`caracteristicas.html`, `diagramas.html`, `proveedores.html`, `comunidad.html`, `novedades.html`, `preguntas.html`, `descargar.html`) y su módulo en `src/pages/`.
+- El código común (menú móvil, cabecera, animaciones) está en `src/site.js`; la descarga en `src/download.js`.
 - Edita `src/style.css` para ajustar colores y diseño.
 - Cambia `public/brand.svg` para sustituir el icono.
 - No requiere backend, credenciales, cookies ni servicios externos para renderizar la página.

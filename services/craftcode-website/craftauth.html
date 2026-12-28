@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#05090d" />
+    <meta name="robots" content="index, follow" />
+    <meta name="description" content="CraftAuth: autenticación con claves, licencias y usuarios para tus proyectos. Un servicio de Craft Company, la empresa detrás de CraftCode." />
+    <meta property="og:title" content="CraftAuth — Auth con claves para tus proyectos" />
+    <meta property="og:type" content="website" />
+    <link rel="icon" type="image/svg+xml" href="/brand.svg" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/src/craftauth.css" />
+    <title>CraftAuth — Craft Company</title>
+  </head>
+  <body>
+    <div class="scroll-progress" aria-hidden="true"></div>
+    <a class="skip-link" href="#contenido">Saltar al contenido</a>
+    <div class="backdrop" aria-hidden="true">
+      <span class="orb orb-1"></span>
+      <span class="orb orb-2"></span>
+      <span class="orb orb-3"></span>
+    </div>
+
+    <header class="site-header" id="inicio">
+      <div class="header-shell">
+        <a class="brand" href="/" aria-label="CraftCode, inicio">
+          <img src="/brand.svg" width="36" height="36" alt="" />
+          <span>Craft<span class="brand-accent">Code</span></span>
+        </a>
+        <button class="menu-toggle" type="button" aria-label="Abrir menú" aria-expanded="false" aria-controls="main-nav">
+          <span></span><span></span><span></span>
+        </button>
+        <nav id="main-nav" aria-label="Navegación principal">
+          <a href="/">Inicio</a>
+          <a href="/caracteristicas">Características</a>
+          <a href="/diagramas">Diagramas</a>
+          <a href="/proveedores">Proveedores</a>
+          <a href="/skills">Skills</a>
+          <a href="/planes">Planes</a>
+          <a href="/promocion">Promoción</a>
+          <a href="/craftauth" aria-current="page">CraftAuth</a>
+          <a href="/comunidad">Comunidad</a>
+          <a href="/novedades">Novedades</a>
+          <a href="/preguntas">Preguntas</a>
+          <a class="nav-mobile-only" href="/descargar">Descargar para Windows</a>
+        </nav>
+        <div class="header-actions">
+          <a class="header-cta-quiet" id="web-sessions-link" href="/dashboard">Chat web</a>
+          <a class="header-cta" href="/descargar">Descargar <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+    </header>
+
+    <main id="contenido">
+      <section class="section-shell page-hero">
+        <div class="page-hero-inner" data-reveal>
+          <p class="eyebrow">CraftAuth · Craft Company</p>
+          <h1>Auth con claves<br />para tus proyectos.</h1>
+          <p class="page-lead">
+            Crea credenciales, emite licencias y gestiona los usuarios de tu app desde un solo panel, con SDK para
+            <strong>JavaScript, C#, C++ y Python</strong>.
+            <strong>CraftAuth</strong> es el servicio de autenticación y licencias de Craft Company, la empresa detrás de CraftCode.
+          </p>
+          <div class="promo-hero-actions">
+            <a class="button button-primary button-large" href="#panel">Abrir panel <span aria-hidden="true">→</span></a>
+            <a class="button button-quiet button-large" href="#como-funciona">Cómo funciona</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="section-shell page-section" aria-label="Qué incluye CraftAuth">
+        <div class="section-heading" data-reveal>
+          <p class="eyebrow">Qué incluye</p>
+          <h2>Todo lo que necesita el auth de tu proyecto.</h2>
+          <p>Sin servidores que mantener: una API HTTP y un panel web. Tú solo añades las credenciales a tu app.</p>
+        </div>
+        <div class="ca-features">
+          <article class="ca-feature ca-card" data-reveal>
+            <span class="ca-feature-icon" aria-hidden="true">🔑</span>
+            <h3>Credenciales por proyecto</h3>
+            <p>Cada proyecto tiene una clave pública <code>pk_live_…</code> para el cliente y una clave secreta <code>sk_live_…</code> para tu servidor. Puedes rotar la secreta cuando quieras.</p>
+          </article>
+          <article class="ca-feature ca-card" data-reveal>
+            <span class="ca-feature-icon" aria-hidden="true">🎫</span>
+            <h3>Licencias con activaciones</h3>
+            <p>Genera licencias <code>CA-XXXX-XXXX-XXXX-XXXX</code> en lote, con plan, caducidad, límite de dispositivos, revocación y reinicio de activaciones.</p>
+          </article>
+          <article class="ca-feature ca-card" data-reveal>
+            <span class="ca-feature-icon" aria-hidden="true">👤</span>
+            <h3>Usuarios y sesiones</h3>
+            <p>Registro, login y sesiones con token <code>cau_…</code> por proyecto. Puedes bloquear usuarios y cerrar sus sesiones al instante.</p>
+          </article>
+          <article class="ca-feature ca-card" data-reveal>
+            <span class="ca-feature-icon" aria-hidden="true">⚡</span>
+            <h3>SDK y API simple por HTTP</h3>
+            <p>Llamadas JSON con <code>x-api-key</code> y SDK listos para JavaScript, C#, C++ y Python. Valida o activa una licencia y autentica usuarios con unas pocas líneas de código.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="panel" class="section-shell page-section" aria-label="Panel de CraftAuth">
+        <div class="section-heading" data-reveal>
+          <p class="eyebrow">Panel del desarrollador</p>
+          <h2>Tu cuenta de CraftAuth.</h2>
+          <p>Crea proyectos, emite licencias y gestiona los usuarios de cada app. Todo desde aquí, sin instalar nada.</p>
+        </div>
+
+        <p id="ca-status" class="ca-status" role="status" hidden></p>
+
+        <div id="ca-auth" class="ca-card ca-auth" hidden>
+          <div class="ca-tabs" role="tablist" aria-label="Acceso">
+            <button type="button" class="ca-tab is-active" data-auth-mode="login">Entrar</button>
+            <button type="button" class="ca-tab" data-auth-mode="register">Crear cuenta</button>
+          </div>
+          <form id="ca-auth-form" class="ca-form" novalidate>
+            <label class="promo-field">
+              <span>Correo</span>
+              <input name="email" type="email" autocomplete="email" maxlength="320" placeholder="tu@correo.com" required />
+            </label>
+            <label class="promo-field">
+              <span>Contraseña</span>
+              <input name="password" type="password" autocomplete="current-password" placeholder="Mínimo 8 caracteres, con letra y número" required />
+            </label>
+            <p id="ca-auth-error" class="form-error" role="alert" hidden></p>
+            <div class="ca-form-actions">
+              <button id="ca-auth-submit" class="button button-primary" type="submit">Entrar</button>
+            </div>
+          </form>
+        </div>
+
+        <div id="ca-app" class="ca-app" hidden>
+          <div class="ca-card ca-account-bar">
+            <div>
+              <p class="ca-muted ca-small-label">Sesión iniciada</p>
+              <p id="ca-account-email" class="ca-account-email"></p>
+            </div>
+            <button id="ca-logout" class="button button-quiet ca-small" type="button">Cerrar sesión</button>
+          </div>
+
+          <div class="ca-layout">
+            <aside class="ca-card ca-projects" aria-label="Proyectos">
+              <div class="ca-card-head">
+                <h3>Proyectos</h3>
+              </div>
+              <div id="ca-projects-list" class="ca-projects-list"></div>
+              <p id="ca-projects-empty" class="ca-muted ca-small-label" hidden>Aún no tienes proyectos.</p>
+              <form id="ca-project-form" class="ca-inline-form" novalidate>
+                <label class="promo-field">
+                  <span>Nuevo proyecto</span>
+                  <input name="name" type="text" maxlength="60" placeholder="Mi app" required />
+                </label>
+                <p id="ca-project-error" class="form-error" role="alert" hidden></p>
+                <button class="button button-primary ca-small" type="submit">Crear proyecto</button>
+              </form>
+            </aside>
+
+            <div class="ca-main">
+              <div id="ca-empty" class="ca-card ca-empty">
+                <h3>Elige o crea un proyecto</h3>
+                <p>Cada proyecto tiene sus propias credenciales, licencias y usuarios.</p>
+              </div>
+
+              <div id="ca-project-panel" hidden>
+                <div id="ca-secret-banner" class="ca-secret-banner" hidden>
+                  <p><strong>Guarda esta clave secreta ahora.</strong> No se volverá a mostrar. Úsala solo desde tu servidor; nunca la incrustes en una app o web pública.</p>
+                  <div class="ca-key-row">
+                    <code id="ca-secret-value"></code>
+                    <button type="button" class="button button-quiet ca-small" id="ca-secret-copy">Copiar</button>
+                  </div>
+                  <button type="button" class="ca-link-button" id="ca-secret-dismiss">Ya la he guardado</button>
+                </div>
+
+                <div class="ca-card ca-project-head">
+                  <div>
+                    <p class="eyebrow">Proyecto</p>
+                    <h3 id="ca-project-name"></h3>
+                    <p id="ca-project-counts" class="ca-muted"></p>
+                  </div>
+                  <div class="ca-project-actions">
+                    <button type="button" id="ca-rotate-secret" class="button button-quiet ca-small">Rotar clave secreta</button>
+                    <button type="button" id="ca-delete-project" class="button button-quiet ca-small ca-danger">Eliminar proyecto</button>
+                  </div>
+                </div>
+
+                <div class="ca-card ca-credentials">
+                  <div>
+                    <p class="ca-muted ca-small-label">Clave pública (pk_) · para el cliente</p>
+                    <div class="ca-key-row">
+                      <code id="ca-public-key"></code>
+                      <button type="button" class="button button-quiet ca-small" id="ca-public-copy">Copiar</button>
+                    </div>
+                  </div>
+                  <p class="ca-muted">Usa la clave pública en apps y webs. La clave secreta (<code>sk_</code>) solo se muestra al crearla o rotarla y sirve para llamadas desde servidor.</p>
+                </div>
+
+                <div class="ca-tabs" role="tablist" aria-label="Secciones del proyecto">
+                  <button type="button" class="ca-tab is-active" data-tab="licenses">Licencias</button>
+                  <button type="button" class="ca-tab" data-tab="users">Usuarios</button>
+                  <button type="button" class="ca-tab" data-tab="integration">Integración</button>
+                </div>
+
+                <div id="ca-tab-licenses" class="ca-tab-panel">
+                  <form id="ca-license-form" class="ca-card ca-form ca-grid-form" novalidate>
+                    <label class="promo-field">
+                      <span>Plan</span>
+                      <select name="plan">
+                        <option value="standard">Estándar</option>
+                        <option value="pro">Pro</option>
+                        <option value="lifetime">De por vida</option>
+                      </select>
+                    </label>
+                    <label class="promo-field">
+                      <span>Activaciones máx. (0 = sin límite)</span>
+                      <input name="max_activations" type="number" min="0" max="10000" value="1" />
+                    </label>
+                    <label class="promo-field">
+                      <span>Caduca (opcional)</span>
+                      <input name="expires_at" type="date" />
+                    </label>
+                    <label class="promo-field">
+                      <span>Cantidad (1–100)</span>
+                      <input name="count" type="number" min="1" max="100" value="1" />
+                    </label>
+                    <label class="promo-field promo-field-wide">
+                      <span>Nota (opcional)</span>
+                      <input name="note" type="text" maxlength="200" placeholder="Cliente o pedido" />
+                    </label>
+                    <div class="ca-form-actions">
+                      <button class="button button-primary" type="submit">Crear licencias</button>
+                    </div>
+                  </form>
+                  <p id="ca-license-error" class="form-error" role="alert" hidden></p>
+                  <p id="ca-license-success" class="promo-success" role="status" hidden></p>
+                  <div class="ca-card ca-table-wrap">
+                    <table class="ca-table">
+                      <thead>
+                        <tr><th>Clave</th><th>Plan</th><th>Estado</th><th>Activaciones</th><th>Caduca</th><th>Nota</th><th></th></tr>
+                      </thead>
+                      <tbody id="ca-licenses-body"></tbody>
+                    </table>
+                    <p id="ca-licenses-empty" class="ca-muted ca-small-label" hidden>Todavía no hay licencias en este proyecto.</p>
+                  </div>
+                </div>
+
+                <div id="ca-tab-users" class="ca-tab-panel" hidden>
+                  <form id="ca-user-form" class="ca-card ca-form ca-grid-form" novalidate>
+                    <label class="promo-field">
+                      <span>Correo</span>
+                      <input name="email" type="email" maxlength="320" placeholder="usuario@correo.com" required />
+                    </label>
+                    <label class="promo-field">
+                      <span>Contraseña</span>
+                      <input name="password" type="password" placeholder="Mínimo 8, letra y número" required />
+                    </label>
+                    <label class="promo-field">
+                      <span>Nombre (opcional)</span>
+                      <input name="name" type="text" maxlength="80" />
+                    </label>
+                    <div class="ca-form-actions">
+                      <button class="button button-primary" type="submit">Crear usuario</button>
+                    </div>
+                  </form>
+                  <p id="ca-user-error" class="form-error" role="alert" hidden></p>
+                  <p id="ca-user-success" class="promo-success" role="status" hidden></p>
+                  <div class="ca-card ca-table-wrap">
+                    <table class="ca-table">
+                      <thead>
+                        <tr><th>Correo</th><th>Nombre</th><th>Estado</th><th>Alta</th><th>Último acceso</th><th></th></tr>
+                      </thead>
+                      <tbody id="ca-users-body"></tbody>
+                    </table>
+                    <p id="ca-users-empty" class="ca-muted ca-small-label" hidden>Este proyecto aún no tiene usuarios.</p>
+                  </div>
+                </div>
+
+                <div id="ca-tab-integration" class="ca-tab-panel" hidden>
+                  <p class="ca-sdk-inline">¿Prefieres no escribir las llamadas a mano? <a href="#sdk">Descarga el SDK de tu lenguaje</a> y sigue la <a href="/sdk/craftauth/README.md" target="_blank" rel="noopener">guía paso a paso</a>.</p>
+                  <div class="ca-card ca-integration">
+                    <div class="ca-integration-head">
+                      <div>
+                        <h3>Conecta tu proyecto</h3>
+                        <p class="ca-muted">Base de la API: <code id="ca-api-url"></code></p>
+                      </div>
+                      <div class="ca-tabs ca-tabs-inline" role="tablist" aria-label="Lenguaje del ejemplo">
+                        <button type="button" class="ca-tab is-active" data-snippet="curl">cURL</button>
+                        <button type="button" class="ca-tab" data-snippet="js">JavaScript</button>
+                      </div>
+                    </div>
+                    <p id="ca-snippet-hint" class="ca-muted"></p>
+                    <pre class="ca-code"><code id="ca-snippet"></code></pre>
+                    <button type="button" class="button button-quiet ca-small" id="ca-snippet-copy">Copiar ejemplo</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="sdk" class="section-shell page-section" aria-label="SDK y guía de CraftAuth">
+        <div class="section-heading" data-reveal>
+          <p class="eyebrow">SDK y guía paso a paso</p>
+          <h2>Conecta tu app en minutos.</h2>
+          <p>Descarga el SDK de tu lenguaje o sigue el README para crear el proyecto, las licencias y los usuarios, y conectar tu app a CraftAuth.</p>
+        </div>
+        <div class="ca-sdk-grid">
+          <article class="ca-card ca-sdk-card" data-reveal>
+            <span class="ca-sdk-lang">JavaScript</span>
+            <h3>craftauth.mjs</h3>
+            <p class="ca-muted">Navegador, Node.js 18+, Bun y Deno. Sin dependencias: usa <code>fetch</code>.</p>
+            <div class="ca-sdk-links">
+              <a class="button button-primary ca-small" href="/sdk/craftauth/javascript/craftauth.mjs" download>Descargar SDK</a>
+              <a class="ca-link" href="/sdk/craftauth/javascript/example.mjs" download>Ver ejemplo</a>
+            </div>
+          </article>
+          <article class="ca-card ca-sdk-card" data-reveal>
+            <span class="ca-sdk-lang">C#</span>
+            <h3>CraftAuth.cs</h3>
+            <p class="ca-muted">.NET 6 o posterior. Un solo archivo, sin paquetes externos.</p>
+            <div class="ca-sdk-links">
+              <a class="button button-primary ca-small" href="/sdk/craftauth/csharp/CraftAuth.cs" download>Descargar SDK</a>
+              <a class="ca-link" href="/sdk/craftauth/csharp/Example.cs" download>Ver ejemplo</a>
+            </div>
+          </article>
+          <article class="ca-card ca-sdk-card" data-reveal>
+            <span class="ca-sdk-lang">C++</span>
+            <h3>craftauth.hpp</h3>
+            <p class="ca-muted">C++17 con <code>libcurl</code>. Una sola cabecera para tu proyecto.</p>
+            <div class="ca-sdk-links">
+              <a class="button button-primary ca-small" href="/sdk/craftauth/cpp/craftauth.hpp" download>Descargar SDK</a>
+              <a class="ca-link" href="/sdk/craftauth/cpp/example.cpp" download>Ver ejemplo</a>
+            </div>
+          </article>
+          <article class="ca-card ca-sdk-card" data-reveal>
+            <span class="ca-sdk-lang">Python</span>
+            <h3>craftauth.py</h3>
+            <p class="ca-muted">Python 3.8 o posterior. Solo librería estándar, sin instalar nada.</p>
+            <div class="ca-sdk-links">
+              <a class="button button-primary ca-small" href="/sdk/craftauth/python/craftauth.py" download>Descargar SDK</a>
+              <a class="ca-link" href="/sdk/craftauth/python/example.py" download>Ver ejemplo</a>
+            </div>
+          </article>
+          <article class="ca-card ca-sdk-card ca-sdk-guide" data-reveal>
+            <span class="ca-sdk-lang">Guía completa</span>
+            <h3>README paso a paso</h3>
+            <p class="ca-muted">Crear cuenta, proyecto, licencias y usuarios. Conectar tu app, ejemplos por lenguaje, referencia de la API y errores frecuentes.</p>
+            <div class="ca-sdk-links">
+              <a class="button button-primary ca-small" href="/sdk/craftauth/README.md" target="_blank" rel="noopener">Abrir guía</a>
+              <a class="ca-link" href="/sdk/craftauth/README.md" download>Descargar README</a>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section id="como-funciona" class="section-shell page-section" aria-label="Cómo funciona">
+        <div class="section-heading" data-reveal>
+          <p class="eyebrow">Cómo funciona</p>
+          <h2>De cero a auth en cuatro pasos.</h2>
+        </div>
+        <ol class="promo-steps">
+          <li class="promo-step" data-reveal>
+            <span class="promo-step-n">1</span>
+            <h3>Crea tu cuenta</h3>
+            <p>Regístrate en el panel como desarrollador de CraftAuth. Es tu cuenta de Craft Company para este servicio.</p>
+          </li>
+          <li class="promo-step" data-reveal>
+            <span class="promo-step-n">2</span>
+            <h3>Crea un proyecto</h3>
+            <p>Obtendrás una clave pública <code>pk_live_…</code> y una clave secreta <code>sk_live_…</code>. La secreta se muestra una sola vez.</p>
+          </li>
+          <li class="promo-step" data-reveal>
+            <span class="promo-step-n">3</span>
+            <h3>Emite licencias y usuarios</h3>
+            <p>Genera claves de licencia, define activaciones máximas y caducidad, y gestiona los usuarios finales de la app.</p>
+          </li>
+          <li class="promo-step" data-reveal>
+            <span class="promo-step-n">4</span>
+            <h3>Añade el auth a tu proyecto</h3>
+            <p>Llama a la API con <code>x-api-key</code>: valida, activa o desactiva licencias y usa registro, login y sesiones.</p>
+          </li>
+        </ol>
+        <div class="ca-card ca-callout" data-reveal>
+          <div>
+            <p class="eyebrow">Craft Company</p>
+            <h3>CraftAuth y CraftCode, de la misma casa.</h3>
+            <p class="ca-muted">CraftAuth nace como colaboración dentro de Craft Company, la empresa detrás de CraftCode: el mismo cuidado por las herramientas para creadores, aplicado ahora a la autenticación y las licencias de tus proyectos.</p>
+          </div>
+          <a class="button button-primary" href="#panel">Crear mi cuenta <span aria-hidden="true">→</span></a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer section-shell">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="/" aria-label="CraftCode, inicio">
+            <img src="/brand.svg" width="30" height="30" alt="" />
+            <span>Craft<span class="brand-accent">Code</span></span>
+          </a>
+          <p>Diseñado para crear con intención. Agentes de IA, diagramas y sesiones sincronizadas en tu propia máquina.</p>
+        </div>
+        <nav class="footer-col" aria-label="Producto">
+          <h2>Producto</h2>
+          <a href="/caracteristicas">Características</a>
+          <a href="/diagramas">Diagramas</a>
+          <a href="/proveedores">Proveedores</a>
+          <a href="/skills">Skills</a>
+          <a href="/planes">Planes</a>
+          <a href="/promocion">Promoción</a>
+          <a href="/craftauth">CraftAuth</a>
+          <a href="/novedades">Novedades</a>
+        </nav>
+        <nav class="footer-col" aria-label="Recursos">
+          <h2>Recursos</h2>
+          <a href="/descargar">Descargar</a>
+          <a href="/preguntas">Preguntas</a>
+          <a href="/comunidad">Comunidad</a>
+          <a href="/marca">Marca</a>
+        </nav>
+        <nav class="footer-col" aria-label="Cuenta">
+          <h2>Cuenta</h2>
+          <a href="/dashboard">Chat web</a>
+          <a href="opencode/">App</a>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <p class="footer-meta"><span data-year></span> · Licencia MIT · Créditos incluidos en el proyecto</p>
+        <p>CraftCode · Windows x64 · CraftAuth by Craft Company</p>
+      </div>
+    </footer>
+    <script type="module" src="/src/pages/craftauth.js"></script>
+  </body>
+</html>

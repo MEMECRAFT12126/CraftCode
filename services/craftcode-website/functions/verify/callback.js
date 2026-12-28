@@ -1,15 +1,27 @@
-const GUILD_ID = "1582045372056997930"
-const VERIFIED_ROLE_ID = "1582603481397723216"
+import {
+  DEFAULT_GUILD_ID,
+  DEFAULT_VERIFIED_ROLE_ID,
+  STATE_COOKIE,
+  clearStateCookie,
+  page,
+  parseCookies,
+  verifyState,
+} from "./_shared.js"
+
 const API = "https://discord.com/api"
 
-async function json(res) {
+async function readJson(res) {
   return res.json().catch(() => ({}))
 }
 
-function html(body, status = 200) {
-  return new Response(body, {
+function failPage(status, heading, message, accent = "#f4a15b") {
+  return page({
+    title: heading,
+    heading,
+    message,
     status,
-    headers: { "content-type": "text/html; charset=utf-8" },
+    accent,
+    headers: { "set-cookie": clearStateCookie() },
   })
 }
 
@@ -25,28 +37,30 @@ async function exchangeCode({ code, clientId, clientSecret, redirectUri }) {
       redirect_uri: redirectUri,
     }),
   })
-  if (!res.ok) throw new Error("token_exchange_failed")
-  return json(res)
-}
-
-async function addRole(botToken, guildId, userId, roleId) {
-  const res = await fetch(`${API}/guilds/${guildId}/members/${userId}`, {
-    method: "PATCH",
-    headers: {
-      authorization: `Bot ${botToken}`,
-      "content-type": "application/json",
-    },
-    body: JSON.stringify({ roles: [roleId] }),
-  })
-  return res.ok
+  if (!res.ok) throw new Error(`token_exchange_failed_${res.status}`)
+  return readJson(res)
 }
 
 export async function onRequestGet({ request, env }) {
   const url = new URL(request.url)
+  const oauthError = url.searchParams.get("error")
   const code = url.searchParams.get("code")
   const state = url.searchParams.get("state")
-  if (!code) {
-    return html("<h1>Falta el código de autorización</h1><p><a href='/verify/start'>Volver</a></p>", 400)
+
+  if (oauthError) {
+    return failPage(400, "Verificación cancelada", "Cancelaste el inicio de sesión con Discord. Puedes volver a intentarlo cuando quieras.")
+  }
+  if (!code || !state) {
+    return failPage(400, "Enlace incompleto", "Falta información para completar la verificación. Vuelve a iniciar el proceso.")
+  }
+  if (!env.DISCORD_CLIENT_SECRET) {
+    return failPage(500, "Verificación no disponible", "La verificación de Discord no está configurada en este momento.")
+  }
+
+  const cookieState = parseCookies(request.headers.get("cookie")).get(STATE_COOKIE)
+  const validState = Boolean(cookieState) && cookieState === state && (await verifyState(env.DISCORD_CLIENT_SECRET, state))
+  if (!validState) {
+    return failPage(400, "Enlace inválido o expirado", "Este enlace de verificación ya no es válido. Abre de nuevo la verificación desde Discord.")
   }
 
   const redirectUri = `${url.origin}/verify/callback`
@@ -57,31 +71,74 @@ export async function onRequestGet({ request, env }) {
       clientSecret: env.DISCORD_CLIENT_SECRET,
       redirectUri,
     })
-    const accessToken = token.access_token
-    const me = await (await fetch(`${API}/users/@me`, { headers: { authorization: `Bearer ${accessToken}` } })).json()
-    const userId = me.id
+    const accessToken = token?.access_token
+    if (typeof accessToken !== "string" || accessToken.length === 0) throw new Error("missing_access_token")
 
-    const member = await (
-      await fetch(`${API}/guilds/${GUILD_ID}/members/${userId}`, {
-        headers: { authorization: `Bot ${env.DISCORD_BOT_TOKEN}` },
+    const meRes = await fetch(`${API}/users/@me`, { headers: { authorization: `Bearer ${accessToken}` } })
+    if (!meRes.ok) throw new Error(`user_fetch_failed_${meRes.status}`)
+    const me = await readJson(meRes)
+    const userId = me?.id
+    if (typeof userId !== "string" || userId.length === 0) throw new Error("missing_user_id")
+
+    const botToken = env.DISCORD_BOT_TOKEN
+    if (!botToken) throw new Error("missing_bot_token")
+    const guildId = env.DISCORD_GUILD_ID || DEFAULT_GUILD_ID
+    const roleId = env.DISCORD_VERIFIED_ROLE_ID || DEFAULT_VERIFIED_ROLE_ID
+
+    const memberRes = await fetch(`${API}/guilds/${guildId}/members/${userId}`, {
+      headers: { authorization: `Bot ${botToken}` },
+    })
+    if (memberRes.status === 404) {
+      const inviteUrl = env.DISCORD_INVITE_URL || "/"
+      return page({
+        title: "No estás en el servidor",
+        heading: "No estás en el servidor",
+        message: "Únete primero al servidor de CraftCode con esta cuenta de Discord y vuelve a verificar.",
+        action: { href: inviteUrl, label: "Unirme al servidor" },
+        secondary: { href: "/dashboard", label: "Entrar en CraftCode" },
+        status: 403,
+        accent: "#f4a15b",
+        headers: { "set-cookie": clearStateCookie() },
       })
-    ).json()
+    }
+    if (!memberRes.ok) throw new Error(`member_fetch_failed_${memberRes.status}`)
+    const member = await readJson(memberRes)
+    const existingRoles = Array.isArray(member?.roles) ? member.roles.filter((role) => typeof role === "string" && role.length > 0) : []
 
-    if (member?.error) {
-      return html("<h1>No estás en el servidor</h1><p>Únete al servidor primero y vuelve a intentarlo.</p>", 403)
+    if (!existingRoles.includes(roleId)) {
+      const nextRoles = [...new Set([...existingRoles, roleId])]
+      const patchRes = await fetch(`${API}/guilds/${guildId}/members/${userId}`, {
+        method: "PATCH",
+        headers: {
+          authorization: `Bot ${botToken}`,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ roles: nextRoles }),
+      })
+      if (!patchRes.ok) {
+        console.error("verify role assignment failed", patchRes.status, await patchRes.text().catch(() => ""))
+        return failPage(
+          500,
+          "No se pudo dar el rol",
+          "No se pudo asignar el rol Registrado. Avisa a un administrador para que revise los permisos del bot.",
+        )
+      }
     }
 
-    const ok = await addRole(env.DISCORD_BOT_TOKEN, GUILD_ID, userId, VERIFIED_ROLE_ID)
-    if (!ok) return html("<h1>No se pudo dar el rol</h1><p>Intenta de nuevo o contacta al administrador.</p>", 500)
-
-    return html(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Verificado</title>
-<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#07151a;color:#edf7f4;font-family:system-ui,sans-serif}
-.card{max-width:420px;padding:32px;border:1px solid rgba(79,231,211,.4);border-radius:22px;background:rgba(17,41,47,.8);text-align:center}
-h1{margin:0 0 12px;color:#4fe7d3}</style></head><body><div class="card">
-<h1>✅ ¡Verificado!</h1><p>Tu rol ha sido concedido. Ya puedes ver todos los canales.</p>
-</div></body></html>`)
-  } catch (err) {
-    console.error("verify callback error", err)
-    return html("<h1>Error en la verificación</h1><p>Intenta de nuevo.</p>", 500)
+    const already = existingRoles.includes(roleId)
+    const inviteUrl = env.DISCORD_INVITE_URL || "/"
+    return page({
+      title: "Registrado",
+      heading: already ? "Ya estabas registrado" : "¡Registrado!",
+      message: already
+        ? "Tu cuenta ya tenía el rol Registrado. Entra en CraftCode con Discord para vincular tu cuenta y mantener tu racha."
+        : "Ya tienes el rol Registrado. Entra en CraftCode con Discord para vincular tu cuenta y mantener tu racha.",
+      action: { href: inviteUrl, label: "Ir al servidor" },
+      secondary: { href: "/dashboard", label: "Entrar en CraftCode" },
+      headers: { "set-cookie": clearStateCookie() },
+    })
+  } catch (error) {
+    console.error("verify callback error", error instanceof Error ? error.message : String(error))
+    return failPage(500, "Error en la verificación", "No se pudo completar la verificación. Inténtalo de nuevo en unos minutos.")
   }
 }

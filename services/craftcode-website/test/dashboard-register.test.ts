@@ -29,6 +29,17 @@ test("registro, sesión persistente y cierre de sesión en el panel web", async 
   await expect(page.locator("#devices-list .empty")).toBeVisible()
   await expect(page.locator("#sessions-list .empty")).toBeVisible()
 
+  // La racha diaria se registra al entrar y se muestra en el panel
+  await expect(page.locator("#streak-panel")).toBeVisible()
+  await expect(page.locator("#streak-current")).toHaveText("1 día")
+  await expect(page.locator("#streak-status")).toHaveText("Hoy ya cuenta")
+
+  // El botón de eliminar todas las sesiones funciona (cuenta nueva: 0 sesiones)
+  page.once("dialog", (dialog) => dialog.accept())
+  await page.click("#delete-all-sessions")
+  await expect(page.locator("#status-message")).toHaveText("Sesiones eliminadas: 0.")
+  await expect(page.locator("#sessions-list .empty")).toBeVisible()
+
   // Recarga mantiene la sesión
   await page.reload({ waitUntil: "networkidle" })
   await expect(page.locator("#app-view")).toBeVisible()

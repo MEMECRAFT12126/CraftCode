@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#05090d" />
+    <meta name="robots" content="index, follow" />
+    <meta name="description" content="Descarga CraftCode para Windows x64: instalador NSIS de un solo paso o versión portable ZIP, con suma SHA-256 del instalador y del portable." />
+    <meta property="og:title" content="Descargar — CraftCode" />
+    <meta property="og:type" content="website" />
+    <link rel="icon" type="image/svg+xml" href="/brand.svg" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="stylesheet" href="/src/style.css" />
+    <title>Descargar — CraftCode</title>
+  </head>
+  <body>
+    <div class="scroll-progress" aria-hidden="true"></div>
+    <a class="skip-link" href="#contenido">Saltar al contenido</a>
+    <div class="backdrop" aria-hidden="true">
+      <span class="orb orb-1"></span>
+      <span class="orb orb-2"></span>
+      <span class="orb orb-3"></span>
+    </div>
+
+    <header class="site-header" id="inicio">
+      <div class="header-shell">
+        <a class="brand" href="/" aria-label="CraftCode, inicio">
+          <img src="/brand.svg" width="36" height="36" alt="" />
+          <span>Craft<span class="brand-accent">Code</span></span>
+        </a>
+        <button class="menu-toggle" type="button" aria-label="Abrir menú" aria-expanded="false" aria-controls="main-nav">
+          <span></span><span></span><span></span>
+        </button>
+        <nav id="main-nav" aria-label="Navegación principal">
+          <a href="/">Inicio</a>
+          <a href="/caracteristicas">Características</a>
+          <a href="/diagramas">Diagramas</a>
+          <a href="/proveedores">Proveedores</a>
+          <a href="/skills">Skills</a>
+          <a href="/planes">Planes</a>
+          <a href="/promocion">Promoción</a>
+          <a href="/craftauth">CraftAuth</a>
+          <a href="/comunidad">Comunidad</a>
+          <a href="/novedades">Novedades</a>
+          <a href="/preguntas">Preguntas</a>
+          <a class="nav-mobile-only" href="/descargar">Descargar para Windows</a>
+        </nav>
+        <div class="header-actions">
+          <a class="header-cta-quiet" id="web-sessions-link" href="/dashboard">Chat web</a>
+          <a class="header-cta" href="/descargar" aria-current="page">Descargar <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+    </header>
+
+    <main id="contenido">
+      <section class="section-shell page-hero">
+        <div class="page-hero-inner" data-reveal>
+          <p class="eyebrow">Descarga · Windows x64</p>
+          <h1>Empieza en tu máquina.</h1>
+          <p class="page-lead">CraftCode para Windows 10 o posterior, 64 bits. Elige el instalador NSIS o la versión portable. Dos formatos, el mismo producto.</p>
+        </div>
+      </section>
+
+      <section class="section-shell page-section" aria-label="Descargas de CraftCode">
+        <div class="download-card" data-reveal>
+          <div class="download-copy">
+            <p class="eyebrow">Empieza en tu máquina</p>
+            <h2>Empieza a validar<br />CraftCode hoy.</h2>
+            <p>CraftCode para Windows x64. Incluye la aplicación de escritorio, el servicio local y dos formatos: instalador NSIS y portable.</p>
+            <ul class="download-facts">
+              <li><strong>Sistema:</strong> Windows 10 o posterior, 64 bits</li>
+              <li><strong>Instalador:</strong> NSIS de un solo paso</li>
+              <li><strong>Portable:</strong> ZIP sin instalador, ejecuta CraftCode.exe</li>
+              <li><strong>Datos:</strong> tu servicio se crea localmente al iniciar</li>
+            </ul>
+            <div class="download-actions">
+              <a id="download-button" class="button button-primary button-large" href="/downloads/CraftCode-win-x64.exe" download>Descargar instalador <span aria-hidden="true">↓</span></a>
+              <a id="portable-button" class="button button-quiet button-large" href="/downloads/CraftCode-win-x64-portable.zip" aria-disabled="true" download>Descargar portable <span aria-hidden="true">↓</span></a>
+            </div>
+            <p id="download-status" class="download-status" role="status">Preparando la descarga…</p>
+            <div id="download-checksums" class="download-checksums"></div>
+            <p class="download-warning">Sin firma digital. Windows puede mostrar una advertencia de SmartScreen; revisa el origen antes de instalar.</p>
+          </div>
+          <div class="download-mark" aria-hidden="true">
+            <span class="download-mark-glow"></span>
+            <img src="/brand.svg" width="168" height="168" alt="" />
+          </div>
+        </div>
+      </section>
+
+      <section class="section-shell page-section" aria-label="Requisitos y formatos">
+        <div class="section-heading" data-reveal>
+          <p class="eyebrow">Antes de instalar</p>
+          <h2>Qué debes saber.</h2>
+        </div>
+        <div class="settings-grid">
+          <article class="setting-card" data-reveal><span class="setting-number">01</span><h3>Instalador NSIS</h3><p>Un solo paso. Descarga el archivo .exe, ejecútalo y sigue el asistente. Crea accesos directos y deja CraftCode listo para abrir.</p></article>
+          <article class="setting-card" data-reveal><span class="setting-number">02</span><h3>Versión portable</h3><p>Extrae el ZIP y ejecuta CraftCode.exe junto a su carpeta resources. No necesita instalación y puedes llevarla en un USB.</p></article>
+          <article class="setting-card" data-reveal><span class="setting-number">03</span><h3>Cuenta y sincronización</h3><p>Al abrir CraftCode por primera vez te pedirá iniciar sesión con tu cuenta (correo o Google o Discord) antes de dejarte programar. Después tu sesión queda abierta hasta que cierres sesión. Si activas la sincronización en Cuenta, tus sesiones aparecen en el panel web.</p></article>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer section-shell">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="/" aria-label="CraftCode, inicio">
+            <img src="/brand.svg" width="30" height="30" alt="" />
+            <span>Craft<span class="brand-accent">Code</span></span>
+          </a>
+          <p>Diseñado para crear con intención. Agentes de IA, diagramas y sesiones sincronizadas en tu propia máquina.</p>
+        </div>
+        <nav class="footer-col" aria-label="Producto">
+          <h2>Producto</h2>
+          <a href="/caracteristicas">Características</a>
+          <a href="/diagramas">Diagramas</a>
+          <a href="/proveedores">Proveedores</a>
+          <a href="/skills">Skills</a>
+          <a href="/craftauth">CraftAuth</a>
+          <a href="/novedades">Novedades</a>
+        </nav>
+        <nav class="footer-col" aria-label="Recursos">
+          <h2>Recursos</h2>
+          <a href="/descargar">Descargar</a>
+          <a href="/preguntas">Preguntas</a>
+          <a href="/comunidad">Comunidad</a>
+          <a href="/marca">Marca</a>
+        </nav>
+        <nav class="footer-col" aria-label="Cuenta">
+          <h2>Cuenta</h2>
+          <a href="/dashboard">Chat web</a>
+          <a href="opencode/">App</a>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <p class="footer-meta"><span data-year></span> · Licencia MIT · Créditos incluidos en el proyecto</p>
+        <p>CraftCode · Windows x64</p>
+      </div>
+    </footer>
+    <script type="module" src="/src/pages/descargar.js"></script>
+  </body>
+</html>

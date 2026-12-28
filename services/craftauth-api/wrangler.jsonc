@@ -1,0 +1,52 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "craftauth-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-08-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": {
+    "enabled": true
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "craftauth-db",
+      "database_id": "00000000-0000-0000-0000-000000000000"
+    }
+  ],
+  "env": {
+    "dev": {
+      "name": "craftauth-api-dev",
+      "account_id": "4a83a7fcb8671a06b5ce1d4632db1cf9",
+      "vars": {
+        "STAGE": "dev",
+        "OWNER_SESSION_TTL_SECONDS": "2592000",
+        "USER_SESSION_TTL_SECONDS": "2592000"
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "craftauth-db-dev",
+          "database_id": "9365e073-fd1c-4dea-a025-af042beb4883"
+        }
+      ]
+    },
+    "production": {
+      "name": "craftauth-api-production",
+      "account_id": "4a83a7fcb8671a06b5ce1d4632db1cf9",
+      "vars": {
+        "STAGE": "production",
+        "OWNER_SESSION_TTL_SECONDS": "2592000",
+        "USER_SESSION_TTL_SECONDS": "2592000"
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "craftauth-db-production",
+          "database_id": "7f4ebc91-eff8-48d2-aeea-e8988ba7532f"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#05090d" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="description" content="Panel de administración de CraftCode: pausa la app por mantenimiento." />
+    <link rel="icon" type="image/svg+xml" href="/brand.svg" />
+    <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/src/dashboard.css" />
+    <title>CraftCode — Administración</title>
+  </head>
+  <body class="dashboard">
+    <main id="admin-app" class="admin-shell">
+      <section id="admin-login" class="admin-card" aria-label="Acceso de administrador">
+        <a class="brand auth-brand" href="/" aria-label="CraftCode, inicio">
+          <img src="/brand.svg" width="36" height="36" alt="" />
+          <span>Craft<span class="brand-accent">Code</span></span>
+        </a>
+        <p class="eyebrow"><span class="status-dot"></span> Administración</p>
+        <h1>Panel de control</h1>
+        <p class="auth-description">Entra con tu cuenta de administrador para pausar o reactivar CraftCode.</p>
+        <form id="admin-login-form" autocomplete="on">
+          <div class="field">
+            <label for="admin-email">Correo electrónico</label>
+            <input id="admin-email" type="email" name="email" autocomplete="email" inputmode="email" placeholder="tu@correo.com" required />
+          </div>
+          <div class="field">
+            <label for="admin-password">Contraseña</label>
+            <input id="admin-password" type="password" name="password" autocomplete="current-password" placeholder="Tu contraseña" required />
+          </div>
+          <div id="turnstile-container" class="turnstile-container" hidden></div>
+          <p id="admin-login-error" class="form-error" role="alert" hidden></p>
+          <button id="admin-login-submit" class="button button-primary button-large" type="submit">Entrar</button>
+        </form>
+        <div class="admin-oauth">
+          <p class="auth-divider"><span>o entra con</span></p>
+          <a class="button button-quiet oauth-button" href="/dashboard?provider=google&amp;next=/admin">
+            <span aria-hidden="true"><svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true" focusable="false"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.44c-.57 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.9 9.98.08 13.2.08 16.5s.82 6.52 2.48 9.09l7.97-6.09z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.29-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg></span>
+            <span>Continuar con Google</span>
+          </a>
+          <a class="button button-quiet oauth-button" href="/dashboard?provider=discord&amp;next=/admin">
+            <span aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false" fill="#5865F2"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg></span>
+            <span>Continuar con Discord</span>
+          </a>
+        </div>
+      </section>
+
+      <section id="admin-panel" class="admin-card admin-card--wide" aria-label="Estado de CraftCode" hidden>
+        <header class="admin-head">
+          <div>
+            <a class="brand auth-brand" href="/" aria-label="CraftCode, inicio">
+              <img src="/brand.svg" width="32" height="32" alt="" />
+              <span>Craft<span class="brand-accent">Code</span></span>
+            </a>
+            <p class="eyebrow"><span class="status-dot"></span> Administración</p>
+            <h1>Estado de CraftCode</h1>
+            <p class="auth-description" id="admin-user"></p>
+          </div>
+          <button id="admin-logout" class="button button-quiet button-compact" type="button">Salir</button>
+        </header>
+
+        <p id="admin-status" class="status-message" role="status"></p>
+
+        <div class="admin-state" id="admin-state">
+          <span class="admin-state-badge" id="admin-state-badge">Activo</span>
+          <p id="admin-state-text">CraftCode funciona con normalidad.</p>
+        </div>
+
+        <form id="admin-form">
+          <label class="admin-switch">
+            <input id="admin-maintenance" type="checkbox" />
+            <span>
+              <strong>Modo mantenimiento</strong>
+              <small>Pausa CraftCode para todas las versiones y todos los usuarios. La app muestra el aviso y no deja programar.</small>
+            </span>
+          </label>
+          <div class="field">
+            <label for="admin-message">Mensaje para los usuarios (opcional)</label>
+            <textarea id="admin-message" rows="3" maxlength="500" placeholder="Ejemplo: Estamos actualizando CraftCode. Volvemos en unos minutos."></textarea>
+          </div>
+          <button id="admin-save" class="button button-primary button-large" type="submit">Guardar</button>
+        </form>
+
+        <section class="admin-update" aria-labelledby="admin-announce-title">
+          <h2 id="admin-announce-title">Enviar mensaje a todos los usuarios</h2>
+          <p class="auth-description">
+            El mensaje aparece como aviso en las apps CraftCode abiertas. Las apps lo reciben en la siguiente
+            consulta (cada 20 segundos) y lo muestran arriba de la ventana.
+          </p>
+          <div class="field">
+            <label for="admin-announce-message">Mensaje</label>
+            <textarea id="admin-announce-message" rows="2" maxlength="500" placeholder="Ejemplo: hola"></textarea>
+          </div>
+          <button id="admin-announce-button" class="button button-primary button-large" type="button">Enviar a todos</button>
+          <p id="admin-announce-last" class="auth-description"></p>
+          <p id="admin-announce-status" class="status-message" role="status"></p>
+        </section>
+
+        <section class="admin-update" aria-labelledby="admin-update-title">
+          <h2 id="admin-update-title">Actualizar CraftCode</h2>
+          <p class="auth-description">
+            Envía la actualización a todas las computadoras que tienen CraftCode instalado. Las apps abiertas buscan
+            la nueva versión en menos de un minuto, la descargan y la instalan al cerrarse.
+          </p>
+          <button id="admin-update-button" class="button button-primary button-large" type="button">Actualizar</button>
+          <p id="admin-update-status" class="status-message" role="status"></p>
+        </section>
+      </section>
+    </main>
+    <script type="module" src="/src/admin.js"></script>
+  </body>
+</html>

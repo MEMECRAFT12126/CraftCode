@@ -384,7 +384,7 @@
     },
     "packages/desktop": {
       "name": "@opencode/desktop",
-      "version": "2.4.5",
+      "version": "2.6.8",
       "dependencies": {
         "@xhayper/discord-rpc": "1.5.1",
         "@zip.js/zip.js": "2.7.62",
@@ -970,6 +970,15 @@
         "@cloudflare/workers-types": "catalog:",
         "@tsconfig/node22": "catalog:",
         "@typescript/native": "catalog:",
+        "wrangler": "4.110.0",
+      },
+    },
+    "services/craftauth-api": {
+      "name": "@opencode/craftauth-api",
+      "version": "0.0.0",
+      "devDependencies": {
+        "@cloudflare/workers-types": "catalog:",
+        "@tsconfig/node22": "catalog:",
         "wrangler": "4.110.0",
       },
     },
@@ -1965,6 +1974,8 @@
     "@opencode/codemode": ["@opencode/codemode@workspace:packages/codemode"],
 
     "@opencode/core": ["@opencode/core@workspace:packages/core"],
+
+    "@opencode/craftauth-api": ["@opencode/craftauth-api@workspace:services/craftauth-api"],
 
     "@opencode/data": ["@opencode/data@workspace:services/data"],
 
