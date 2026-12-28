@@ -37,6 +37,7 @@ export function useProviders(directory: Accessor<string | undefined>) {
           // A Location can answer before its plugins finish booting. Retry while the catalog is empty.
           const providers = data.location.provider.list(resolved) ?? []
           const models = data.location.model.list(resolved) ?? []
+
           if (providers.length === 0 || models.length === 0) throw new TypeError("provider catalog is still loading")
         },
       }),

@@ -15,9 +15,11 @@ export function useNewChat() {
     const conn =
       servers.visible.find((item) => ServerConnection.key(item) === layout.home.selection().server) ??
       servers.visible[0]
+
     if (!conn) return
     const key = ServerConnection.key(conn)
     const directory = global.serverCtx(key)?.data.location.default().directory
+
     if (!directory) return
     void tabs.newDraft({ server: key, directory, chat: true }, undefined, {
       providerID: AUTO_FREE_PROVIDER,

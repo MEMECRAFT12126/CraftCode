@@ -77,13 +77,17 @@ export function UpdatePrompt(props: {
 
   const info = createMemo<PromptInfo | null>(() => {
     const state = props.state()
+
     if (!state) return null
+
     if (state.status === "downloading") {
       return { key: "downloading", version: state.version, message: props.labels.downloading, action: null, button: "" }
     }
+
     if (state.status === "ready") {
       return { key: `ready:${state.version}`, version: state.version, message: props.labels.ready, action: "install", button: props.labels.install }
     }
+
     if (state.status === "download-required") {
       return {
         key: `download:${state.version}`,
@@ -93,16 +97,21 @@ export function UpdatePrompt(props: {
         button: props.labels.download,
       }
     }
+
     if (state.status === "installing") {
       return { key: "installing", version: state.version, message: props.labels.installing, action: null, button: "" }
     }
+
     return null
   })
 
   const visible = createMemo(() => {
     const current = info()
+
     if (!current) return null
+
     if (dismissed() === current.key) return null
+
     return current
   })
 

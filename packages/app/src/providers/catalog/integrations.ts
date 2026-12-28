@@ -18,6 +18,7 @@ export function useIntegrations(directory: Accessor<string | undefined>) {
         if (!ref) await data.location.syncInfo()
         const resolved = ref ?? data.location.default()
         await data.location.integration.sync(resolved)
+
         // A Location can answer before its plugins finish booting. An empty catalog then is a
         // temporary state, not the final list, so keep reading until providers appear.
         if ((data.location.integration.list(resolved) ?? []).length === 0) {
@@ -25,6 +26,7 @@ export function useIntegrations(directory: Accessor<string | undefined>) {
         }
       },
     })
+
     onCleanup(stop)
   })
 

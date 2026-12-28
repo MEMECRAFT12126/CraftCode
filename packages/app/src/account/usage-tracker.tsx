@@ -5,8 +5,11 @@ import { account } from "./service"
 import { isIncludedModelRef, updateQuotaSnapshot } from "./quota"
 
 const TICK_MS = 5_000
+
 const REPORT_EVERY_MS = 10_000
+
 const REFRESH_MS = 60_000
+
 // Un salto mayor (equipo suspendido, pestaña congelada) no cuenta como trabajo.
 const MAX_TICK_SECONDS = 15
 
@@ -28,10 +31,12 @@ export function UsageTracker() {
 
     for (const conn of global.servers.list()) {
       const ctx = global.serverCtx(ServerConnection.key(conn))
+
       if (!ctx) continue
 
       for (const id of ctx.data.session.active()) {
         const model = ctx.data.session.get(id)?.model
+
         if (model && isIncludedModelRef({ providerID: model.providerID, modelID: model.id })) return true
       }
     }
@@ -44,6 +49,7 @@ export function UsageTracker() {
 
   const flush = () => {
     const seconds = Math.floor(pendingMs / 1000)
+
     if (seconds <= 0) return
     pendingMs -= seconds * 1000
     void account.addUsage(seconds)
@@ -63,10 +69,12 @@ export function UsageTracker() {
 
       if (!tracking()) {
         flush()
+
         return
       }
 
       pendingMs += elapsed * 1000
+
       if (pendingMs >= REPORT_EVERY_MS) flush()
     }, TICK_MS)
 

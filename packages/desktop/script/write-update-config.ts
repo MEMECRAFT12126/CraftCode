@@ -25,6 +25,7 @@ const config = {
 }
 
 await mkdir(resources, { recursive: true })
+
 await Bun.write(
   path.join(resources, "app-update.yml"),
   Object.entries(config)

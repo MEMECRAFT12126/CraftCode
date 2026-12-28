@@ -188,14 +188,17 @@ async function uploadAsset(release: Release, file: string, name: string) {
 
     if (proc.exitCode === 0) {
       console.log(`Uploaded ${name}`)
+
       return
     }
 
     detail = proc.stderr.toString().trim() || proc.stdout.toString().trim() || String(proc.exitCode)
     // A reset can arrive after GitHub already stored the asset. Check before sending it again.
     const stored = (await readReleaseById(release.id)).assets.find((item) => item.name === name)
+
     if (stored?.size === expectedSize) {
       console.log(`Uploaded ${name} (stored before the connection dropped)`)
+
       return
     }
 

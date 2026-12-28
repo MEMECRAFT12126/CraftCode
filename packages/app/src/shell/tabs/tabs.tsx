@@ -696,6 +696,7 @@ export const { use: useTabs, provider: TabsProvider } = createSimpleContext({
           const active =
             (location.pathname === "/new-session" || location.pathname === "/chat") &&
             location.query.draftId === draftID
+
           setStore(
             produce((tabs) => {
               tabs[index] = next

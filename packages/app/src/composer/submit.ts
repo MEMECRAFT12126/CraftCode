@@ -685,8 +685,10 @@ function dispatchPrompt(
     return {
       settled: (restore) => {
         restore(false)
+
         if (input.notify.quotaExceeded) input.notify.quotaExceeded()
         else input.notify.failed("prompt", new Error("Daily included-model limit reached"))
+
         return Promise.resolve(false)
       },
     }

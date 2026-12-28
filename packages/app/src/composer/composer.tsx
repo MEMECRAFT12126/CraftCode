@@ -94,6 +94,7 @@ export function Composer(props: {
         selection={() => props.model.model.selection}
         model={() => {
           const current = props.model.model.selection.current()
+
           return current ? { providerID: current.provider.id, modelID: current.id } : undefined
         }}
       />

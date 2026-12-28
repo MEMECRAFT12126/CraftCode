@@ -18,13 +18,16 @@ function resolveChannel() {
 // like 0.0.0-<channel>-<n>), so a production desktop build must look for that same file.
 function resolveServiceChannel(channel: string) {
   if (process.env.OPENCODE_SERVICE_CHANNEL) return process.env.OPENCODE_SERVICE_CHANNEL
+
   if (channel === "prod") {
     try {
       const version = readFileSync(new URL("./resources/opencode-cli.version", import.meta.url), "utf8").trim()
       const match = /^0\.0\.0-(.+?)-\d+(?:\.\d+)?$/.exec(version)
+
       if (match) return match[1]
     } catch {}
   }
+
   return process.env.OPENCODE_CHANNEL ?? "dev"
 }
 

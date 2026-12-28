@@ -15,6 +15,7 @@ import {
 } from "solid-js"
 import { createStore } from "solid-js/store"
 import { Portal } from "solid-js/web"
+import { Option, Schema } from "effect"
 import { createResizeObserver } from "@solid-primitives/resize-observer"
 import { createMediaQuery } from "@solid-primitives/media"
 import { Key } from "@solid-primitives/keyed"
@@ -152,17 +153,41 @@ const STT_CREDIT_ERROR = /credit|quota|insufficient|billing|payment|balance|exha
 
 const STT_TRANSIENT_ERROR = /HTTP (?:408|425|429|5\d\d)|failed to fetch|networkerror|network|abort|timeout|temporar|vacía|empty/i
 
-function sttMessageText(json: unknown): string {
-  const choices = (json as { choices?: { message?: { content?: unknown } }[] })?.choices
-  const raw = choices?.[0]?.message?.content
+const SttTextPartSchema = Schema.Struct({ text: Schema.String })
+
+const SttPartSchema = Schema.Union([Schema.String, SttTextPartSchema])
+
+const SttPartsSchema = Schema.Array(SttPartSchema)
+
+const SttResponseSchema = Schema.Struct({
+  choices: Schema.optional(
+    Schema.Array(
+      Schema.Struct({
+        message: Schema.optional(
+          Schema.Struct({
+            content: Schema.optional(Schema.Union([Schema.String, SttPartsSchema])),
+          }),
+        ),
+      }),
+    ),
+  ),
+})
+
+const decodeSttResponse = Schema.decodeUnknownOption(SttResponseSchema)
+
+const TranscriptionSchema = Schema.Struct({ text: Schema.optional(Schema.String) })
+
+const decodeTranscription = Schema.decodeUnknownOption(TranscriptionSchema)
+
+type SttResponse = typeof SttResponseSchema.Type
+
+function sttMessageText(json: SttResponse | null): string {
+  const raw = json?.choices?.[0]?.message?.content
   let text = ""
 
-  if (typeof raw === "string") text = raw
-  else if (Array.isArray(raw)) {
-    text = raw
-      .map((part) => (typeof part === "string" ? part : ((part as { text?: string })?.text ?? "")))
-      .join(" ")
-  }
+  if (raw && Schema.is(SttPartsSchema)(raw)) {
+    text = raw.map((part) => (Schema.is(SttTextPartSchema)(part) ? part.text : part)).join(" ")
+  } else if (raw) text = raw
 
   text = text.replace(/<think>[\s\S]*?<\/think>/gi, "").trim()
   const fenced = /^```(?:text|markdown)?\s*([\s\S]*?)\s*```$/i.exec(text)
@@ -240,7 +265,7 @@ async function transcribeWith(
           continue
         }
 
-        const text = sttMessageText(await response.json())
+        const text = sttMessageText(Option.getOrNull(decodeSttResponse(await response.json())))
 
         if (text) return { text }
         lastError = "Respuesta vacía del modelo."
@@ -261,7 +286,7 @@ async function transcribeWith(
           continue
         }
 
-        const json = (await response.json()) as { text?: string }
+        const json = Option.getOrNull(decodeTranscription(await response.json()))
         const text = json?.text?.trim()
 
         if (text) return { text }
@@ -289,16 +314,21 @@ async function transcribeWithRetry(
   return result
 }
 
+const STT_FALLBACK_PROVIDERS: SttProvider[] = ["nvidia", "openai"]
+
 function sttFallbackConfigs(primary: SttProvider): SttConfig[] {
-  return (["nvidia", "openai"] as SttProvider[])
-    .filter((provider) => provider !== primary)
-    .map((provider) => ({
+  return STT_FALLBACK_PROVIDERS.flatMap((provider) => {
+    if (provider === primary) return []
+
+    const config = {
       provider,
       apiKey: storedSttKey(provider),
       endpoint: STT_PROVIDERS[provider].endpoint.replace(/\/+$/, ""),
       model: STT_PROVIDERS[provider].model,
-    }))
-    .filter((config) => config.apiKey.length > 0 && config.endpoint.length > 0)
+    }
+
+    return config.apiKey.length > 0 && config.endpoint.length > 0 ? [config] : []
+  })
 }
 
 const COMPOSER_SUGGESTION_MAX_HEIGHT = 320
@@ -374,7 +404,7 @@ export function ComposerEditor(props: ComposerEditorProps) {
       const reader = new FileReader()
       reader.onloadend = () => {
         const result = reader.result
-        const base64 = typeof result === "string" ? result.split(",")[1] ?? "" : ""
+        const base64 = result === null || result instanceof ArrayBuffer ? "" : (result.split(",")[1] ?? "")
         resolve(base64)
       }
 

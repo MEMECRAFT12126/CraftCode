@@ -1,4 +1,5 @@
 import { createStore } from "solid-js/store"
+import { Option, Schema } from "effect"
 import type { Platform } from "@/runtime/platform/platform"
 
 export const ACCOUNT_API_URL = "https://craftcode-account-api-production.bddjf00.workers.dev"
@@ -67,19 +68,60 @@ export type AccountState = {
   announcement: Announcement | null
 }
 
+const AccountUserSchema = Schema.Struct({
+  id: Schema.String,
+  email: Schema.String,
+  providers: Schema.optional(Schema.Array(Schema.String)),
+})
+
+const decodeCachedUser = Schema.decodeUnknownOption(AccountUserSchema)
+
+const UsageSchema = Schema.Struct({
+  day: Schema.String,
+  limit_seconds: Schema.Number,
+  used_seconds: Schema.Number,
+  remaining_seconds: Schema.Number,
+  resets_in_seconds: Schema.optional(Schema.Number),
+})
+
+const decodeUsage = Schema.decodeUnknownOption(UsageSchema)
+
+type UsagePayload = typeof UsageSchema.Type
+
+const AnnouncementSchema = Schema.Struct({
+  id: Schema.Number,
+  message: Schema.String,
+  created_at: Schema.optional(Schema.Number),
+})
+
+const StatusSchema = Schema.Struct({
+  maintenance: Schema.optional(Schema.Boolean),
+  message: Schema.optional(Schema.NullOr(Schema.String)),
+  announcement: Schema.optional(Schema.NullOr(AnnouncementSchema)),
+})
+
+const decodeStatus = Schema.decodeUnknownOption(StatusSchema)
+
 // The session persists on this device after the first sign-in, so reopening the
 // app does not ask for the email and password again. Signing out clears it.
 localStorage.removeItem(LEGACY_USER_KEY)
 
 function readCachedUser(): AccountUser | null {
   try {
-    const parsed = JSON.parse(localStorage.getItem(USER_CACHE_KEY) ?? "null")
-    if (parsed && typeof parsed.id === "string" && typeof parsed.email === "string") return parsed
-  } catch {}
-  return null
+    const parsed = Option.getOrNull(decodeCachedUser(JSON.parse(localStorage.getItem(USER_CACHE_KEY) ?? "null")))
+
+    if (!parsed) return null
+
+    return parsed.providers
+      ? { id: parsed.id, email: parsed.email, providers: [...parsed.providers] }
+      : { id: parsed.id, email: parsed.email }
+  } catch {
+    return null
+  }
 }
 
 const initialToken = localStorage.getItem(TOKEN_KEY)
+
 const initialUser = initialToken ? readCachedUser() : null
 
 const [state, setState] = createStore<AccountState>({
@@ -187,21 +229,15 @@ async function checkStreak() {
   }
 }
 
-function parseUsage(data: unknown): AccountUsage | null {
-  if (!data || typeof data !== "object") return null
-  const raw = data as Record<string, unknown>
-  if (typeof raw.day !== "string") return null
-  const limitSeconds = Number(raw.limit_seconds)
-  const usedSeconds = Number(raw.used_seconds)
-  const remainingSeconds = Number(raw.remaining_seconds)
-  const resetsInSeconds = Number(raw.resets_in_seconds)
-  if (![limitSeconds, usedSeconds, remainingSeconds].every(Number.isFinite)) return null
+function parseUsage(usage: UsagePayload | null): AccountUsage | null {
+  if (!usage) return null
+
   return {
-    day: raw.day,
-    limitSeconds: Math.max(0, limitSeconds),
-    usedSeconds: Math.max(0, usedSeconds),
-    remainingSeconds: Math.max(0, remainingSeconds),
-    resetsInSeconds: Number.isFinite(resetsInSeconds) ? Math.max(0, resetsInSeconds) : 0,
+    day: usage.day,
+    limitSeconds: Math.max(0, usage.limit_seconds),
+    usedSeconds: Math.max(0, usage.used_seconds),
+    remainingSeconds: Math.max(0, usage.remaining_seconds),
+    resetsInSeconds: Math.max(0, usage.resets_in_seconds ?? 0),
   }
 }
 
@@ -209,7 +245,8 @@ async function loadUsage() {
   if (!state.token) return null
 
   try {
-    const usage = parseUsage(await request("/usage"))
+    const usage = parseUsage(Option.getOrNull(decodeUsage(await request("/usage"))))
+
     if (usage) setState({ usage })
 
     return usage
@@ -222,17 +259,22 @@ async function addUsage(seconds: number) {
   if (!state.token) return null
 
   const delta = Math.max(0, Math.floor(seconds))
+
   if (delta <= 0) return null
 
   // Descuento optimista para que el compositor reaccione antes de la respuesta del Worker.
   const current = state.usage
+
   if (current) {
     const usedSeconds = current.usedSeconds + delta
     setState({ usage: { ...current, usedSeconds, remainingSeconds: Math.max(0, current.limitSeconds - usedSeconds) } })
   }
 
   try {
-    const usage = parseUsage(await request("/usage", { method: "POST", body: JSON.stringify({ seconds: delta }) }))
+    const usage = parseUsage(
+      Option.getOrNull(decodeUsage(await request("/usage", { method: "POST", body: JSON.stringify({ seconds: delta }) }))),
+    )
+
     if (usage) setState({ usage })
 
     return usage
@@ -262,16 +304,19 @@ export const account = {
       const response = await fetch(`${ACCOUNT_API_URL}/status`, { cache: "no-store" })
 
       if (!response.ok) return
-      const data = await response.json()
-      const message = data?.message
-      const raw = data?.announcement
+      const status = Option.getOrNull(decodeStatus(await response.json()))
+
+      if (!status) return
+      const raw = status.announcement
+
       const announcement =
-        raw && typeof raw.id === "number" && typeof raw.message === "string" && raw.message.length > 0
-          ? { id: raw.id, message: raw.message, created_at: Number(raw.created_at) || 0 }
+        raw && raw.message.length > 0
+          ? { id: raw.id, message: raw.message, created_at: raw.created_at ?? 0 }
           : null
+
       setState({
-        maintenance: data?.maintenance === true,
-        maintenanceMessage: message === undefined || message === null ? "" : String(message),
+        maintenance: status.maintenance === true,
+        maintenanceMessage: status.message ?? "",
         announcement,
       })
     } catch {
@@ -300,11 +345,14 @@ export const account = {
       // temporary server fault must keep the user signed in with the cached profile.
       if (error instanceof AccountRequestError && error.status === 401) {
         clear()
+
         return
       }
+
       const cached = readCachedUser()
       setState({ status: "signedIn", user: cached, error: null })
       startPresence(platform)
+
       if (cached && state.token) {
         await platform.cloudGateway?.start(state.token, ACCOUNT_API_URL, cached.email).catch(() => {})
       }

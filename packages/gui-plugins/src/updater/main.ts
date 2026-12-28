@@ -43,6 +43,7 @@ const setup: Plugin.MainSetup = async (ctx) => {
     schema: Schema.Boolean,
     initial: true,
   })
+
   installOnQuit.set(true)
 
   const publishPreferences = { changed: () => {} }
@@ -115,17 +116,24 @@ const setup: Plugin.MainSetup = async (ctx) => {
   // open app checks for the new release at once and starts downloading it in the background.
   const ACCOUNT_API = "https://craftcode-account-api-production.bddjf00.workers.dev"
   let lastUpdateAt: number | undefined
+
   const checkAdminUpdate = async () => {
     try {
       const response = await fetch(`${ACCOUNT_API}/status`, { cache: "no-store" })
+
       if (!response.ok) return
+      // SAFETY: `/status` returns a JSON object; `update_at` is coerced and checked with Number.isFinite below.
       const data = (await response.json()) as { update_at?: unknown }
       const value = Number(data?.update_at ?? 0)
+
       if (!Number.isFinite(value)) return
+
       if (lastUpdateAt === undefined) {
         lastUpdateAt = value
+
         return
       }
+
       if (value <= lastUpdateAt) return
       lastUpdateAt = value
       runFork(Effect.logInfo("admin update signal received", { update_at: value }))
@@ -134,6 +142,7 @@ const setup: Plugin.MainSetup = async (ctx) => {
       // Network errors keep the current state; the next poll tries again.
     }
   }
+
   const adminUpdateTimer = setInterval(() => void checkAdminUpdate(), 30_000)
   ctx.onCleanup(() => clearInterval(adminUpdateTimer))
   void checkAdminUpdate()

@@ -3,7 +3,7 @@
 // Installing or updating the app never removes `~/.local/share/opencode`, so with a stable file
 // name the user's sessions survive every version.
 
-import { DatabaseSync } from "node:sqlite"
+import { DatabaseSync, type SQLOutputValue } from "node:sqlite"
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs"
 import { homedir } from "node:os"
 import path from "node:path"
@@ -22,20 +22,27 @@ const MERGE_TABLES = [
 ]
 
 const BACKUP_INTERVAL_MS = 24 * 60 * 60 * 1000
+
 const BACKUP_KEEP = 3
+
 const BACKUP_DELAY_MS = 20_000
 
 function dataDirectory() {
   const xdg = process.env.XDG_DATA_HOME
+
   if (xdg) return path.join(xdg, "opencode")
+
   return path.join(homedir(), ".local", "share", "opencode")
 }
 
 export function sessionDatabasePath(): string | undefined {
   const override = process.env.OPENCODE_DB
+
   if (override === ":memory:") return undefined
   const dir = dataDirectory()
+
   if (override) return path.resolve(dir, override)
+
   return path.join(dir, "opencode.db")
 }
 
@@ -47,13 +54,19 @@ function identifier(value: string) {
   return `"${value.replace(/"/g, '""')}"`
 }
 
-type Row = Record<string, unknown>
+type SqlRow = Record<string, SQLOutputValue>
+
+function rowText(row: SqlRow, key: string): string | undefined {
+  const value = row[key]
+
+  return value === null || value === undefined ? undefined : String(value)
+}
 
 function tableColumns(db: DatabaseSync, schema: string, table: string) {
   return db
     .prepare(`PRAGMA ${schema}.table_info(${identifier(table)})`)
     .all()
-    .map((row) => String((row as Row).name))
+    .map((row) => String(row.name))
 }
 
 function tableNames(db: DatabaseSync, schema: string) {
@@ -61,7 +74,7 @@ function tableNames(db: DatabaseSync, schema: string) {
     db
       .prepare(`SELECT name FROM ${schema}.sqlite_master WHERE type = 'table'`)
       .all()
-      .map((row) => String((row as Row).name)),
+      .map((row) => String(row.name)),
   )
 }
 
@@ -85,11 +98,13 @@ export function mergeChannelDatabases(mainPath = sessionDatabasePath(), log = co
     db.exec("PRAGMA busy_timeout = 5000")
     const mainTables = tableNames(db, "main")
     const active = new Map<string, Array<{ id: string; updated: number }>>()
-    const trackActive = (list: Row[]) => {
+
+    const trackActive = (list: SqlRow[]) => {
       for (const row of list) {
         if (Number(row.active) !== 1) continue
-        const id = typeof row.id === "string" ? row.id : undefined
-        const integration = typeof row.integration_id === "string" ? row.integration_id : undefined
+        const id = rowText(row, "id")
+        const integration = rowText(row, "integration_id")
+
         if (!id || !integration) continue
         const entries = active.get(integration) ?? []
         entries.push({ id, updated: Number(row.time_updated) || 0 })
@@ -98,13 +113,14 @@ export function mergeChannelDatabases(mainPath = sessionDatabasePath(), log = co
     }
 
     if (mainTables.has("credential")) {
-      trackActive(db.prepare("SELECT id, integration_id, active, time_updated FROM main.credential WHERE active = 1").all() as Row[])
+      trackActive(db.prepare("SELECT id, integration_id, active, time_updated FROM main.credential WHERE active = 1").all())
     }
 
     let credentialsChanged = false
 
     for (const file of legacyFiles) {
       const legacyPath = path.join(dir, file)
+
       try {
         db.exec(`ATTACH DATABASE ${quote(legacyPath)} AS legacy`)
         const legacyTables = tableNames(db, "legacy")
@@ -121,6 +137,7 @@ export function mergeChannelDatabases(mainPath = sessionDatabasePath(), log = co
           if (columns.length === 0) continue
 
           const list = columns.map(identifier).join(", ")
+
           const changes = (() => {
             if (table === "event_sequence" && columns.includes("aggregate_id") && columns.includes("seq")) {
               // A copied session must continue after the highest sequence it already had, in either database.
@@ -131,8 +148,10 @@ export function mergeChannelDatabases(mainPath = sessionDatabasePath(), log = co
                   )
                   .run().changes,
               )
+
               const aggregate = identifier("aggregate_id")
               const seq = identifier("seq")
+
               const updated = Number(
                 db
                   .prepare(
@@ -140,6 +159,7 @@ export function mergeChannelDatabases(mainPath = sessionDatabasePath(), log = co
                   )
                   .run().changes,
               )
+
               return inserted + updated
             }
 
@@ -165,15 +185,14 @@ export function mergeChannelDatabases(mainPath = sessionDatabasePath(), log = co
           if (columns.length > 0) {
             if (legacyColumns.has("active") && legacyColumns.has("id") && legacyColumns.has("integration_id")) {
               trackActive(
-                db
-                  .prepare("SELECT id, integration_id, active, time_updated FROM legacy.credential WHERE active = 1")
-                  .all() as Row[],
+                db.prepare("SELECT id, integration_id, active, time_updated FROM legacy.credential WHERE active = 1").all(),
               )
             }
 
             const list = columns.map(identifier).join(", ")
             // Imported accounts stay inactive until one active account per provider is chosen below.
             const select = columns.map((column) => (column === "active" ? "0" : identifier(column))).join(", ")
+
             const changes = Number(
               db
                 .prepare(
@@ -195,6 +214,7 @@ export function mergeChannelDatabases(mainPath = sessionDatabasePath(), log = co
           rows += fileRows
           log(`[session-data] recovered ${fileRows} rows from ${file}`)
         }
+
         if (fileCredentials > 0) {
           credentials += fileCredentials
           log(`[session-data] recovered ${fileCredentials} credentials from ${file}`)
@@ -203,6 +223,7 @@ export function mergeChannelDatabases(mainPath = sessionDatabasePath(), log = co
         try {
           db.exec("ROLLBACK")
         } catch {}
+
         console.error(`[session-data] could not merge ${file}`, error)
       } finally {
         try {
@@ -217,20 +238,25 @@ export function mergeChannelDatabases(mainPath = sessionDatabasePath(), log = co
       const disable = db.prepare("UPDATE main.credential SET active = 0 WHERE integration_id = ? AND active <> 0")
       const enable = db.prepare("UPDATE main.credential SET active = 1 WHERE id = ?")
       db.exec("BEGIN")
+
       try {
         for (const [integration, entries] of active) {
           const best = entries.reduce((a, b) => (b.updated > a.updated ? b : a))
-          const chosen = current.all(integration).map((row) => String((row as Row).id))
+          const chosen = current.all(integration).map((row) => String(row.id))
+
           if (chosen.length === 1 && chosen[0] === best.id) continue
           disable.run(integration)
           const changes = Number(enable.run(best.id).changes)
+
           if (changes > 0) credentialsChanged = true
         }
+
         db.exec("COMMIT")
       } catch (error) {
         try {
           db.exec("ROLLBACK")
         } catch {}
+
         console.error("[session-data] could not select active credentials", error)
       }
     }
@@ -243,10 +269,23 @@ export function mergeChannelDatabases(mainPath = sessionDatabasePath(), log = co
   return { tables, rows, credentials }
 }
 
-function fileSignature(file: string) {
+type FileSignature = {
+  mtimeMs: number
+  size: number
+  walMtimeMs: number
+  walSize: number
+}
+
+type BackupState = {
+  signature?: FileSignature | null
+  backupAt?: number
+}
+
+function fileSignature(file: string): FileSignature {
   const main = statSync(file)
   const walFile = `${file}-wal`
   const wal = existsSync(walFile) ? statSync(walFile) : undefined
+
   return {
     mtimeMs: main.mtimeMs,
     size: main.size,
@@ -255,14 +294,14 @@ function fileSignature(file: string) {
   }
 }
 
-function sameSignature(a: unknown, b: ReturnType<typeof fileSignature>) {
-  if (!a || typeof a !== "object") return false
-  const prev = a as Partial<ReturnType<typeof fileSignature>>
+function sameSignature(previous: FileSignature | null | undefined, current: FileSignature) {
+  if (!previous) return false
+
   return (
-    prev.mtimeMs === b.mtimeMs &&
-    prev.size === b.size &&
-    prev.walMtimeMs === b.walMtimeMs &&
-    prev.walSize === b.walSize
+    previous.mtimeMs === current.mtimeMs &&
+    previous.size === current.size &&
+    previous.walMtimeMs === current.walMtimeMs &&
+    previous.walSize === current.walSize
   )
 }
 
@@ -288,11 +327,10 @@ export function backupSessionDatabase(now = Date.now()) {
 
     if (existsSync(statePath)) {
       try {
-        const state = JSON.parse(readFileSync(statePath, "utf8")) as {
-          signature?: unknown
-          backupAt?: number
-        }
+        const state: BackupState = JSON.parse(readFileSync(statePath, "utf8"))
+
         if (state.backupAt && now - state.backupAt < BACKUP_INTERVAL_MS) return undefined
+
         if (sameSignature(state.signature, signature)) return undefined
       } catch {}
     }
@@ -307,6 +345,7 @@ export function backupSessionDatabase(now = Date.now()) {
     if (existsSync(target)) rmSync(target, { force: true })
 
     const db = new DatabaseSync(mainPath)
+
     try {
       db.exec("PRAGMA busy_timeout = 10000")
       db.exec(`VACUUM INTO ${quote(target)}`)
@@ -324,20 +363,24 @@ export function backupSessionDatabase(now = Date.now()) {
     for (const old of snapshots.slice(BACKUP_KEEP)) rmSync(path.join(dir, old.file), { force: true })
 
     console.log(`[session-data] backup created at ${target}`)
+
     return target
   } catch (error) {
     console.error("[session-data] backup failed", error)
+
     return undefined
   }
 }
 
 export function prepareSessionData() {
   if (process.env.OPENCODE_DB === ":memory:") return
+
   try {
     mergeChannelDatabases()
   } catch (error) {
     console.error("[session-data] merge failed", error)
   }
+
   const timer = setTimeout(() => backupSessionDatabase(), BACKUP_DELAY_MS)
   timer.unref?.()
 }
