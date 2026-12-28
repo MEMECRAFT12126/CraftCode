@@ -31,19 +31,34 @@ Cloudflare, migración D1, deploy).
 - `POST /auth/register`, `POST /auth/login` — email/contraseña.
 - `GET /auth/providers` — proveedores OAuth habilitados (según secrets configurados).
 - `GET /auth/:provider/start`, `GET /auth/:provider/callback` — flujo OAuth (code flow
-  server-side). Google activo; Discord preparado y deshabilitado hasta que tenga
-  credenciales.
+  server-side). Google y Discord activos. Al entrar con Discord, la cuenta queda
+  vinculada y, si el miembro está en el servidor de CraftCode y el Worker tiene
+  `DISCORD_BOT_TOKEN`, se le concede el rol `Verificado` automáticamente
+  (`DISCORD_GUILD_ID` y `DISCORD_VERIFIED_ROLE_ID` como variables).
 - `POST /auth/confirm` — confirma el enlace de cuenta cuando el email no se puede
   vincular automáticamente.
-- `POST /auth/logout`, `GET /auth/me` — sesión.
-- `/devices*`, `/sessions*` — dispositivos y sincronización de sesiones (Bearer).
+- `POST /auth/logout`, `GET /auth/me` (incluye `providers` vinculados) — sesión.
+- `/auth/sessions*`, `/auth/logout-all`, `/auth/password` — sesiones activas y contraseña.
+- `GET /streak`, `POST /streak/checkin` — racha diaria por cuenta (día según la zona
+  horaria enviada por el cliente, con `UTC` por defecto).
+- `/devices*`, `/sessions*` — dispositivos y sincronización de sesiones (Bearer). `DELETE /sessions` borra todas las sesiones, mensajes y comandos sincronizados del usuario.
+- `GET /status` — estado global de la app (público): `{ maintenance, message, updated_at }`.
+- `GET /admin/status`, `PUT /admin/status` — panel de administración (Bearer de una cuenta en `ADMIN_EMAILS`). `PUT` acepta `{ maintenance, message }` y activa o quita el modo mantenimiento para todas las versiones y usuarios. Durante el mantenimiento, las rutas que no son `/auth/*`, `/admin/*`, `/status` ni `/health` responden `503` con `code: "maintenance"`.
 
 ## Esquema
 
 Migraciones en `migrations/`. `0001_init.sql` (usuarios, sesiones, dispositivos,
-transcripciones) y `0003_oauth.sql` (verificación de email + cuentas OAuth + state
-/ pending de confirmación). Las cuentas OAuth-only guardan un `password_hash` de un
+transcripciones), `0003_oauth.sql` (verificación de email + cuentas OAuth + state
+/ pending de confirmación), `0004_streak.sql` (días de racha), `0005_auth_security.sql`
+(sesiones con dispositivo y límite de intentos) y `0006_session_commands.sql`
+(mensajes del panel a la app). Las cuentas OAuth-only guardan un `password_hash` de un
 secreto aleatorio no usable, para no rehacer la tabla ni romper claves foráneas.
+
+## Secretos de verificación
+
+- `DISCORD_BOT_TOKEN` — secret del Worker (`wrangler secret put DISCORD_BOT_TOKEN --env production`).
+  Si falta, el inicio de sesión con Discord sigue funcionando pero no concede el rol.
+- `DISCORD_GUILD_ID` y `DISCORD_VERIFIED_ROLE_ID` — variables no secretas en `wrangler.jsonc`.
 
 ## Desarrollo
 

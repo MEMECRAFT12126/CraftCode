@@ -22,7 +22,13 @@ export interface OAuthEnv {
   readonly OAUTH_GOOGLE_CLIENT_SECRET?: string
   readonly OAUTH_DISCORD_CLIENT_ID?: string
   readonly OAUTH_DISCORD_CLIENT_SECRET?: string
+  readonly DISCORD_BOT_TOKEN?: string
+  readonly DISCORD_GUILD_ID?: string
+  readonly DISCORD_VERIFIED_ROLE_ID?: string
 }
+
+const DEFAULT_DISCORD_GUILD_ID = "1582045372056997930"
+const DEFAULT_DISCORD_VERIFIED_ROLE_ID = "1582603481397723216"
 
 export interface OAuthProfile {
   readonly subject: string
@@ -131,11 +137,52 @@ const discord: OAuthProvider = {
   },
 }
 
-/** Providers whose credentials are configured (Discord is gated by its client id). */
+/** Returns the member roles with the verified role, or null when it is already present. */
+export function addVerifiedRole(existingRoles: readonly string[], roleId: string): string[] | null {
+  if (existingRoles.includes(roleId)) return null
+  return [...new Set([...existingRoles, roleId])]
+}
+
+// Signing in with Discord links the account and verifies the member in the guild when
+// the bot token is configured. Failures never block the sign-in.
+async function ensureDiscordVerified(env: OAuthEnv, discordUserId: string): Promise<void> {
+  const botToken = env.DISCORD_BOT_TOKEN
+  if (!botToken) return
+  const guildId = env.DISCORD_GUILD_ID || DEFAULT_DISCORD_GUILD_ID
+  const roleId = env.DISCORD_VERIFIED_ROLE_ID || DEFAULT_DISCORD_VERIFIED_ROLE_ID
+  try {
+    const memberRes = await fetch(`https://discord.com/api/v10/guilds/${guildId}/members/${discordUserId}`, {
+      headers: { authorization: `Bot ${botToken}` },
+    })
+    if (memberRes.status === 404) return
+    if (!memberRes.ok) throw new Error(`Discord member fetch failed: ${memberRes.status}`)
+    const member = (await memberRes.json()) as { roles?: unknown }
+    const existing = Array.isArray(member.roles) ? member.roles.filter((role): role is string => typeof role === "string") : []
+    const next = addVerifiedRole(existing, roleId)
+    if (!next) return
+    const patchRes = await fetch(`https://discord.com/api/v10/guilds/${guildId}/members/${discordUserId}`, {
+      method: "PATCH",
+      headers: { authorization: `Bot ${botToken}`, "content-type": "application/json" },
+      body: JSON.stringify({ roles: next }),
+    })
+    if (!patchRes.ok) throw new Error(`Discord role assignment failed: ${patchRes.status}`)
+  } catch (error) {
+    console.warn("Discord auto-verification failed", error instanceof Error ? error.message : String(error))
+  }
+}
+
+async function oauthComplete(env: OAuthEnv, providerId: string, subject: string, userId: string, request: Request): Promise<Response> {
+  if (providerId === "discord") await ensureDiscordVerified(env, subject)
+  const token = await issueSessionToken(env, userId, request)
+  return redirectToApp(env, token, null)
+}
+
+/** Providers whose credentials are configured (Discord requires id + secret). */
 export function enabledProviders(env: OAuthEnv): Record<string, OAuthProvider> {
   const result: Record<string, OAuthProvider> = {}
   if (env.OAUTH_GOOGLE_CLIENT_ID) result.google = google
-  if (env.OAUTH_DISCORD_CLIENT_ID) result.discord = discord
+  // Discord needs the secret too: a client ID alone cannot exchange the code.
+  if (env.OAUTH_DISCORD_CLIENT_ID && env.OAUTH_DISCORD_CLIENT_SECRET) result.discord = discord
   return result
 }
 
@@ -196,13 +243,17 @@ function randomSecret(): string {
   return binary
 }
 
-export async function issueSessionToken(env: OAuthEnv, userId: string): Promise<string> {
+export async function issueSessionToken(env: OAuthEnv, userId: string, request?: Request): Promise<string> {
   const token = generateToken()
   const tokenHash = await hashToken(token)
   const now = Date.now()
   const expiresAt = now + tokenTtlSeconds(env) * 1000
-  await env.DB.prepare("INSERT INTO auth_sessions (token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)")
-    .bind(tokenHash, userId, now, expiresAt)
+  const ip = request?.headers.get("cf-connecting-ip") ?? request?.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null
+  const userAgent = request?.headers.get("user-agent")?.slice(0, 200) ?? null
+  await env.DB.prepare(
+    "INSERT INTO auth_sessions (token_hash, user_id, created_at, expires_at, session_id, user_agent, ip, last_seen_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+  )
+    .bind(tokenHash, userId, now, expiresAt, crypto.randomUUID(), userAgent, ip, now)
     .run()
   return token
 }
@@ -213,12 +264,12 @@ function redirectToApp(env: OAuthEnv, token: string | null, confirmNonce: string
   const params = new URLSearchParams()
   if (token) params.set("auth", token)
   else if (confirmNonce) params.set("auth_confirm", confirmNonce)
-  return Response.redirect(`${origin.replace(/\/$/, "")}/dashboard.html#${params.toString()}`, 302)
+  return Response.redirect(`${origin.replace(/\/$/, "")}/dashboard#${params.toString()}`, 302)
 }
 
 function redirectWithOAuthError(env: OAuthEnv, code: string): Response {
   const origin = env.APP_ORIGIN
-  if (origin) return Response.redirect(`${origin.replace(/\/$/, "")}/dashboard.html#auth_error=${encodeURIComponent(code)}`, 302)
+  if (origin) return Response.redirect(`${origin.replace(/\/$/, "")}/dashboard#auth_error=${encodeURIComponent(code)}`, 302)
   return new Response(`Sign-in failed (${code}). Return to the app and try again.`, {
     status: 400,
     headers: { "content-type": "text/plain; charset=utf-8" },
@@ -258,8 +309,7 @@ export async function handleOAuthCallback(request: Request, env: OAuthEnv, provi
     if (linked) {
       const user = await env.DB.prepare("SELECT id, email FROM users WHERE id = ?").bind(linked.user_id).first<{ id: string; email: string }>()
       if (!user) return new Response("Linked user not found", { status: 500 })
-      const token = await issueSessionToken(env, user.id)
-      return redirectToApp(env, token, null)
+      return await oauthComplete(env, providerId, profile.subject, user.id, request)
     }
 
     const existing = await env.DB.prepare("SELECT id, email_verified FROM users WHERE email = ?")
@@ -270,14 +320,12 @@ export async function handleOAuthCallback(request: Request, env: OAuthEnv, provi
     if (decision === "create") {
       const userId = await createOAuthUser(env, profile.email)
       await linkAccount(env, providerId, profile.subject, userId)
-      const token = await issueSessionToken(env, userId)
-      return redirectToApp(env, token, null)
+      return await oauthComplete(env, providerId, profile.subject, userId, request)
     }
 
     if (decision === "auto-link") {
       await linkAccount(env, providerId, profile.subject, existing!.id)
-      const token = await issueSessionToken(env, existing!.id)
-      return redirectToApp(env, token, null)
+      return await oauthComplete(env, providerId, profile.subject, existing!.id, request)
     }
 
     // Confirmation required: stash the pending attempt, hand the dashboard a nonce.
@@ -337,7 +385,8 @@ export async function handleOAuthConfirm(request: Request, env: OAuthEnv): Promi
 
   const user = await env.DB.prepare("SELECT id, email FROM users WHERE id = ?").bind(pending.target_user_id).first<{ id: string; email: string }>()
   if (!user) return new Response("Target user not found", { status: 500 })
-  const token = await issueSessionToken(env, user.id)
+  if (pending.provider === "discord") await ensureDiscordVerified(env, pending.provider_user_id)
+  const token = await issueSessionToken(env, user.id, request)
   return json({ token, token_type: "Bearer", user: { id: user.id, email: user.email } })
 }
 

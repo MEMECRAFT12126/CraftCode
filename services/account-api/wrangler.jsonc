@@ -9,16 +9,20 @@
     "enabled": true
   },
   "env": {
-    // OAuth client IDs are non-secret vars. Client SECRETS must be set with
-    // `wrangler secret put OAUTH_<PROV>_CLIENT_SECRET` (they never live here).
+    // OAuth credentials are set with `wrangler secret put` (they never live here).
     // APP_ORIGIN is the website origin the OAuth callback redirects back to.
     "dev": {
       "name": "craftcode-account-api-dev",
       "account_id": "4a83a7fcb8671a06b5ce1d4632db1cf9",
       "vars": {
         "STAGE": "dev",
-        "TOKEN_TTL_SECONDS": "7776000",
-        "APP_ORIGIN": "https://craftcode.pages.dev"
+        "TOKEN_TTL_SECONDS": "31536000",
+        "APP_ORIGIN": "https://craftcode-website.pages.dev",
+        // Accounts allowed to open the web admin panel (maintenance mode).
+        "ADMIN_EMAILS": "bddjf00@gmail.com",
+        // Discord verification auto-grant on Discord sign-in (bot token is a secret).
+        "DISCORD_GUILD_ID": "1582045372056997930",
+        "DISCORD_VERIFIED_ROLE_ID": "1582603481397723216"
       },
       "d1_databases": [
         {
@@ -33,8 +37,13 @@
       "account_id": "4a83a7fcb8671a06b5ce1d4632db1cf9",
       "vars": {
         "STAGE": "production",
-        "TOKEN_TTL_SECONDS": "7776000",
-        "APP_ORIGIN": "https://craftcode.pages.dev"
+        "TOKEN_TTL_SECONDS": "31536000",
+        "APP_ORIGIN": "https://craftcode-website.pages.dev",
+        // Accounts allowed to open the web admin panel (maintenance mode).
+        "ADMIN_EMAILS": "bddjf00@gmail.com",
+        // Discord verification auto-grant on Discord sign-in (bot token is a secret).
+        "DISCORD_GUILD_ID": "1582045372056997930",
+        "DISCORD_VERIFIED_ROLE_ID": "1582603481397723216"
       },
       "d1_databases": [
         {

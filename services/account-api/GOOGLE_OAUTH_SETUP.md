@@ -1,4 +1,4 @@
-# Configuración de Google OAuth (CraftCode account API)
+# Configuración de OAuth (Google y Discord)
 
 Prerrequisito: el código de OAuth ya está implementado y commiteado
 (`services/account-api/src/oauth.ts`, migración `0003_oauth.sql`, endpoints
@@ -36,12 +36,12 @@ Desde `services/account-api/`:
 
 ```bash
 # secret (te pide el valor; no se guarda en el repo)
+wrangler secret put OAUTH_GOOGLE_CLIENT_ID --env production
 wrangler secret put OAUTH_GOOGLE_CLIENT_SECRET --env production
+wrangler secret put OAUTH_GOOGLE_CLIENT_ID --env dev
 wrangler secret put OAUTH_GOOGLE_CLIENT_SECRET --env dev
 
-# client ID y origen del frontend (variables; si prefieres editar wrangler.jsonc)
-wrangler var put OAUTH_GOOGLE_CLIENT_ID --env production
-wrangler var put APP_ORIGIN --env production
+# APP_ORIGIN ya está en wrangler.jsonc; no se guarda aquí.
 
 # ídem para --env dev si desplegas dev
 ```
@@ -49,7 +49,7 @@ wrangler var put APP_ORIGIN --env production
 - `OAUTH_GOOGLE_CLIENT_ID` = el Client ID que copiaste.
 - `APP_ORIGIN` = origen **real** donde se sirve `dashboard.html` (ej.
   `https://craftcode-website.pages.dev` o tu dominio custom). En `wrangler.jsonc`
-  hoy es un placeholder `https://craftcode.pages.dev`.
+  ya apunta a `https://craftcode-website.pages.dev`.
 - El secret NUNCA va en `wrangler.jsonc`.
 
 ## 3. Migración D1 (una vez por entorno)
@@ -79,10 +79,34 @@ Tras el deploy, la URL del Worker (para el redirect URI del paso 1) es:
 - En el dashboard, el botón "Iniciar con Google" debe aparecer y redirigir a Google.
 - Al completar el consentimiento, vuelve a `/dashboard.html#auth=<token>` y entra.
 
+## 6. Discord (opcional)
+
+1. Discord Developer Portal → tu aplicación → **OAuth2** → *URIs de redirección
+   autorizados*. Añade exactamente:
+   ```
+   https://craftcode-account-api-production.bddjf00.workers.dev/auth/discord/callback
+   https://craftcode-account-api-dev.bddjf00.workers.dev/auth/discord/callback
+   ```
+2. Copia el **Client ID** y el **Client Secret** de la misma app.
+3. Desde `services/account-api/`:
+   ```bash
+   wrangler secret put OAUTH_DISCORD_CLIENT_ID --env production
+   wrangler secret put OAUTH_DISCORD_CLIENT_SECRET --env production
+   wrangler secret put OAUTH_DISCORD_CLIENT_ID --env dev
+   wrangler secret put OAUTH_DISCORD_CLIENT_SECRET --env dev
+   ```
+4. El proveedor aparece en `/auth/providers` solo cuando están definidos **el ID y
+   el secret**. El scope solicitado es `identify email`.
+5. Si reinicias el secret en el portal de Discord, actualiza también el secret del
+   flujo de verificación en Pages, o dejará de funcionar:
+   ```bash
+   wrangler pages secret put DISCORD_CLIENT_SECRET --project-name craftcode-website
+   ```
+
 ## Notas
 
-- Discord queda preparado pero inactivo: se habilita solo al definir
-  `OAUTH_DISCORD_CLIENT_ID` (y su secret) y añadir su redirect URI.
+- Discord queda preparado pero inactivo: se habilita solo con
+  `OAUTH_DISCORD_CLIENT_ID` **y** `OAUTH_DISCORD_CLIENT_SECRET` más su redirect URI.
 - Los usuarios email/contraseña ya existentes tienen `email_verified=0`, así que su
   primer enlace con Google pedirá confirmación (según la regla del plan). Para
   auto-enlace inmediato habría que verificar emails de usuarios de contraseña.

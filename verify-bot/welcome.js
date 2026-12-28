@@ -1,79 +1,136 @@
 require("dotenv").config();
-const { Client, GatewayIntentBits, ChannelType } = require("discord.js");
+const { Client, GatewayIntentBits, Events, EmbedBuilder } = require("discord.js");
 
-const TOKEN = process.env.DISCORD_BOT_TOKEN;
-const GUILD_ID = "1582045372056997930";
-const ANNOUNCE_CHANNEL_ID = "1582600253951975444";
-const WELCOME_CHANNEL_NAME = "welcome";
+const WELCOME_CHANNEL_ID = process.env.WELCOME_CHANNEL_ID || "1584461052605763725";
 const VERIFY_URL = process.env.VERIFY_URL || "https://craftcode-website.pages.dev/verify/start";
+const WEBSITE_URL = process.env.WEBSITE_URL || "https://craftcode-website.pages.dev/";
 
-const client = new Client({ intents: [GatewayIntentBits.Guilds] });
+function buildWelcome(member) {
+  const name = member.displayName || member.user?.username || "miembro";
+  const embed = new EmbedBuilder()
+    .setTitle(`¡Bienvenido/a, ${name}! 🎉`)
+    .setDescription(
+      [
+        `¡Felicidades por unirte a la comunidad **CraftCode**, <@${member.id}>! 🎉`,
+        "",
+        "Aquí creamos código con IA, compartimos proyectos y te ayudamos a empezar.",
+      ].join("\n"),
+    )
+    .setColor(0xf4a15b)
+    .addFields(
+      {
+        name: "🚀 Primeros pasos",
+        value: [
+          `1. **Regístrate en la web** con Discord en ${VERIFY_URL} y recibe el rol Registrado.`,
+          `2. **Descarga CraftCode** en ${WEBSITE_URL}.`,
+          "3. **Cuéntanos qué estás construyendo** en el chat del servidor.",
+        ].join("\n"),
+      },
+      {
+        name: "💡 Consejo",
+        value: "CraftCode incluye Auto Free con Nvidia, dictado por voz, diagramas y Discord RPC. Pregunta si necesitas ayuda.",
+      },
+    )
+    .setFooter({ text: "CraftCode · Bienvenida" })
+    .setTimestamp();
 
-const welcomeMessage = `
-# 🎉 ¡CraftCode ya está funcionando!
+  const avatar = member.user?.displayAvatarURL?.({ size: 128 });
+  if (avatar) embed.setThumbnail(avatar);
 
-CraftCode está listo en este servidor y funciona con **API free (modelos gratuitos)**.
-
-## 🔑 Genera tus claves de API (gratis)
-
-Crea tus claves (una por proveedor). Estas son gratuitas:
-
-- **Google (Gemini):** https://makersuite.google.com/app/apikey
-- **Groq:** https://console.groq.com/keys
-- **OpenRouter:** https://openrouter.ai/settings/keys (modelos gratuitos)
-
-> Cada clave es personal y solo tú debes usarla. No compartas tus claves.
-
-## 📋 Pasos para empezar
-
-1. **Verifica tu cuenta:** usa el botón "Verificarme" del anuncio de verificación para obtener el rol y acceder a los canales.
-2. **Genera tus claves:** entra a los links de arriba y crea una clave por cada proveedor gratuito que quieras usar.
-3. **Configura CraftCode:** abre CraftCode, ve a Ajustes → Proveedores/Modelos y pega tus claves de API.
-4. **¡Empieza!** crea una sesión y empieza a chatear.
-
-¿Problemas? Contacta al administrador del servidor.
-`.trim();
-
-client.once("ready", async (c) => {
-  console.log(`Conectado como ${c.user.tag}`);
-  const guild = c.guilds.cache.get(GUILD_ID);
-  if (!guild) {
-    console.error(`No se encontró el servidor ${GUILD_ID}`);
-    process.exit(1);
-  }
-
-  let welcome = guild.channels.cache.find(
-    (ch) => ch.name === WELCOME_CHANNEL_NAME && ch.type === ChannelType.GuildText,
-  );
-  if (!welcome) {
-    welcome = await guild.channels.create({
-      name: WELCOME_CHANNEL_NAME,
-      type: ChannelType.GuildText,
-      reason: "Canal de bienvenida de CraftCode",
-    });
-    console.log("Canal welcome creado:", welcome.id);
-  } else {
-    console.log("Canal welcome ya existe:", welcome.id);
-  }
-
-  const channel = guild.channels.cache.get(ANNOUNCE_CHANNEL_ID);
-  if (!channel || !channel.isTextBased()) {
-    console.error(`Canal de anuncio ${ANNOUNCE_CHANNEL_ID} no encontrado`);
-    process.exit(1);
-  }
-
-  await channel.send({ content: welcomeMessage });
-  console.log("Anuncio publicado en", channel.id);
-  process.exit(0);
-});
-
-client.on("error", (err) => {
-  console.error("Error del cliente", err);
-  process.exit(1);
-});
-
-if (TOKEN) client.login(TOKEN);
-else {
-  console.error("Falta DISCORD_BOT_TOKEN en .env");
-  process.exit(1);
+  return { content: `<@${member.id}>`, embeds: [embed] };
 }
+
+function buildDirectWelcome(member) {
+  const name = member.displayName || member.user?.username || "miembro";
+  const embed = new EmbedBuilder()
+    .setTitle(`¡Bienvenido/a a CraftCode, ${name}!`)
+    .setDescription(
+      [
+        `Gracias por unirte al Discord de **CraftCode**, <@${member.id}>.`,
+        "",
+        "Estos son tus primeros pasos:",
+      ].join("\n"),
+    )
+    .setColor(0xf4a15b)
+    .addFields(
+      { name: "1 · Regístrate con Discord", value: `Entra en ${VERIFY_URL}, inicia sesión con Discord y recibe el rol Registrado.` },
+      { name: "2 · Descarga CraftCode", value: `Windows x64 en ${WEBSITE_URL}` },
+      { name: "3 · Elige tus roles", value: "Pasa por #roles y elige tus intereses." },
+      { name: "4 · ¿Necesitas ayuda?", value: "Abre un ticket privado en #abrir-ticket y el staff te responde." },
+    )
+    .setFooter({ text: "CraftCode · Bienvenida" })
+    .setTimestamp();
+
+  const avatar = member.user?.displayAvatarURL?.({ size: 128 });
+  if (avatar) embed.setThumbnail(avatar);
+
+  return { embeds: [embed] };
+}
+
+async function sendWelcome(client, member, channelId = WELCOME_CHANNEL_ID) {
+  let channel = await client.channels.fetch(channelId).catch(() => null);
+  if ((!channel || !channel.isTextBased()) && member.guild) {
+    // Fallback: use the #bienvenida channel created by the server setup.
+    channel = member.guild.channels.cache.find((item) => item.isTextBased?.() && item.name === "bienvenida") ?? null;
+  }
+  if (!channel || !channel.isTextBased()) {
+    console.error(`Canal de bienvenida ${channelId} no encontrado o no es de texto`);
+    return false;
+  }
+  await channel.send(buildWelcome(member));
+  return true;
+}
+
+/** Sends the welcome embed by DM. Fails silently when the member has DMs closed. */
+async function sendDirectWelcome(member) {
+  if (!member?.user || member.user.bot) return false;
+  try {
+    await member.send(buildDirectWelcome(member));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Sends the congrats message and the private welcome every time a member joins the server. */
+function registerWelcome(client, channelId = WELCOME_CHANNEL_ID) {
+  client.on(Events.GuildMemberAdd, (member) => {
+    void sendWelcome(client, member, channelId)
+      .then((ok) => {
+        if (ok) console.log(`Bienvenida enviada a ${member.user?.tag ?? member.id}`);
+      })
+      .catch((error) => console.error("No se pudo enviar la bienvenida", error));
+    void sendDirectWelcome(member).then((ok) => {
+      if (ok) console.log(`DM de bienvenida enviado a ${member.user?.tag ?? member.id}`);
+    });
+  });
+}
+
+async function main() {
+  const token = process.env.DISCORD_BOT_TOKEN;
+  if (!token) {
+    console.error("Falta DISCORD_BOT_TOKEN en .env");
+    process.exit(1);
+  }
+
+  const client = new Client({
+    intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers],
+  });
+
+  registerWelcome(client);
+
+  client.once(Events.ClientReady, (c) => {
+    console.log(`Bot de bienvenida conectado como ${c.user.tag}`);
+  });
+
+  client.on(Events.Error, (err) => console.error("Error del cliente", err));
+
+  await client.login(token).catch((error) => {
+    console.error("No se pudo iniciar sesión. Activa Server Members Intent en el portal de Discord.", error);
+    process.exit(1);
+  });
+}
+
+if (require.main === module) void main();
+
+module.exports = { buildWelcome, buildDirectWelcome, registerWelcome, sendWelcome, sendDirectWelcome };

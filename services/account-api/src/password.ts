@@ -45,6 +45,18 @@ function timingSafeEqual(a: Uint8Array, b: Uint8Array): boolean {
   return diff === 0
 }
 
+export type PasswordProblem = "missing" | "too_short" | "too_long" | "needs_letter" | "needs_number"
+
+/** Registration and password changes require 8-128 characters with at least one letter and one digit. */
+export function passwordProblem(password: string): PasswordProblem | null {
+  if (!password) return "missing"
+  if (password.length < 8) return "too_short"
+  if (password.length > 128) return "too_long"
+  if (!/[A-Za-z]/.test(password)) return "needs_letter"
+  if (!/[0-9]/.test(password)) return "needs_number"
+  return null
+}
+
 export async function hashPassword(password: string): Promise<string> {
   const salt = crypto.getRandomValues(new Uint8Array(SALT_LENGTH))
   const key = await deriveKey(password, salt, ITERATIONS)

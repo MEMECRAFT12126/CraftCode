@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test"
-import { hashPassword, verifyPassword } from "../src/password"
+import { hashPassword, passwordProblem, verifyPassword } from "../src/password"
 
 describe("password hashing", () => {
   it("round-trips a password", async () => {
@@ -31,5 +31,17 @@ describe("password hashing", () => {
   it("rejects malformed hashes", async () => {
     expect(await verifyPassword("x", "not-a-hash")).toBe(false)
     expect(await verifyPassword("x", "pbkdf2_sha256$abc$@@@$$$")).toBe(false)
+  })
+})
+
+describe("password policy", () => {
+  it("requires 8-128 characters with a letter and a number", () => {
+    expect(passwordProblem("")).toBe("missing")
+    expect(passwordProblem("short1")).toBe("too_short")
+    expect(passwordProblem("onlyletters")).toBe("needs_number")
+    expect(passwordProblem("12345678")).toBe("needs_letter")
+    expect(passwordProblem("a".repeat(129) + "1")).toBe("too_long")
+    expect(passwordProblem("craftcode1")).toBeNull()
+    expect(passwordProblem("A1b2C3d4")).toBeNull()
   })
 })

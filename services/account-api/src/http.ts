@@ -1,11 +1,11 @@
-export const JSON_HEADERS = { "content-type": "application/json; charset=utf-8" }
+export const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
 
 // Bearer tokens are not cookies, so wildcard origin is safe here. If the API ever starts
 // using cookies, replace this with an explicit allow-list and `Access-Control-Allow-Credentials`.
 export function corsHeaders(): Record<string, string> {
   return {
     "access-control-allow-origin": "*",
-    "access-control-allow-methods": "GET, POST, OPTIONS",
+    "access-control-allow-methods": "GET, POST, PUT, DELETE, OPTIONS",
     "access-control-allow-headers": "Authorization, Content-Type",
   }
 }
