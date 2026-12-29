@@ -13,7 +13,7 @@ for drawing the graphics. You (the agent) are the editor: you decide the cuts an
 `SKILL` below means this skill's folder (the one containing this file). If your tool did not tell you where
 it is, look for the first of these that contains `scripts/render.py`: `~/.claude/skills/ai-video-editor`,
 `~/.config/opencode/skills/ai-video-editor`, `~/.agents/skills/ai-video-editor`, or the same names
-under `.claude/skills`, `.opencode/skills` or `.agents/skills` in the current project. Run scripts with the Python the user has
+under `.claude/skills`, `.CraftCode/skills` or `.agents/skills` in the current project. Run scripts with the Python the user has
 (`python` on Windows, usually `python3` on macOS/Linux). Quote paths: video paths often contain spaces.
 Every script prints JSON or a short report; read it before the next step.
 

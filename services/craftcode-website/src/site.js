@@ -14,6 +14,31 @@ menuButton?.addEventListener("click", () => setMenu(!navigation?.classList.conta
 
 navigation?.querySelectorAll("a").forEach((link) => link.addEventListener("click", () => setMenu(false)))
 
+function normalizePath(value) {
+  let clean = value || "/"
+  while (clean.length > 1 && clean.endsWith("/")) clean = clean.slice(0, -1)
+  return clean || "/"
+}
+
+function markCurrentTab() {
+  if (!navigation) return
+  const current = normalizePath(location.pathname)
+  for (const link of navigation.querySelectorAll("a")) {
+    const href = link.getAttribute("href")
+    if (!href || !href.startsWith("/")) continue
+    const target = normalizePath(href)
+    const active = target === "/" ? current === "/" : current === target || current.startsWith(target + "/")
+    if (active) link.setAttribute("aria-current", "page")
+    else link.removeAttribute("aria-current")
+  }
+}
+
+markCurrentTab()
+
+window.addEventListener("resize", () => {
+  if (window.innerWidth > 1180 && navigation?.classList.contains("open")) setMenu(false)
+})
+
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && navigation?.classList.contains("open")) setMenu(false)
 })

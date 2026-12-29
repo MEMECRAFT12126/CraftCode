@@ -21,7 +21,6 @@ if (returnParam && returnParam.startsWith("opencode://account/auth")) {
 let handoffReturn = returnParam || localStorage.getItem(HANDOFF_RETURN_KEY)
 const handoffWeb = params.get("handoff") === "web"
 
-const MAX_RENDERED_MESSAGES = 100
 const MESSAGE_POLL_MS = 4000
 const LIST_POLL_MS = 5000
 const BASE_TITLE = document.title
@@ -96,6 +95,7 @@ const streakStatus = document.querySelector("#streak-status")
 const transcriptPanel = document.querySelector("#transcript-panel")
 const transcriptTitle = document.querySelector("#transcript-title")
 const transcriptMeta = document.querySelector("#transcript-meta")
+const transcriptWorking = document.querySelector("#transcript-working")
 const transcriptMessages = document.querySelector("#transcript-messages")
 const clearSessionButton = document.querySelector("#clear-session")
 const messageForm = document.querySelector("#message-form")
@@ -134,6 +134,7 @@ let pendingConfirmNonce = null
 let usage = null
 let usageTimer = null
 let outgoing = []
+let workingDetail = ""
 
 function el(tag, className, text) {
   const node = document.createElement(tag)
@@ -337,6 +338,150 @@ function roleLabel(role) {
   }
 }
 
+function isWorkingRole(role) {
+  return role === "user" || role === "assistant" || role === "compaction" || role === "synthetic"
+}
+
+// Tras enviar un prompt, el mensaje tarda unos segundos en sincronizarse. Mantenemos
+// la sesion bloqueada como "trabajando" hasta que el servidor lo confirme.
+const PENDING_WORK_MS = 45000
+const WORKING_WINDOW_MS = 10 * 60 * 1000
+let pendingWork = null
+
+function sessionKey(session) {
+  return `${session.device_id}:${session.session_id}`
+}
+
+function sessionIsWorking(session) {
+  if (!session) return false
+  if (session.working) return true
+  return Boolean(pendingWork && pendingWork.key === sessionKey(session) && pendingWork.until > Date.now())
+}
+
+const TOOL_LABELS = {
+  bash: "Terminal",
+  shell: "Terminal",
+  read: "Leer archivo",
+  edit: "Editar archivo",
+  write: "Escribir archivo",
+  glob: "Buscar archivos",
+  grep: "Buscar texto",
+  list: "Listar carpeta",
+  ls: "Listar carpeta",
+  webfetch: "Leer página",
+  websearch: "Buscar en web",
+  search: "Buscar en web",
+  task: "Subagente",
+  todowrite: "Plan de tareas",
+  todoread: "Leer plan",
+  apply_patch: "Aplicar cambios",
+  patch: "Aplicar cambios",
+  question: "Preguntar",
+  skill: "Skill",
+}
+
+function toolLabel(name) {
+  if (!name) return "Herramienta"
+  const raw = String(name)
+  const key = raw.toLowerCase()
+  if (TOOL_LABELS[key]) return TOOL_LABELS[key]
+  const clean = raw.replace(/^mcp__?/i, "").replace(/[_-]+/g, " ").trim()
+  return clean ? clean.charAt(0).toUpperCase() + clean.slice(1) : "Herramienta"
+}
+
+function statusLabel(status) {
+  if (status === "completed") return "completado"
+  if (status === "error") return "error"
+  if (status === "pending" || status === "running") return "en curso"
+  if (status === "stale") return "sin terminar"
+  return status ? String(status) : "en curso"
+}
+
+function formatDuration(ms) {
+  if (!Number.isFinite(ms) || ms <= 0) return ""
+  if (ms < 1000) return "< 1 s"
+  if (ms < 60000) return `${(ms / 1000).toLocaleString("es-ES", { maximumFractionDigits: 1 })} s`
+  const minutes = Math.floor(ms / 60000)
+  const seconds = Math.round((ms % 60000) / 1000)
+  return seconds > 0 ? `${minutes} min ${seconds} s` : `${minutes} min`
+}
+
+function formatTokens(value) {
+  const total = Number(value) || 0
+  if (total >= 1000000) return `${(total / 1000000).toLocaleString("es-ES", { maximumFractionDigits: 1 })} M`
+  if (total >= 1000) return `${(total / 1000).toLocaleString("es-ES", { maximumFractionDigits: 1 })} k`
+  return String(total)
+}
+
+function providerName(id) {
+  if (!id) return ""
+  return String(id) === "opencode" ? "CraftCode" : String(id)
+}
+
+const VARIANT_LABELS = { minimal: "mínimo", low: "bajo", medium: "medio", high: "alto", max: "máximo", xhigh: "muy alto" }
+
+function modelLabel(model) {
+  if (!model) return ""
+  if (typeof model !== "object") return providerName(model)
+  const id = typeof model.id === "string" ? model.id : ""
+  const provider = providerName(model.providerID)
+  const rawVariant = model.variant ? String(model.variant) : ""
+  const variant = rawVariant ? ` · ${VARIANT_LABELS[rawVariant.toLowerCase()] ?? rawVariant}` : ""
+  if (!id) return provider
+  return provider && provider !== id && provider !== "CraftCode" ? `${provider} / ${id}${variant}` : `${id}${variant}`
+}
+
+function cleanLine(value, max = 110) {
+  const text = String(value ?? "").replace(/\s+/g, " ").trim()
+  return text.length > max ? `${text.slice(0, max).trimEnd()}…` : text
+}
+
+function partDuration(part) {
+  const time = part?.data?.time
+  if (!time || typeof time !== "object") return 0
+  const start = Number(time.created ?? time.start ?? 0)
+  const end = Number(time.completed ?? time.end ?? 0)
+  return start > 0 && end >= start ? end - start : 0
+}
+
+function toolSnippet(data) {
+  const state = data?.state ?? {}
+  const input = state.input && typeof state.input === "object" ? state.input : {}
+  const candidate =
+    state.title ??
+    input.command ??
+    input.path ??
+    input.filePath ??
+    input.file_path ??
+    input.pattern ??
+    input.url ??
+    input.query ??
+    input.description ??
+    input.prompt ??
+    input.name ??
+    ""
+  return cleanLine(typeof candidate === "string" ? candidate : summarize(candidate), 90)
+}
+
+function liveActivityText(messages) {
+  const runMessages = []
+  for (let i = messages.length - 1; i >= 0; i--) {
+    if (messages[i].role !== "assistant") break
+    runMessages.unshift(messages[i])
+  }
+  const parts = runMessages
+    .flatMap((message) => messageParts(message))
+    .filter((part) => part.type === "tool" || part.type === "reasoning")
+  if (parts.length === 0) return ""
+  const part = parts[parts.length - 1]
+  let text = "Razonando"
+  if (part.type === "tool") {
+    const snippet = cleanLine(toolSnippet(part.data), 48)
+    text = `${toolLabel(part.data?.name)}${snippet ? ` · ${snippet}` : ""}`
+  }
+  return `${text} · paso ${parts.length}`
+}
+
 function summarize(value) {
   if (typeof value === "string") return value
   if (value === undefined || value === null) return ""
@@ -370,32 +515,81 @@ function partDetails(summary, body, emptyMessage = "Sin contenido") {
 }
 
 function toolDetails(data) {
-  const name = typeof data?.name === "string" ? data.name : "herramienta"
+  const rawName = typeof data?.name === "string" ? data.name : "herramienta"
+  const label = toolLabel(rawName)
   const state = data?.state ?? {}
   const status = typeof state.status === "string" ? state.status : "en curso"
-  const details = el("details", "part")
-  details.append(el("summary", undefined, `Herramienta: ${name} · ${status}`))
+  const duration = partDuration(data)
+  const details = el("details", "part tool-part")
+  const summary = el("summary")
+  const nameEl = el("span", "part-name", label)
+  if (label.toLowerCase() !== rawName.toLowerCase()) nameEl.title = rawName
+  summary.append(nameEl)
+  const snippetText = toolSnippet(data)
+  if (snippetText) summary.append(el("span", "part-snippet", snippetText))
+  const metaBits = [statusLabel(status)]
+  if (duration > 0) metaBits.push(formatDuration(duration))
+  summary.append(el("span", `part-state is-${status}`, metaBits.join(" · ")))
+  details.append(summary)
   const body = el("div", "part-body")
   const input = summarize(state.input)
   const output = summarize(state.output ?? state.content)
+  const error = summarize(state.error)
   if (input) {
     body.append(el("div", "meta", "Entrada"), preBlock(input))
+  }
+  if (error) {
+    body.append(el("div", "meta", "Error"), preBlock(error))
   }
   if (output) {
     body.append(el("div", "meta", "Salida"), preBlock(output))
   }
-  if (!input && !output) body.append(preBlock("Sin detalles"))
+  if (!input && !output && !error) body.append(preBlock("Sin detalles"))
   details.append(body)
   return details
 }
 
+function reasoningDetails(data) {
+  const text = typeof data?.text === "string" ? data.text : ""
+  const duration = partDuration(data)
+  const details = el("details", "part reasoning-part")
+  const summary = el("summary")
+  summary.append(el("span", "part-name", "Razonamiento"))
+  const preview = cleanLine(text, 120)
+  if (preview) summary.append(el("span", "part-snippet", preview))
+  if (duration > 0) summary.append(el("span", "part-state", formatDuration(duration)))
+  details.append(summary)
+  const body = el("div", "part-body")
+  body.append(el("pre", undefined, text || "Sin contenido"))
+  details.append(body)
+  return details
+}
+
+function messageParts(message) {
+  const synced = Array.isArray(message.parts) ? message.parts : []
+  if (synced.length > 0) {
+    return synced.map((part) => {
+      if (!part || typeof part !== "object") return { type: "part", data: part }
+      if (part.data !== undefined) return part
+      return { type: part.type || "part", data: part }
+    })
+  }
+  const inline = Array.isArray(message.data?.content) ? message.data.content : []
+  return inline.map((part) => {
+    if (!part || typeof part !== "object") return { type: "part", data: part }
+    return { type: part.type || "part", data: part }
+  })
+}
+
 function messageText(message) {
   const direct = typeof message.data?.text === "string" ? message.data.text : ""
-  const partTexts = (message.parts ?? [])
+  if (direct.length > 0) return direct
+  const partTexts = messageParts(message)
     .filter((part) => part.type === "text" && typeof part.data?.text === "string")
     .map((part) => part.data.text)
-  if (direct.length > 0) return direct
-  return partTexts.join("\n\n")
+  if (partTexts.length > 0) return partTexts.join(String.fromCharCode(10, 10))
+  if (typeof message.data?.summary === "string") return message.data.summary
+  return ""
 }
 
 const USER_AVATAR_SVG =
@@ -417,13 +611,189 @@ function messageAvatar(role) {
   return avatar
 }
 
+function partElement(part) {
+  if (part.type === "reasoning") return reasoningDetails(part.data)
+  if (part.type === "tool") return toolDetails(part.data)
+  return partDetails(part.type || "Parte", summarize(part.data))
+}
+
 function appendMessageParts(parent, message) {
-  for (const part of message.parts ?? []) {
+  for (const part of messageParts(message)) {
     if (part.type === "text") continue
-    if (part.type === "reasoning") parent.append(partDetails("Razonamiento", part.data?.text))
-    else if (part.type === "tool") parent.append(toolDetails(part.data))
-    else parent.append(partDetails(part.type || "Parte", summarize(part.data)))
+    parent.append(partElement(part))
   }
+}
+
+function activitySummary(parts) {
+  const info = {
+    steps: parts.length,
+    tools: 0,
+    reasoning: 0,
+    duration: 0,
+    toolCounts: new Map(),
+    running: null,
+    lastTool: null,
+    lastReasoning: "",
+    runningReasoning: false,
+  }
+  for (const part of parts) {
+    info.duration += partDuration(part)
+    if (part.type === "tool") {
+      info.tools++
+      const rawName = typeof part.data?.name === "string" ? part.data.name : "herramienta"
+      info.toolCounts.set(rawName, (info.toolCounts.get(rawName) || 0) + 1)
+      info.lastTool = part.data
+      const status = part.data?.state?.status
+      const started = Number(part.time_created ?? part.data?.time?.created) || 0
+      const fresh = started === 0 || Date.now() - started <= WORKING_WINDOW_MS
+      if ((status === "running" || status === "pending") && fresh) info.running = part.data
+    } else if (part.type === "reasoning") {
+      info.reasoning++
+      if (typeof part.data?.text === "string" && part.data.text.trim()) info.lastReasoning = part.data.text
+      const rt = part.data?.time && typeof part.data.time === "object" ? part.data.time : {}
+      const rStarted = Number(rt.created ?? part.time_created) || 0
+      const rDone = Number(rt.completed ?? rt.end) || 0
+      const rFresh = rStarted === 0 || Date.now() - rStarted <= WORKING_WINDOW_MS
+      if (rDone === 0 && rFresh) info.runningReasoning = true
+    }
+  }
+  return info
+}
+
+function activityGroup(parts) {
+  const info = activitySummary(parts)
+  const details = el("details", "part activity")
+  const summary = el("summary")
+  const wrap = el("span", "activity-body")
+
+  const head = el("span", "activity-head")
+  const active = Boolean(info.running || info.runningReasoning)
+  head.append(el("span", "activity-title", active ? "Trabajando ahora" : "Actividad"))
+  const stats = [`${info.steps} ${info.steps === 1 ? "paso" : "pasos"}`]
+  if (info.tools > 0) stats.push(`${info.tools} ${info.tools === 1 ? "herramienta" : "herramientas"}`)
+  if (info.reasoning > 0) stats.push(`${info.reasoning} ${info.reasoning === 1 ? "razonamiento" : "razonamientos"}`)
+  if (info.duration > 0) stats.push(formatDuration(info.duration))
+  head.append(el("span", "activity-count", stats.join(" · ")))
+  wrap.append(head)
+
+  if (info.toolCounts.size > 0) {
+    const toolsLine = el("span", "activity-tools")
+    for (const [rawName, count] of info.toolCounts) {
+      toolsLine.append(el("span", "activity-tool", `${toolLabel(rawName)}${count > 1 ? ` ×${count}` : ""}`))
+    }
+    wrap.append(toolsLine)
+  }
+
+  const current = info.running || info.lastTool
+  if (!info.running && info.runningReasoning) {
+    const line = el("span", "activity-now")
+    line.append(el("span", "activity-now-label", "Ahora"))
+    line.append(el("span", "activity-now-text", "Razonando…"))
+    wrap.append(line)
+  }
+  if (current) {
+    const line = el("span", "activity-now")
+    line.append(el("span", "activity-now-label", info.running ? "Ahora" : "Última acción"))
+    const snippet = toolSnippet(current)
+    const rawStatus = typeof current.state?.status === "string" ? current.state.status : "en curso"
+    const status = (rawStatus === "running" || rawStatus === "pending") && !info.running ? "stale" : rawStatus
+    const text = `${toolLabel(current.name)}${snippet ? ` · ${snippet}` : ""} · ${statusLabel(status)}`
+    line.append(el("span", "activity-now-text", text))
+    line.title = text
+    wrap.append(line)
+  }
+
+  if (info.lastReasoning) {
+    const line = el("span", "activity-thought")
+    line.append(el("span", "activity-now-label", "Razonamiento"))
+    const thought = cleanLine(info.lastReasoning, 160)
+    line.append(el("span", "activity-now-text", thought))
+    line.title = thought
+    wrap.append(line)
+  }
+
+  summary.append(wrap)
+  details.append(summary)
+  const body = el("div", "part-body activity-steps")
+  details.append(body)
+  let filled = false
+  details.addEventListener("toggle", () => {
+    if (!details.open || filled) return
+    filled = true
+    for (const part of parts) body.append(partElement(part))
+  })
+  return details
+}
+
+function renderAssistantRun(run) {
+  const texts = []
+  const parts = []
+  let duration = 0
+  let inputTokens = 0
+  let outputTokens = 0
+  let cost = 0
+  let model = null
+  let agent = ""
+  for (const message of run) {
+    const text = messageText(message)
+    if (text) texts.push(text)
+    for (const part of messageParts(message)) {
+      if (part.type === "text") continue
+      parts.push(part)
+    }
+    const data = message.data && typeof message.data === "object" ? message.data : {}
+    const time = data.time && typeof data.time === "object" ? data.time : {}
+    const started = Number(time.created)
+    const finished = Number(time.completed)
+    if (started > 0 && finished >= started) duration += finished - started
+    const tokens = data.tokens && typeof data.tokens === "object" ? data.tokens : null
+    if (tokens) {
+      inputTokens += Number(tokens.input) || 0
+      outputTokens += Number(tokens.output) || 0
+    }
+    cost += Number(data.cost) || 0
+    if (!model && data.model) model = data.model
+    if (!agent && typeof data.agent === "string") agent = data.agent
+  }
+  if (texts.length === 0 && parts.length === 0) return
+  const wrapper = el("div", "msg assistant")
+  wrapper.append(messageAvatar("assistant"))
+  const content = el("div", "msg-content")
+  const first = formatMessageTime(run[0].time_created)
+  const last = formatMessageTime(run[run.length - 1].time_created)
+  const metaBits = [roleLabel("assistant")]
+  const modelText = modelLabel(model)
+  if (modelText) metaBits.push(modelText)
+  if (agent) metaBits.push(`agente ${agent}`)
+  if (duration > 0) metaBits.push(formatDuration(duration))
+  if (inputTokens > 0 || outputTokens > 0) {
+    metaBits.push(`${formatTokens(inputTokens)} entrada / ${formatTokens(outputTokens)} salida`)
+  }
+  if (cost > 0) metaBits.push(`$${cost.toFixed(cost < 0.01 ? 4 : 2)}`)
+  metaBits.push(first === last ? last : `${first} – ${last}`)
+  content.append(el("div", "meta", metaBits.join(" · ")))
+  if (parts.length > 0) content.append(activityGroup(parts))
+  for (const text of texts) content.append(el("div", "bubble", text))
+  wrapper.append(content)
+  transcriptMessages.append(wrapper)
+}
+
+function systemDetails(message, text) {
+  const details = el("details", "system-details")
+  const summary = el("summary", "system-summary")
+  const description = typeof message.data?.description === "string" ? message.data.description.trim() : ""
+  const lines = text.split(String.fromCharCode(10)).map((line) => line.trim()).filter(Boolean)
+  summary.append(el("span", "system-preview", description || lines[0] || text))
+  const toggle = el("span", "system-toggle", "Ver completo")
+  summary.append(toggle)
+  details.append(summary)
+  const body = el("div", "system-body")
+  body.append(el("pre", undefined, text))
+  details.append(body)
+  details.addEventListener("toggle", () => {
+    toggle.textContent = details.open ? "Ocultar" : "Ver completo"
+  })
+  return details
 }
 
 function renderMessage(message) {
@@ -438,7 +808,10 @@ function renderMessage(message) {
 
   if (role === "system") {
     wrapper.append(el("div", "meta", metaText))
-    if (text) wrapper.append(el("div", "bubble", text))
+    if (text) {
+      const multiline = text.includes(String.fromCharCode(10))
+      wrapper.append(text.length <= 140 && !multiline ? el("div", "bubble", text) : systemDetails(message, text))
+    }
     appendMessageParts(wrapper, message)
     transcriptMessages.append(wrapper)
     return
@@ -466,26 +839,64 @@ function scrollToLatest(smooth) {
   })
 }
 
+function messageFingerprint(message) {
+  const data = message.data && typeof message.data === "object" ? message.data : {}
+  const text = typeof data.text === "string" ? data.text : ""
+  const summary = typeof data.summary === "string" ? data.summary : ""
+  const parts = messageParts(message).map((part) => {
+    const partData = part.data && typeof part.data === "object" ? part.data : {}
+    const partText = typeof partData.text === "string" ? partData.text : ""
+    const partName = typeof partData.name === "string" ? partData.name : ""
+    const status = typeof partData.state?.status === "string" ? partData.state.status : ""
+    let inputLength = ""
+    try { inputLength = partData.state?.input === undefined ? "" : String(JSON.stringify(partData.state.input).length) } catch { inputLength = "x" }
+    let outputLength = ""
+    const output = partData.state?.output ?? partData.state?.content
+    if (typeof output === "string") outputLength = String(output.length)
+    else if (output !== undefined) {
+      try { outputLength = String(JSON.stringify(output).length) } catch { outputLength = "x" }
+    }
+    return `${part.type || ""}:${partName}:${partText.length}:${status}:${inputLength}:${outputLength}`
+  })
+  return [
+    message.message_id || "",
+    message.seq ?? "",
+    message.role || "",
+    message.time_created ?? "",
+    message.pending ? "p" : "",
+    text.length,
+    summary.length,
+    parts.join(","),
+  ].join(":")
+}
+
 function renderMessages(messages, { keepPosition = false } = {}) {
-  const visible = messages.slice(-MAX_RENDERED_MESSAGES)
-  const signature = JSON.stringify({ total: messages.length, visible })
+  const signature = `${messages.length}|${messages.map(messageFingerprint).join("|")}`
   if (signature === transcriptSignature) return
   const wasNearBottom = !keepPosition || nearBottom()
   transcriptSignature = signature
   transcriptMessages.replaceChildren()
 
-  if (visible.length === 0) {
+  if (messages.length === 0) {
     transcriptMessages.append(emptyState("Esta sesión no tiene mensajes sincronizados."))
     return
   }
 
-  if (messages.length > MAX_RENDERED_MESSAGES) {
-    transcriptMessages.append(
-      el("p", "limit-note", `Mostrando los últimos ${MAX_RENDERED_MESSAGES} de ${messages.length} mensajes.`),
-    )
+  let run = []
+  const flushRun = () => {
+    if (run.length === 0) return
+    renderAssistantRun(run)
+    run = []
   }
-
-  for (const message of visible) renderMessage(message)
+  for (const message of messages) {
+    if (message.role === "assistant") {
+      run.push(message)
+      continue
+    }
+    flushRun()
+    renderMessage(message)
+  }
+  flushRun()
   if (wasNearBottom) scrollToLatest(false)
 }
 
@@ -530,8 +941,10 @@ function clearDeviceFilter() {
 function renderSessions() {
   sessionsList.replaceChildren()
   const visible = selectedDeviceId ? sessions.filter((session) => session.device_id === selectedDeviceId) : sessions
-  sessionsCount.textContent =
+  const workingCount = visible.filter((session) => sessionIsWorking(session)).length
+  const countText =
     sessions.length === 0 ? "" : visible.length === sessions.length ? `${sessions.length}` : `${visible.length} de ${sessions.length}`
+  sessionsCount.textContent = countText ? `${countText}${workingCount > 0 ? ` · ${workingCount} trabajando` : ""}` : ""
   sessionsFilter.replaceChildren()
   if (selectedDeviceId) {
     sessionsFilter.hidden = false
@@ -569,13 +982,24 @@ function renderSessions() {
       '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>'
     button.append(icon)
     const main = el("span", "session-main")
-    main.append(el("span", "session-title", session.title || "Sin título"))
+    const titleRow = el("span", "session-title-row")
+    titleRow.append(el("span", "session-title", session.title || "Sin título"))
+    const working = sessionIsWorking(session)
+    const stateBadge = el("span", `session-state ${working ? "working" : "idle"}`, working ? "Trabajando" : "En espera")
+    stateBadge.title = working
+      ? "CraftCode está trabajando en esta sesión."
+      : "CraftCode no está trabajando en esta sesión."
+    titleRow.append(stateBadge)
+    main.append(titleRow)
     main.append(el("span", "session-meta", `${deviceName(session.device_id)} · ${relativeTime(session.time_updated)}`))
     button.append(main)
     const arrow = el("span", "session-arrow", "›")
     arrow.setAttribute("aria-hidden", "true")
     button.append(arrow)
-    button.setAttribute("aria-label", `Abrir sesión: ${session.title || "Sin título"}`)
+    button.setAttribute(
+      "aria-label",
+      `Abrir sesión: ${session.title || "Sin título"} · ${sessionIsWorking(session) ? "trabajando" : "en espera"}`,
+    )
     button.addEventListener("click", () => openTranscript(session))
     sessionsList.append(button)
   }
@@ -650,6 +1074,21 @@ function renderSyncBadge(session) {
     : "Abre CraftCode en tu PC con tu cuenta para que reciba los mensajes."
 }
 
+function applyWorkingState() {
+  const working = sessionIsWorking(activeSession)
+  if (transcriptWorking) transcriptWorking.hidden = !activeSession || !working
+  if (messageInput) {
+    messageInput.disabled = working || sendingMessage
+    messageInput.placeholder = working ? "CraftCode está trabajando en esta sesión…" : "Escribe un mensaje para CraftCode…"
+  }
+  if (sendMessageButton) sendMessageButton.disabled = working || sendingMessage
+  if (!working && composerStatus?.textContent.startsWith("CraftCode está trabajando")) setComposerStatus("")
+  if (working && !sendingMessage) {
+    const detail = workingDetail ? ` · ${workingDetail}` : ""
+    setComposerStatus(`CraftCode está trabajando${detail}. Espera a que termine para enviar otro mensaje.`)
+  }
+}
+
 function renderUsage() {
   if (!usagePanel) return
   if (!usage) {
@@ -720,16 +1159,29 @@ async function refresh(silent = false) {
     const [devicesData, sessionsData] = await Promise.all([api("/devices"), api("/sessions")])
     const nextDevices = devicesData.devices ?? []
     const nextSessions = sessionsData.sessions ?? []
-    const signature = JSON.stringify({ devices: nextDevices, sessions: nextSessions })
+    if (pendingWork && pendingWork.until <= Date.now()) pendingWork = null
+    const signature = JSON.stringify({ devices: nextDevices, sessions: nextSessions, pending: pendingWork?.key ?? null })
     devices = nextDevices
     sessions = nextSessions
     if (selectedDeviceId && !devices.some((device) => device.id === selectedDeviceId)) selectedDeviceId = null
+    if (activeSession) {
+      const current = sessions.find(
+        (session) => session.device_id === activeSession.device_id && session.session_id === activeSession.session_id,
+      )
+      if (current) {
+        activeSession.working = Boolean(current.working)
+        if (current.working && pendingWork?.key === sessionKey(activeSession)) pendingWork = null
+      }
+    }
     if (signature !== listSignature) {
       listSignature = signature
       renderDevices()
       renderSessions()
     }
-    if (activeSession) renderSyncBadge(activeSession)
+    if (activeSession) {
+      applyWorkingState()
+      renderSyncBadge(activeSession)
+    }
     if (!silent) setStatus("")
     startListPolling()
   } catch (error) {
@@ -800,6 +1252,7 @@ function closeTranscript() {
   activeSession = null
   transcriptSignature = ""
   transcriptAssistantCount = null
+  workingDetail = ""
   hideNewResponseNotice()
   document.body.classList.remove("in-transcript", "chat-open")
   transcriptPanel.hidden = true
@@ -809,6 +1262,7 @@ function closeTranscript() {
   transcriptMessages.replaceChildren()
   messageInput.value = ""
   autoGrow()
+  applyWorkingState()
   setComposerStatus("")
   setStatus("")
 }
@@ -819,10 +1273,31 @@ async function loadTranscript(session, silent = false) {
       `/devices/${encodeURIComponent(session.device_id)}/sessions/${encodeURIComponent(session.session_id)}/messages`,
     )
     if (activeSession !== session) return
-    const messages = visibleMessages(data.messages ?? [])
+    const rawMessages = data.messages ?? []
+    const messages = visibleMessages(rawMessages)
     const assistantCount = messages.filter((message) => message.role === "assistant").length
     const hasNewAssistant = silent && transcriptAssistantCount !== null && assistantCount > transcriptAssistantCount
     transcriptAssistantCount = assistantCount
+    if (activeSession) {
+      const lastMessage = rawMessages.length > 0 ? rawMessages[rawMessages.length - 1] : null
+      const lastRole = lastMessage?.role ?? null
+      const lastTime = Number(lastMessage?.time_created) || 0
+      const recent = lastTime === 0 || Date.now() - lastTime <= WORKING_WINDOW_MS
+      const serverWorking = isWorkingRole(lastRole) && recent
+      if (serverWorking && pendingWork?.key === sessionKey(activeSession)) pendingWork = null
+      workingDetail = serverWorking ? liveActivityText(messages) : ""
+      activeSession.working = serverWorking
+      const sessionEntry = sessions.find(
+        (item) => item.device_id === activeSession.device_id && item.session_id === activeSession.session_id,
+      )
+      if (sessionEntry && Boolean(sessionEntry.working) !== serverWorking) {
+        sessionEntry.working = serverWorking
+        const scrollTop = sessionsList.scrollTop
+        renderSessions()
+        sessionsList.scrollTop = scrollTop
+      }
+      applyWorkingState()
+    }
     renderMessages(messages, { keepPosition: silent })
     if (hasNewAssistant) {
       notifyNewResponse()
@@ -840,6 +1315,7 @@ async function openTranscript(session) {
   activeSession = session
   transcriptSignature = ""
   transcriptAssistantCount = null
+  workingDetail = ""
   hideNewResponseNotice()
   document.body.classList.add("in-transcript")
   appView.classList.add("chat-open")
@@ -854,6 +1330,7 @@ async function openTranscript(session) {
   messageInput.value = ""
   autoGrow()
   setComposerStatus("")
+  applyWorkingState()
   setStatus("Cargando transcripción…")
   transcriptMessages.scrollTop = 0
   await loadTranscript(session)
@@ -1030,7 +1507,7 @@ messageInput.addEventListener("input", autoGrow)
 
 messageForm.addEventListener("submit", async (event) => {
   event.preventDefault()
-  if (!activeSession || sendingMessage) return
+  if (!activeSession || sendingMessage || sessionIsWorking(activeSession)) return
   const text = messageInput.value.trim()
   if (!text) return
   sendingMessage = true
@@ -1041,11 +1518,14 @@ messageForm.addEventListener("submit", async (event) => {
       `/devices/${encodeURIComponent(activeSession.device_id)}/sessions/${encodeURIComponent(activeSession.session_id)}/messages`,
       { method: "POST", body: JSON.stringify({ text }) },
     )
+    pendingWork = { key: sessionKey(activeSession), until: Date.now() + PENDING_WORK_MS }
     outgoing.push({
       sessionKey: `${activeSession.device_id}:${activeSession.session_id}`,
       text,
       sentAt: Date.now(),
     })
+    renderSessions()
+    applyWorkingState()
     messageInput.value = ""
     autoGrow()
     setComposerStatus("Enviado a tu PC. La respuesta aparecerá aquí en unos segundos.")
@@ -1064,7 +1544,7 @@ messageForm.addEventListener("submit", async (event) => {
     setStatus(`No se pudo enviar el mensaje: ${error.message}`)
   } finally {
     sendingMessage = false
-    sendMessageButton.disabled = false
+    applyWorkingState()
   }
 })
 

@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#05090d" />
+    <meta name="theme-color" content="#05080f" />
     <meta name="robots" content="index, follow" />
     <meta name="description" content="CraftCode: agentes de IA en tu propia máquina, Auto Free con Nvidia, dictado por voz, diagramas Mermaid, chat web con sesiones en la nube y CraftAuth para licencias y usuarios." />
     <meta property="og:title" content="CraftCode — Crea con intención" />
@@ -11,6 +11,9 @@
     <meta property="og:type" content="website" />
     <link rel="icon" type="image/svg+xml" href="/brand.svg" />
     <link rel="manifest" href="/site.webmanifest" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="/src/style.css" />
     <link rel="stylesheet" href="/src/home.css" />
     <title>CraftCode — Crea con intención</title>
@@ -53,102 +56,117 @@
 
     <main id="contenido">
       <!-- Portada -->
-      <section class="home-hero section-shell" aria-labelledby="hero-title">
-        <div class="home-hero-copy">
-          <p class="eyebrow"><span class="status-dot"></span> Windows x64 + Chat web · Remaster 2026</p>
+      <section class="lp-hero section-shell" aria-labelledby="hero-title">
+        <div class="lp-hero-copy">
+          <p class="eyebrow lp-eyebrow"><span class="status-dot"></span> Windows x64 + Chat web · Remaster 2026</p>
           <h1 id="hero-title">Del primer prompt<br />al <em>código que importa.</em></h1>
-          <p class="home-lead">
+          <p class="lp-lead">
             CraftCode es tu espacio de trabajo con agentes de IA: programan en tus carpetas, dibujan diagramas,
             escuchan tu voz y sincronizan tus sesiones con la nube. <strong>Todo desde tu propia máquina.</strong>
           </p>
-          <div class="home-actions">
-            <a id="hero-download" class="button button-primary button-large" href="/descargar">Descargar CraftCode <span aria-hidden="true">↓</span></a>
-            <a class="button button-quiet button-large" href="/dashboard">Abrir chat web <span aria-hidden="true">→</span></a>
+          <div class="lp-hero-actions">
+            <a id="hero-download" class="button button-primary button-large lp-btn-primary" href="/descargar">Descargar CraftCode <span class="lp-btn-arrow" aria-hidden="true">↓</span></a>
+            <a class="button button-quiet button-large lp-btn-ghost" href="/dashboard">Abrir chat web <span aria-hidden="true">→</span></a>
           </div>
-          <p class="home-alt-link">¿Buscas auth, licencias y usuarios para tu app? <a href="/craftauth">Conoce CraftAuth <span aria-hidden="true">→</span></a></p>
-          <ul class="home-trust" aria-label="Ventajas principales">
-            <li><span class="home-check" aria-hidden="true">✓</span> Windows 10/11 x64</li>
-            <li><span class="home-check" aria-hidden="true">✓</span> Instalador y portable</li>
-            <li><span class="home-check" aria-hidden="true">✓</span> Correo, Google o Discord</li>
-            <li><span class="home-check" aria-hidden="true">✓</span> Auto Free incluido</li>
+          <p class="lp-alt-link">¿Buscas auth, licencias y usuarios para tu app? <a href="/craftauth">Conoce CraftAuth <span aria-hidden="true">→</span></a></p>
+          <ul class="lp-trust" aria-label="Ventajas principales">
+            <li><span class="lp-check" aria-hidden="true">✓</span> Windows 10/11 x64</li>
+            <li><span class="lp-check" aria-hidden="true">✓</span> Instalador y portable</li>
+            <li><span class="lp-check" aria-hidden="true">✓</span> Correo, Google o Discord</li>
+            <li><span class="lp-check" aria-hidden="true">✓</span> Auto Free incluido</li>
           </ul>
         </div>
 
-        <div class="home-visual" aria-label="Vista previa de CraftCode">
-          <div class="home-window">
-            <div class="hw-bar">
-              <span class="hw-dot is-teal"></span><span class="hw-dot is-yellow"></span><span class="hw-dot is-coral"></span>
-              <span class="hw-project">mi-producto</span>
-              <span class="hw-mark">CraftCode · Agente</span>
-            </div>
-            <div class="hw-body">
-              <div class="hw-rail" aria-hidden="true">
-                <span class="hw-rail-logo"><img src="/brand.svg" width="22" height="22" alt="" /></span>
-                <span class="hw-rail-btn is-active">
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-                </span>
-                <span class="hw-rail-btn">
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
-                </span>
-                <span class="hw-rail-btn">
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="6" height="6" rx="1.5"/><rect x="15" y="15" width="6" height="6" rx="1.5"/><path d="M9 6h6v9"/></svg>
-                </span>
-                <span class="hw-rail-sep"></span>
-                <span class="hw-rail-btn">
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-                </span>
+        <div class="lp-hero-visual" role="img" aria-label="Vista previa de CraftCode: el agente trabaja en el proyecto mi-producto">
+          <div class="lp-mock-glow" aria-hidden="true"></div>
+          <div class="lp-mock" aria-hidden="true">
+            <div class="lp-mock-top">
+              <div class="lp-mock-traffic"><span class="is-teal"></span><span class="is-yellow"></span><span class="is-coral"></span></div>
+              <div class="lp-mock-project">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+                <span>mi-producto</span>
               </div>
-              <div class="hw-chat">
-                <div class="hw-chips">
-                  <span class="hw-chip is-accent">Auto Free · Nvidia</span>
-                  <span class="hw-chip">TypeScript detectado</span>
-                  <span class="hw-chip">2 subagentes</span>
+              <div class="lp-mock-tabs"><span class="is-active">Agente</span><span>Diagrama</span><span>Archivos</span></div>
+              <span class="lp-mock-mark">CraftCode · Agente</span>
+            </div>
+            <div class="lp-mock-body">
+              <aside class="lp-mock-side">
+                <p class="lp-mock-side-title">Explorador</p>
+                <ul class="lp-mock-files">
+                  <li class="is-folder"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg> mi-producto</li>
+                  <li class="is-folder is-open"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg> src</li>
+                  <li class="is-folder is-open"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg> api</li>
+                  <li class="is-file is-active"><span class="lp-file-ico">TS</span> tasks.ts</li>
+                  <li class="is-file"><span class="lp-file-ico is-json">{ }</span> package.json</li>
+                  <li class="is-file"><span class="lp-file-ico is-md">MD</span> README.md</li>
+                </ul>
+                <div class="lp-mock-side-foot"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 7v10M8 7h5a5 5 0 0 1 5 5v0"/></svg><span>main</span></div>
+              </aside>
+              <div class="lp-mock-main">
+                <div class="lp-mock-chips">
+                  <span class="lp-chip is-accent"><span class="lp-chip-dot"></span>Auto Free · Nvidia</span>
+                  <span class="lp-chip">TypeScript detectado</span>
+                  <span class="lp-chip">2 subagentes</span>
                 </div>
-                <div class="hw-prompt">Crea una API para gestionar mis tareas y un diagrama de su flujo</div>
-                <div class="hw-reply">
-                  <div class="hw-reply-head">
-                    <img src="/brand.svg" width="20" height="20" alt="" />
-                    <span class="hw-agent">CraftCode</span>
-                    <span class="hw-time">ahora</span>
+                <div class="lp-bubble-user">
+                  <p>Crea una API para gestionar mis tareas y un diagrama de su flujo</p>
+                </div>
+                <div class="lp-bubble-agent">
+                  <div class="lp-agent-head">
+                    <span class="lp-agent-avatar"><img src="/brand.svg" width="20" height="20" alt="" /></span>
+                    <span class="lp-agent-name">CraftCode</span>
+                    <span class="lp-agent-time">ahora</span>
                   </div>
-                  <p>Listo. Estructuré las rutas, añadí validación y pruebas. También dibujé el flujo en Diagramas.</p>
-                  <div class="hw-tools"><span>Explorar archivos</span><span>Crear API</span><span>Generar diagrama</span></div>
-                  <div class="hw-diagram">
-                    <svg viewBox="0 0 420 150" role="img" aria-label="Diagrama de flujo de ejemplo">
+                  <p class="lp-agent-text">Listo. Estructuré las rutas, añadí validación y pruebas. También dibujé el flujo en Diagramas.</p>
+                  <ul class="lp-tools">
+                    <li><span class="lp-tool-check">✓</span>Explorar archivos</li>
+                    <li><span class="lp-tool-check">✓</span>Crear API</li>
+                    <li><span class="lp-tool-check">✓</span>Generar diagrama</li>
+                  </ul>
+                  <div class="lp-diagram">
+                    <div class="lp-diagram-head"><span>Diagrama · flujo de tareas</span><span class="lp-diagram-badge">Mermaid</span></div>
+                    <svg viewBox="0 0 420 150" role="presentation">
                       <defs>
-                        <marker id="hwArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                        <marker id="lpArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
                           <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor" />
                         </marker>
                       </defs>
-                      <path class="dg-edge" d="M118 75 H156" marker-end="url(#hwArrow)" />
-                      <path class="dg-edge" d="M258 52 C286 52 286 38 312 38" marker-end="url(#hwArrow)" />
-                      <path class="dg-edge" d="M258 98 C286 98 286 112 312 112" marker-end="url(#hwArrow)" />
-                      <g class="dg-node is-start"><rect x="14" y="51" width="104" height="48" rx="14" /><text x="66" y="80">Idea</text></g>
-                      <g class="dg-node is-accent"><rect x="156" y="45" width="102" height="60" rx="16" /><text x="207" y="80">CraftCode</text></g>
-                      <g class="dg-node"><rect x="312" y="14" width="96" height="48" rx="14" /><text x="360" y="43">Código</text></g>
-                      <g class="dg-node is-violet"><rect x="312" y="88" width="96" height="48" rx="14" /><text x="360" y="117">Diagrama</text></g>
+                      <path class="lp-dg-edge" d="M118 75 H156" marker-end="url(#lpArrow)" />
+                      <path class="lp-dg-edge" d="M258 52 C286 52 286 38 312 38" marker-end="url(#lpArrow)" />
+                      <path class="lp-dg-edge" d="M258 98 C286 98 286 112 312 112" marker-end="url(#lpArrow)" />
+                      <g class="lp-dg-node is-start"><rect x="14" y="51" width="104" height="48" rx="14" /><text x="66" y="80">Idea</text></g>
+                      <g class="lp-dg-node is-accent"><rect x="156" y="45" width="102" height="60" rx="16" /><text x="207" y="80">CraftCode</text></g>
+                      <g class="lp-dg-node"><rect x="312" y="14" width="96" height="48" rx="14" /><text x="360" y="43">Código</text></g>
+                      <g class="lp-dg-node is-violet"><rect x="312" y="88" width="96" height="48" rx="14" /><text x="360" y="117">Diagrama</text></g>
                     </svg>
                   </div>
                 </div>
-                <div class="hw-composer">
+                <div class="lp-composer">
                   <span>Describe tu siguiente paso…</span>
-                  <span class="hw-composer-actions">
-                    <span class="hw-mic" aria-hidden="true">
+                  <span class="lp-composer-actions">
+                    <span class="lp-mic">
                       <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>
                     </span>
-                    <span class="hw-send" aria-hidden="true">↗</span>
+                    <span class="lp-send">
+                      <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+                    </span>
                   </span>
                 </div>
               </div>
             </div>
+            <div class="lp-mock-status">
+              <span><i class="lp-status-dot"></i> Auto Free · Nvidia</span>
+              <span>TypeScript</span>
+              <span>UTF-8</span>
+            </div>
           </div>
-          <div class="hw-float hw-float-a"><span class="status-dot"></span> Agente trabajando</div>
-          <div class="hw-float hw-float-b"><b>TS</b> RPC · TypeScript</div>
+          <div class="lp-float lp-float-a" aria-hidden="true"><span class="lp-float-dot"></span> Agente trabajando</div>
+          <div class="lp-float lp-float-b" aria-hidden="true"><b>TS</b> RPC · TypeScript</div>
         </div>
       </section>
 
       <!-- Cinta de características -->
-      <div class="ticker" aria-hidden="true">
+      <div class="ticker lp-ticker" aria-hidden="true">
         <div class="ticker-track">
           <span>Agentes en tu carpeta</span><span>Auto Free · Nvidia</span><span>Diagramas Mermaid</span><span>Dictado por voz</span><span>Chat web y móvil</span><span>CraftAuth · Licencias y usuarios</span><span>SDK C# · C++ · JS · Python</span><span>Discord Rich Presence</span><span>5 h/día de modelos incluidos</span>
           <span>Agentes en tu carpeta</span><span>Auto Free · Nvidia</span><span>Diagramas Mermaid</span><span>Dictado por voz</span><span>Chat web y móvil</span><span>CraftAuth · Licencias y usuarios</span><span>SDK C# · C++ · JS · Python</span><span>Discord Rich Presence</span><span>5 h/día de modelos incluidos</span>
@@ -156,268 +174,294 @@
       </div>
 
       <!-- Producto -->
-      <section class="home-section section-shell" id="producto" aria-labelledby="producto-title">
-        <div class="home-head" data-reveal>
+      <section class="lp-section section-shell" id="producto" aria-labelledby="producto-title">
+        <div class="lp-section-head" data-reveal>
           <p class="eyebrow">Todo en un solo lugar</p>
           <h2 id="producto-title">Un taller completo,<br />ordenado por piezas.</h2>
           <p>Agentes, modelos gratis, voz, diagramas, chat web y auth para tus proyectos. Elige la pieza que necesitas y olvídate del resto.</p>
         </div>
 
-        <div class="bento-grid">
-          <article class="bento-card bento-agents">
-            <div class="bento-top">
-              <span class="bento-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>
+        <div class="lp-bento">
+          <article class="lp-feature lp-feature--agents" data-reveal>
+            <div class="lp-feature-top">
+              <span class="lp-icon lp-icon--orange" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>
               </span>
-              <span class="bento-tag">Agentes</span>
+              <span class="lp-tag lp-tag--orange">Agentes</span>
             </div>
             <h3>Trabajan en tu carpeta, no en una pestaña.</h3>
             <p>Señala un proyecto y pide lo que necesitas por texto o voz. El agente lee archivos, propone cambios, ejecuta comandos y te deja decidir antes de tocar nada.</p>
-            <div class="bento-code" aria-hidden="true">
-              <div><i class="c-dim">▸</i> <span class="c-key">leer</span> src/api/tasks.ts</div>
-              <div><i class="c-dim">▸</i> <span class="c-id">crear</span> src/api/tasks.ts</div>
-              <div><i class="c-dim">▸</i> <span class="c-key">ejecutar</span> bun test</div>
-              <div class="is-ok">✓ 12 pruebas correctas</div>
+            <div class="lp-code" aria-hidden="true">
+              <div class="lp-code-bar"><span></span><span></span><span></span><em>api/tasks.ts</em></div>
+              <div class="lp-code-body">
+                <div><i>▸</i> <b>leer</b> src/api/tasks.ts</div>
+                <div><i>▸</i> <b class="is-created">crear</b> src/api/tasks.ts</div>
+                <div><i>▸</i> <b>ejecutar</b> bun test</div>
+                <div class="is-ok"><span>✓</span> 12 pruebas correctas</div>
+              </div>
             </div>
           </article>
 
-          <article class="bento-card bento-auto">
-            <div class="bento-top">
-              <span class="bento-icon is-cyan" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 10-13h-7z"/></svg>
+          <article class="lp-feature lp-feature--auto" data-reveal>
+            <div class="lp-feature-top">
+              <span class="lp-icon lp-icon--cyan" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 10-13h-7z"/></svg>
               </span>
-              <span class="bento-tag is-cyan">Auto Free</span>
+              <span class="lp-tag lp-tag--cyan">Auto Free</span>
             </div>
             <h3>Empieza gratis, sin configurar claves.</h3>
             <p>Auto Free rota entre modelos gratuitos, incluidos los de Nvidia, para que puedas programar desde el primer minuto. Cuando quieras, conecta tu propio proveedor y sigue con tus claves.</p>
-            <div class="provider-chips" aria-hidden="true">
-              <span>Nvidia</span><span>Freebuff</span><span>xKiro</span><span>OpenRouter</span><span>+70 proveedores</span>
+            <div class="lp-provider-chips" aria-hidden="true">
+              <span>Nvidia</span><span>Freebuff</span><span>xKiro</span><span>OpenRouter</span><span class="is-more">+70 proveedores</span>
             </div>
           </article>
 
-          <article class="bento-card">
-            <div class="bento-top">
-              <span class="bento-icon is-violet" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3z"/><path d="M19 11a7 7 0 0 1-14 0"/><path d="M12 18v3"/></svg>
+          <article class="lp-feature lp-feature--voz" data-reveal>
+            <div class="lp-feature-top">
+              <span class="lp-icon lp-icon--violet" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3z"/><path d="M19 11a7 7 0 0 1-14 0"/><path d="M12 18v3"/></svg>
               </span>
-              <span class="bento-tag is-violet">Voz</span>
+              <span class="lp-tag lp-tag--violet">Voz</span>
             </div>
             <h3>Dicta y sigue creando.</h3>
             <p>Habla en vez de escribir. El dictado usa tu API de Nvidia u OpenAI y pasa el texto directo al compositor.</p>
-            <div class="voice-wave" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+            <div class="lp-voice-wave" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
           </article>
 
-          <article class="bento-card">
-            <div class="bento-top">
-              <span class="bento-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="6" height="6" rx="1.5"/><rect x="15" y="15" width="6" height="6" rx="1.5"/><path d="M9 6h6v9"/></svg>
+          <article class="lp-feature lp-feature--diagramas" data-reveal>
+            <div class="lp-feature-top">
+              <span class="lp-icon lp-icon--orange" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="6" height="6" rx="1.5"/><rect x="15" y="15" width="6" height="6" rx="1.5"/><path d="M9 6h6v9"/></svg>
               </span>
-              <span class="bento-tag">Diagramas</span>
+              <span class="lp-tag lp-tag--orange">Diagramas</span>
             </div>
             <h3>Mermaid que se dibuja solo.</h3>
             <p>Pide un flujo, una arquitectura o un mapa mental y míralo en vivo. La IA escribe el Mermaid y tú ajustas lo que quieras.</p>
-            <div class="mini-flow" aria-hidden="true"><span>Idea</span><i>→</i><span class="is-hot">CraftCode</span><i>→</i><span>Diagrama</span></div>
+            <div class="lp-mini-flow" aria-hidden="true"><span>Idea</span><i>→</i><span class="is-hot">CraftCode</span><i>→</i><span>Diagrama</span></div>
           </article>
 
-          <article class="bento-card">
-            <div class="bento-top">
-              <span class="bento-icon is-cyan" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <article class="lp-feature lp-feature--chat" data-reveal>
+            <div class="lp-feature-top">
+              <span class="lp-icon lp-icon--cyan" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
               </span>
-              <span class="bento-tag is-cyan">Chat web</span>
+              <span class="lp-tag lp-tag--cyan">Chat web</span>
             </div>
             <h3>Tu sesión, desde cualquier pantalla.</h3>
             <p>Sincroniza con tu cuenta y continúa desde el navegador o el móvil. Lo que escribes en la web llega a tu PC y la respuesta aparece ahí mismo.</p>
-            <a class="bento-link" href="/dashboard">Abrir chat web <span aria-hidden="true">→</span></a>
+            <a class="lp-card-link" href="/dashboard">Abrir chat web <span aria-hidden="true">→</span></a>
           </article>
 
-          <article class="bento-card bento-craftauth">
-            <div class="bento-top">
-              <span class="bento-icon is-cyan" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2L20 3"/><path d="M16 7l3 3"/><path d="M18.5 4.5l2 2"/></svg>
+          <article class="lp-feature lp-feature--craftauth" data-reveal>
+            <div class="lp-feature-top">
+              <span class="lp-icon lp-icon--mint" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2L20 3"/><path d="M16 7l3 3"/><path d="M18.5 4.5l2 2"/></svg>
               </span>
-              <span class="bento-tag is-craftauth">Craft Company · Nuevo</span>
+              <span class="lp-tag lp-tag--mint">Craft Company · Nuevo</span>
             </div>
             <h3>CraftAuth: licencias y usuarios para tu app.</h3>
             <p>Key auth de Craft Company con credenciales por proyecto, licencias con activaciones, usuarios con contraseña y sesiones. Incluye SDK para JavaScript, C#, C++, Python y una guía paso a paso.</p>
-            <div class="craftauth-keys" aria-hidden="true">
+            <div class="lp-keys" aria-hidden="true">
               <code>pk_live_…</code><code>sk_live_…</code><code>CA-XXXX-XXXX-XXXX-XXXX</code>
             </div>
-            <a class="bento-link" href="/craftauth">Abrir CraftAuth <span aria-hidden="true">→</span></a>
+            <a class="lp-card-link" href="/craftauth">Abrir CraftAuth <span aria-hidden="true">→</span></a>
           </article>
 
-          <article class="bento-card bento-providers">
-            <div class="bento-top">
-              <span class="bento-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h10"/><circle cx="19" cy="17" r="2"/></svg>
+          <article class="lp-feature lp-feature--providers" data-reveal>
+            <div class="lp-feature-top">
+              <span class="lp-icon lp-icon--orange" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h10"/><circle cx="19" cy="17" r="2"/></svg>
               </span>
-              <span class="bento-tag">Proveedores y privacidad</span>
+              <span class="lp-tag lp-tag--orange">Proveedores y privacidad</span>
             </div>
             <h3>Tus modelos. Tus archivos. Tu máquina.</h3>
             <p>Elige entre Nvidia, OpenRouter, OpenAI, Anthropic, DeepSeek y más de 70 proveedores. Los proyectos se quedan en tu computadora; la nube solo guarda el resumen de tus sesiones.</p>
-            <a class="bento-link" href="/proveedores">Ver proveedores <span aria-hidden="true">→</span></a>
+            <a class="lp-card-link" href="/proveedores">Ver proveedores <span aria-hidden="true">→</span></a>
           </article>
         </div>
       </section>
 
       <!-- Mapa del sitio -->
-      <section class="home-section section-shell home-explore" id="explorar" aria-labelledby="explorar-title">
-        <div class="home-head home-head-center" data-reveal>
+      <section class="lp-section section-shell lp-explore" id="explorar" aria-labelledby="explorar-title">
+        <div class="lp-section-head lp-section-head--center" data-reveal>
           <p class="eyebrow">Mapa de CraftCode</p>
           <h2 id="explorar-title">Todo tiene su sitio.</h2>
           <p>Doce accesos directos a cada rincón de la web: producto, planes, comunidad y herramientas.</p>
         </div>
-        <div class="hub-grid">
-          <a class="hub-card" href="/caracteristicas">
-            <span class="hub-number">01</span>
-            <span class="hub-body"><strong>Características</strong><small>Agentes, Auto Free, Dictado, Discord RPC y cola de mensajes.</small></span>
-            <span class="hub-arrow" aria-hidden="true">→</span>
+        <div class="lp-hub-grid">
+          <a class="lp-hub-card" href="/caracteristicas" data-reveal>
+            <span class="lp-hub-num">01</span>
+            <span class="lp-hub-body"><strong>Características</strong><small>Agentes, Auto Free, Dictado, Discord RPC y cola de mensajes.</small></span>
+            <span class="lp-hub-arrow" aria-hidden="true">→</span>
           </a>
-          <a class="hub-card" href="/diagramas">
-            <span class="hub-number">02</span>
-            <span class="hub-body"><strong>Diagramas</strong><small>Mermaid en vivo, generación con IA y biblioteca local.</small></span>
-            <span class="hub-arrow" aria-hidden="true">→</span>
+          <a class="lp-hub-card" href="/diagramas" data-reveal>
+            <span class="lp-hub-num">02</span>
+            <span class="lp-hub-body"><strong>Diagramas</strong><small>Mermaid en vivo, generación con IA y biblioteca local.</small></span>
+            <span class="lp-hub-arrow" aria-hidden="true">→</span>
           </a>
-          <a class="hub-card" href="/proveedores">
-            <span class="hub-number">03</span>
-            <span class="hub-body"><strong>Proveedores</strong><small>Nvidia, Freebuff, OpenRouter, OpenAI, Anthropic y más.</small></span>
-            <span class="hub-arrow" aria-hidden="true">→</span>
+          <a class="lp-hub-card" href="/proveedores" data-reveal>
+            <span class="lp-hub-num">03</span>
+            <span class="lp-hub-body"><strong>Proveedores</strong><small>Nvidia, Freebuff, OpenRouter, OpenAI, Anthropic y más.</small></span>
+            <span class="lp-hub-arrow" aria-hidden="true">→</span>
           </a>
-          <a class="hub-card" href="/skills">
-            <span class="hub-number">04</span>
-            <span class="hub-body"><strong>Skills</strong><small>Capacidades extra: vídeo, diseño, documentos y más.</small></span>
-            <span class="hub-arrow" aria-hidden="true">→</span>
+          <a class="lp-hub-card" href="/skills" data-reveal>
+            <span class="lp-hub-num">04</span>
+            <span class="lp-hub-body"><strong>Skills</strong><small>Capacidades extra: vídeo, diseño, documentos y más.</small></span>
+            <span class="lp-hub-arrow" aria-hidden="true">→</span>
           </a>
-          <a class="hub-card" href="/planes">
-            <span class="hub-number">05</span>
-            <span class="hub-body"><strong>Planes</strong><small>Qué incluye cada plan y cómo se sostiene CraftCode.</small></span>
-            <span class="hub-arrow" aria-hidden="true">→</span>
+          <a class="lp-hub-card" href="/planes" data-reveal>
+            <span class="lp-hub-num">05</span>
+            <span class="lp-hub-body"><strong>Planes</strong><small>Qué incluye cada plan y cómo se sostiene CraftCode.</small></span>
+            <span class="lp-hub-arrow" aria-hidden="true">→</span>
           </a>
-          <a class="hub-card is-featured" href="/craftauth">
-            <span class="hub-number">06</span>
-            <span class="hub-body"><strong>CraftAuth</strong><small>Key auth, licencias y usuarios con SDK y guía paso a paso.</small></span>
-            <span class="hub-arrow" aria-hidden="true">→</span>
+          <a class="lp-hub-card is-featured" href="/craftauth" data-reveal>
+            <span class="lp-hub-num">06</span>
+            <span class="lp-hub-body"><strong>CraftAuth</strong><small>Key auth, licencias y usuarios con SDK y guía paso a paso.</small></span>
+            <span class="lp-hub-arrow" aria-hidden="true">→</span>
           </a>
-          <a class="hub-card is-featured" href="/dashboard">
-            <span class="hub-number">07</span>
-            <span class="hub-body"><strong>Chat web</strong><small>Continúa tus sesiones desde el navegador o el móvil.</small></span>
-            <span class="hub-arrow" aria-hidden="true">→</span>
+          <a class="lp-hub-card is-featured" href="/dashboard" data-reveal>
+            <span class="lp-hub-num">07</span>
+            <span class="lp-hub-body"><strong>Chat web</strong><small>Continúa tus sesiones desde el navegador o el móvil.</small></span>
+            <span class="lp-hub-arrow" aria-hidden="true">→</span>
           </a>
-          <a class="hub-card" href="/descargar">
-            <span class="hub-number">08</span>
-            <span class="hub-body"><strong>Descargar</strong><small>Instalador NSIS y portable para Windows x64.</small></span>
-            <span class="hub-arrow" aria-hidden="true">→</span>
+          <a class="lp-hub-card" href="/descargar" data-reveal>
+            <span class="lp-hub-num">08</span>
+            <span class="lp-hub-body"><strong>Descargar</strong><small>Instalador NSIS y portable para Windows x64.</small></span>
+            <span class="lp-hub-arrow" aria-hidden="true">→</span>
           </a>
-          <a class="hub-card" href="/comunidad">
-            <span class="hub-number">09</span>
-            <span class="hub-body"><strong>Comunidad</strong><small>Discord, niveles, roles y verificación.</small></span>
-            <span class="hub-arrow" aria-hidden="true">→</span>
+          <a class="lp-hub-card" href="/comunidad" data-reveal>
+            <span class="lp-hub-num">09</span>
+            <span class="lp-hub-body"><strong>Comunidad</strong><small>Discord, niveles, roles y verificación.</small></span>
+            <span class="lp-hub-arrow" aria-hidden="true">→</span>
           </a>
-          <a class="hub-card" href="/promocion">
-            <span class="hub-number">10</span>
-            <span class="hub-body"><strong>Promoción</strong><small>Publica tu marca en la web y en la app.</small></span>
-            <span class="hub-arrow" aria-hidden="true">→</span>
+          <a class="lp-hub-card" href="/promocion" data-reveal>
+            <span class="lp-hub-num">10</span>
+            <span class="lp-hub-body"><strong>Promoción</strong><small>Publica tu marca en la web y en la app.</small></span>
+            <span class="lp-hub-arrow" aria-hidden="true">→</span>
           </a>
-          <a class="hub-card" href="/novedades">
-            <span class="hub-number">11</span>
-            <span class="hub-body"><strong>Novedades</strong><small>Lo nuevo del remaster 2026, listo para usar hoy.</small></span>
-            <span class="hub-arrow" aria-hidden="true">→</span>
+          <a class="lp-hub-card" href="/novedades" data-reveal>
+            <span class="lp-hub-num">11</span>
+            <span class="lp-hub-body"><strong>Novedades</strong><small>Lo nuevo del remaster 2026, listo para usar hoy.</small></span>
+            <span class="lp-hub-arrow" aria-hidden="true">→</span>
           </a>
-          <a class="hub-card" href="/preguntas">
-            <span class="hub-number">12</span>
-            <span class="hub-body"><strong>Preguntas</strong><small>Instalación, dictado, diagramas, Discord y Auto Free.</small></span>
-            <span class="hub-arrow" aria-hidden="true">→</span>
+          <a class="lp-hub-card" href="/preguntas" data-reveal>
+            <span class="lp-hub-num">12</span>
+            <span class="lp-hub-body"><strong>Preguntas</strong><small>Instalación, dictado, diagramas, Discord y Auto Free.</small></span>
+            <span class="lp-hub-arrow" aria-hidden="true">→</span>
           </a>
         </div>
       </section>
 
       <!-- Cómo funciona -->
-      <section class="home-section section-shell home-steps" id="como-funciona" aria-labelledby="pasos-title">
-        <div class="home-head" data-reveal>
+      <section class="lp-section section-shell lp-steps-section" id="como-funciona" aria-labelledby="pasos-title">
+        <div class="lp-section-head" data-reveal>
           <p class="eyebrow">Del contexto a la acción</p>
           <h2 id="pasos-title">Cuatro pasos. Cero drama.</h2>
           <p>Empieza pequeño y construye en serio. CraftCode guarda el contexto de tu proyecto para que cada paso cuente.</p>
         </div>
-        <ol class="step-cards">
-          <li class="step-card">
-            <span class="step-card-num">01</span>
-            <h3>Abre tu proyecto</h3>
-            <p>Señala una carpeta existente o crea un espacio nuevo. CraftCode conserva el contexto para que no empieces de cero cada vez.</p>
-          </li>
-          <li class="step-card">
-            <span class="step-card-num">02</span>
-            <h3>Explica qué necesitas</h3>
-            <p>Escribe o dicta una petición concreta en lenguaje natural. El agente revisa archivos, propone cambios y te deja decidir.</p>
-          </li>
-          <li class="step-card">
-            <span class="step-card-num">03</span>
-            <h3>Prueba y entrega</h3>
-            <p>Ejecuta comandos en tu entorno, revisa los resultados y conserva únicamente lo que funciona.</p>
-          </li>
-          <li class="step-card">
-            <span class="step-card-num">04</span>
-            <h3>Sincroniza y continúa</h3>
-            <p>Abre el chat web desde el móvil u otro equipo, lee la conversación y responde. Tu PC recibe el mensaje al instante.</p>
-          </li>
-        </ol>
+        <div class="lp-steps">
+          <div class="lp-steps-track" aria-hidden="true"><span class="lp-steps-fill"></span></div>
+          <ol class="lp-steps-list">
+            <li class="lp-step" style="--i: 0">
+              <div class="lp-step-top">
+                <span class="lp-step-num" aria-hidden="true">01</span>
+              </div>
+              <div class="lp-step-card">
+                <h3>Abre tu proyecto</h3>
+                <p>Señala una carpeta existente o crea un espacio nuevo. CraftCode conserva el contexto para que no empieces de cero cada vez.</p>
+              </div>
+            </li>
+            <li class="lp-step" style="--i: 1">
+              <div class="lp-step-top">
+                <span class="lp-step-num" aria-hidden="true">02</span>
+              </div>
+              <div class="lp-step-card">
+                <h3>Explica qué necesitas</h3>
+                <p>Escribe o dicta una petición concreta en lenguaje natural. El agente revisa archivos, propone cambios y te deja decidir.</p>
+              </div>
+            </li>
+            <li class="lp-step" style="--i: 2">
+              <div class="lp-step-top">
+                <span class="lp-step-num" aria-hidden="true">03</span>
+              </div>
+              <div class="lp-step-card">
+                <h3>Prueba y entrega</h3>
+                <p>Ejecuta comandos en tu entorno, revisa los resultados y conserva únicamente lo que funciona.</p>
+              </div>
+            </li>
+            <li class="lp-step" style="--i: 3">
+              <div class="lp-step-top">
+                <span class="lp-step-num" aria-hidden="true">04</span>
+              </div>
+              <div class="lp-step-card">
+                <h3>Sincroniza y continúa</h3>
+                <p>Abre el chat web desde el móvil u otro equipo, lee la conversación y responde. Tu PC recibe el mensaje al instante.</p>
+              </div>
+            </li>
+          </ol>
+        </div>
       </section>
 
       <!-- Ranking -->
-      <section class="home-section section-shell home-ranking" id="ranking" aria-labelledby="ranking-title">
-        <div class="home-ranking-grid">
-          <div class="home-ranking-copy" data-reveal>
+      <section class="lp-section section-shell lp-ranking" id="ranking" aria-labelledby="ranking-title">
+        <div class="lp-ranking-grid">
+          <div class="lp-ranking-copy" data-reveal>
             <p class="eyebrow">Comunidad · Discord</p>
             <h2 id="ranking-title">Sube de nivel.<br />Compite en el ranking.</h2>
             <p>Cada mensaje en el Discord de CraftCode suma XP. Los niveles son infinitos, el ranking se actualiza solo y al llegar al nivel 100 hay premio.</p>
-            <ul class="home-ranking-points">
-              <li><span aria-hidden="true">✓</span> Ranking en vivo con los miembros más activos.</li>
-              <li><span aria-hidden="true">✓</span> Roles, canales ordenados y verificación de cuenta.</li>
-              <li><span aria-hidden="true">✓</span> Comandos como <code>!rank</code>, <code>!leaderboard</code> y <code>!nivel</code>.</li>
+            <ul class="lp-ranking-points">
+              <li><span class="lp-point-check" aria-hidden="true">✓</span> Ranking en vivo con los miembros más activos.</li>
+              <li><span class="lp-point-check" aria-hidden="true">✓</span> Roles, canales ordenados y verificación de cuenta.</li>
+              <li><span class="lp-point-check" aria-hidden="true">✓</span> Comandos como <code>!rank</code>, <code>!leaderboard</code> y <code>!nivel</code>.</li>
             </ul>
-            <a class="button button-primary" href="/comunidad">Entrar a la comunidad <span aria-hidden="true">→</span></a>
+            <a class="button button-primary lp-btn-primary" href="/comunidad">Entrar a la comunidad <span aria-hidden="true">→</span></a>
           </div>
-          <div class="ranking-panel" data-reveal>
-            <div class="ranking-panel-head">
+          <div class="lp-ranking-panel" data-reveal>
+            <div class="lp-panel-head">
               <div>
-                <span class="ranking-panel-kicker">Top miembros</span>
+                <span class="lp-panel-kicker">Top miembros</span>
                 <h3>Los más activos del Discord</h3>
               </div>
-              <span class="ranking-live"><span class="status-dot"></span> En vivo</span>
+              <span class="lp-live"><span class="status-dot"></span> En vivo</span>
             </div>
-            <div id="leaderboard" class="leaderboard" aria-live="polite">
+            <div id="leaderboard" class="leaderboard lp-leaderboard" aria-live="polite">
               <p class="leaderboard-empty">Cargando ranking…</p>
             </div>
-            <p class="ranking-panel-foot">Niveles infinitos y XP guardada en el servidor. <a href="/comunidad">Cómo participar</a></p>
+            <p class="lp-panel-foot">Niveles infinitos y XP guardada en el servidor. <a href="/comunidad">Cómo participar</a></p>
           </div>
         </div>
       </section>
 
       <!-- Lo esencial -->
-      <section class="home-section section-shell" id="que-es" aria-labelledby="about-title">
-        <div class="about-panel" data-reveal>
-          <div class="about-intro">
+      <section class="lp-section section-shell" id="que-es" aria-labelledby="about-title">
+        <div class="lp-about" data-reveal>
+          <div class="lp-about-intro">
             <p class="eyebrow">Lo esencial</p>
             <h2 id="about-title">¿Qué es CraftCode?</h2>
             <p>CraftCode es una app de escritorio para Windows x64 que convierte ideas en código con agentes de IA. Trabaja sobre tus propias carpetas, con los modelos y proveedores que tú elijas, y sincroniza tus sesiones con tu cuenta para seguirlas desde la web o el móvil.</p>
-            <div class="about-actions">
-              <a class="button button-primary" href="/descargar">Descargar para Windows</a>
-              <a class="button button-quiet" href="/caracteristicas">Ver características</a>
+            <div class="lp-about-actions">
+              <a class="button button-primary lp-btn-primary" href="/descargar">Descargar para Windows</a>
+              <a class="button button-quiet lp-btn-ghost" href="/caracteristicas">Ver características</a>
             </div>
           </div>
-          <div class="about-points">
-            <article class="about-point">
+          <div class="lp-about-points">
+            <article class="lp-about-point">
+              <span class="lp-about-num" aria-hidden="true">01</span>
               <h3>Cómo funciona</h3>
               <p>Abres una carpeta, explicas lo que necesitas por texto o voz y el agente revisa archivos, propone cambios, ejecuta comandos y te deja decidir. Auto Free rota entre modelos gratuitos, incluidos los de Nvidia, para empezar sin configurar claves.</p>
             </article>
-            <article class="about-point">
+            <article class="lp-about-point">
+              <span class="lp-about-num" aria-hidden="true">02</span>
               <h3>Cómo descargarlo</h3>
               <p>Entra en <a href="/descargar">Descargar</a> y baja el instalador NSIS o la versión portable. Al abrir la app por primera vez inicia sesión con correo, Google o Discord; la sesión queda guardada para no pedirla otra vez.</p>
             </article>
-            <article class="about-point">
+            <article class="lp-about-point">
+              <span class="lp-about-num" aria-hidden="true">03</span>
               <h3>Proveedores y privacidad</h3>
               <p>Conecta Nvidia, xKiro, Freebuff, OpenRouter, OpenAI, Anthropic, DeepSeek y más de 70 proveedores. Los proyectos y archivos se quedan en tu computadora; la sincronización solo guarda el resumen de tus sesiones en tu cuenta.</p>
             </article>
-            <article class="about-point">
+            <article class="lp-about-point">
+              <span class="lp-about-num" aria-hidden="true">04</span>
               <h3>Comunidad y CraftAuth</h3>
               <p>En el <a href="/comunidad">Discord</a> puedes mostrar tus proyectos, subir de nivel y competir en el ranking. Y si desarrollas tu propia app, <a href="/craftauth">CraftAuth</a> le añade licencias, usuarios y claves en minutos.</p>
             </article>
@@ -425,41 +469,88 @@
         </div>
       </section>
 
-      <!-- Llamada final -->
-      <section class="home-section section-shell home-cta-section" aria-labelledby="cta-title">
-        <div class="home-cta-band" data-reveal>
-          <div class="home-cta-copy">
+      <!-- Descarga -->
+      <section class="lp-section section-shell lp-download-section" aria-labelledby="cta-title">
+        <div class="lp-download-band" data-reveal>
+          <div class="lp-download-copy">
             <p class="eyebrow">Empieza en tu máquina</p>
             <h2 id="cta-title">Descarga CraftCode<br />para Windows x64.</h2>
             <p>Instalador NSIS y versión portable. Incluye la aplicación de escritorio, el servicio local, Auto Free y la sincronización con tu cuenta.</p>
-            <div class="home-cta-actions">
-              <a class="button button-primary button-large" href="/descargar">Ir a descargas <span aria-hidden="true">→</span></a>
-              <a class="button button-quiet button-large" href="/dashboard">Abrir chat web</a>
+            <div class="lp-download-actions">
+              <a id="lp-installer" class="button button-primary button-large lp-btn-primary" href="/descargar">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 19h16"/></svg>
+                Descargar instalador NSIS
+              </a>
+              <a id="lp-portable" class="button button-quiet button-large lp-btn-ghost" href="/descargar">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>
+                Descargar portable ZIP
+              </a>
+            </div>
+            <div class="lp-download-links">
+              <a class="lp-text-link" href="/descargar">Ir a descargas <span aria-hidden="true">→</span></a>
+              <a class="lp-text-link" href="/dashboard">Abrir chat web <span aria-hidden="true">→</span></a>
+            </div>
+            <p class="lp-download-note">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.2-2.9 7.6-7 9-4.1-1.4-7-4.8-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
+              <span>Sin firma digital. Windows puede mostrar una advertencia de SmartScreen; revisa el origen antes de instalar.</span>
+            </p>
+          </div>
+          <div class="lp-download-visual" aria-hidden="true">
+            <span class="lp-dl-glow"></span>
+            <div class="lp-dl-card">
+              <div class="lp-dl-card-top">
+                <img src="/brand.svg" width="42" height="42" alt="" />
+                <div><strong>CraftCode</strong><span>Windows 10/11 · x64</span></div>
+                <span class="lp-dl-card-tag">Remaster 2026</span>
+              </div>
+              <div class="lp-dl-row is-primary"><span class="lp-dl-ico">↓</span><div><strong>Instalador NSIS</strong><small>Un solo paso</small></div><span class="lp-dl-check">✓</span></div>
+              <div class="lp-dl-row"><span class="lp-dl-ico is-quiet">▣</span><div><strong>Portable ZIP</strong><small>Sin instalador</small></div><span class="lp-dl-check">✓</span></div>
+              <div class="lp-dl-card-foot"><span>Auto Free incluido</span><span>CraftCode · 2026</span></div>
             </div>
           </div>
-          <div class="home-cta-badge" aria-hidden="true">
-            <span class="home-cta-glow"></span>
-            <img src="/brand.svg" width="104" height="104" alt="" />
-            <span class="home-cta-badge-text">CraftCode · 2026</span>
-          </div>
         </div>
-        <ul class="home-cta-facts" aria-label="Detalles de la descarga">
-          <li><strong>Windows 10/11</strong><span>x64</span></li>
-          <li><strong>Instalador NSIS</strong><span>y portable ZIP</span></li>
-          <li><strong>Auto Free</strong><span>empieza sin claves</span></li>
-          <li><strong>Chat web</strong><span>sesiones en la nube</span></li>
+        <ul class="lp-facts" aria-label="Detalles de la descarga">
+          <li>
+            <span class="lp-fact-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></span>
+            <div><strong>Windows 10/11</strong><span>x64</span></div>
+          </li>
+          <li>
+            <span class="lp-fact-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 19h16"/></svg></span>
+            <div><strong>Instalador NSIS</strong><span>y portable ZIP</span></div>
+          </li>
+          <li>
+            <span class="lp-fact-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 10-13h-7z"/></svg></span>
+            <div><strong>Auto Free</strong><span>empieza sin claves</span></div>
+          </li>
+          <li>
+            <span class="lp-fact-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
+            <div><strong>Chat web</strong><span>sesiones en la nube</span></div>
+          </li>
         </ul>
       </section>
     </main>
 
-    <footer class="site-footer section-shell">
-      <div class="footer-grid">
+    <footer class="site-footer section-shell lp-footer">
+      <div class="lp-footer-cta" data-reveal>
+        <div class="lp-footer-cta-copy">
+          <p class="eyebrow">Empieza hoy</p>
+          <h2>Del primer prompt<br />al <em>código que importa.</em></h2>
+        </div>
+        <div class="lp-footer-cta-actions">
+          <a class="button button-primary button-large lp-btn-primary" href="/descargar">Descargar CraftCode <span aria-hidden="true">↓</span></a>
+          <a class="button button-quiet button-large lp-btn-ghost" href="/dashboard">Abrir chat web <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+      <div class="footer-grid lp-footer-grid">
         <div class="footer-brand">
           <a class="brand" href="/" aria-label="CraftCode, inicio">
-            <img src="/brand.svg" width="30" height="30" alt="" />
+            <img src="/brand.svg" width="34" height="34" alt="" />
             <span>Craft<span class="brand-accent">Code</span></span>
           </a>
           <p>Diseñado para crear con intención. Agentes de IA, diagramas y sesiones sincronizadas en tu propia máquina.</p>
+          <div class="lp-footer-badges" aria-hidden="true">
+            <span>Windows x64</span><span>Chat web</span><span>Auto Free</span>
+          </div>
         </div>
         <nav class="footer-col" aria-label="Producto">
           <h2>Producto</h2>
@@ -469,7 +560,12 @@
           <a href="/skills">Skills</a>
           <a href="/planes">Planes</a>
           <a href="/promocion">Promoción</a>
+        </nav>
+        <nav class="footer-col" aria-label="Ecosistema">
+          <h2>Ecosistema</h2>
           <a href="/craftauth">CraftAuth</a>
+          <a href="/craftauth-sdk">CraftAuth SDKs</a>
+          <a href="/dashboard">Chat web</a>
           <a href="/novedades">Novedades</a>
         </nav>
         <nav class="footer-col" aria-label="Recursos">
@@ -482,7 +578,7 @@
         <nav class="footer-col" aria-label="Cuenta">
           <h2>Cuenta</h2>
           <a href="/dashboard">Chat web</a>
-          <a href="opencode/">App</a>
+          <a href="/craftauth-panel">Panel CraftAuth</a>
         </nav>
       </div>
       <div class="footer-bottom">

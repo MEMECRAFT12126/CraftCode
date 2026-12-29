@@ -22,3 +22,7 @@
   Cache-Control: no-cache, must-revalidate
 /craftauth
   Cache-Control: no-cache, must-revalidate
+/craftauth-panel
+  Cache-Control: no-cache, must-revalidate
+/craftauth-sdk
+  Cache-Control: no-cache, must-revalidate

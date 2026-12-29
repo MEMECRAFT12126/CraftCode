@@ -517,6 +517,16 @@ h3 { font-size: 18px; font-weight: 660; letter-spacing: -0.025em; line-height: 1
   #main-nav a { padding: 6px 8px; }
   .header-cta-quiet { padding: 0 11px; font-size: 13px; }
 }
+@media (max-width: 1180px) {
+  .menu-toggle { display: block; order: 3; }
+  .header-actions { order: 2; margin-left: auto; }
+  .header-cta { display: none; }
+  #main-nav { position: absolute; z-index: 30; top: calc(100% + 8px); right: 0; left: 0; display: none; flex-direction: column; align-items: stretch; gap: 2px; margin: 0; max-height: calc(100vh - 96px); padding: 10px; overflow-y: auto; border: 1px solid var(--line-strong); border-radius: 16px; background: rgba(9, 17, 26, 0.97); box-shadow: var(--shadow); backdrop-filter: blur(16px); font-size: 14px; }
+  #main-nav.open { display: flex; }
+  #main-nav a { padding: 11px 12px; border-radius: 9px; font-size: 14px; }
+  #main-nav a:hover { background: var(--accent-soft); }
+  #main-nav .nav-mobile-only { display: flex; justify-content: center; margin-top: 6px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--accent); font-weight: 650; }
+}
 @media (max-width: 760px) {
   :root { --shell: min(100% - 28px, 640px); }
   .site-header { top: 8px; margin-top: 8px; }

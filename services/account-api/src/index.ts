@@ -600,12 +600,31 @@ interface SessionRow {
   readonly time_updated: number
   readonly updated_at: number
   readonly device_name: string | null
+  readonly last_role: string | null
+  readonly last_message_at: number | null
+}
+
+// A session is busy while its last synced message is an active step. CraftCode
+// writes an "idle" message when a turn ends, so the last role tells us whether
+// the agent is still working without a separate status table. Old sessions that
+// ended before the idle marker existed are treated as idle after a short window.
+const WORKING_WINDOW_MS = 10 * 60 * 1000
+function sessionWorking(role: string | null, lastMessageAt: number | null): boolean {
+  const active = role === "user" || role === "assistant" || role === "compaction" || role === "synthetic"
+  if (!active || typeof lastMessageAt !== "number") return false
+  return Date.now() - lastMessageAt <= WORKING_WINDOW_MS
 }
 
 async function listSessions(env: Env, user: User): Promise<Response> {
   const result = await env.DB.prepare(
     `SELECT s.device_id, s.session_id, s.title, s.directory, s.time_created, s.time_updated, s.updated_at,
-            d.name AS device_name
+            d.name AS device_name,
+            (SELECT m.role FROM session_messages m
+             WHERE m.device_id = s.device_id AND m.session_id = s.session_id
+             ORDER BY m.seq DESC, m.time_created DESC LIMIT 1) AS last_role,
+            (SELECT m.time_created FROM session_messages m
+             WHERE m.device_id = s.device_id AND m.session_id = s.session_id
+             ORDER BY m.seq DESC, m.time_created DESC LIMIT 1) AS last_message_at
      FROM sessions_snapshot s
      JOIN devices d ON d.id = s.device_id
      WHERE d.user_id = ?
@@ -613,7 +632,20 @@ async function listSessions(env: Env, user: User): Promise<Response> {
   )
     .bind(user.id)
     .all<SessionRow>()
-  return json({ sessions: result.results })
+  return json({
+    sessions: result.results.map((row) => ({
+      device_id: row.device_id,
+      session_id: row.session_id,
+      title: row.title,
+      directory: row.directory,
+      time_created: row.time_created,
+      time_updated: row.time_updated,
+      updated_at: row.updated_at,
+      device_name: row.device_name,
+      working: sessionWorking(row.last_role, row.last_message_at),
+      last_message_at: row.last_message_at,
+    })),
+  })
 }
 
 interface MessageRow {

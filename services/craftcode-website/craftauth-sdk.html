@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#060b10" />
+    <meta name="robots" content="index, follow" />
+    <meta name="description" content="CraftAuth SDKs: SDK oficiales de CraftAuth para JavaScript, C#, C++, Python y API HTTP. Credenciales, descargas, ejemplos y guía de instalación." />
+    <meta property="og:title" content="CraftAuth SDKs — Craft Company" />
+    <meta property="og:type" content="website" />
+    <link rel="icon" type="image/svg+xml" href="/craftauth.svg" />
+    <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/src/craftauth-sdk.css" />
+    <title>CraftAuth SDKs — Craft Company</title>
+  </head>
+  <body class="craftauth-sdk-page">
+    <a class="skip-link" href="#contenido">Saltar al contenido</a>
+    <div class="co-bg" aria-hidden="true"><span></span><span></span></div>
+
+    <header class="co-header" id="inicio">
+      <div class="co-header-inner">
+        <a class="co-brand" href="/craftauth-sdk" aria-label="CraftAuth SDKs, inicio">
+          <img src="/craftauth.svg" width="34" height="34" alt="" />
+          <span>Craft<span class="co-brand-accent">Auth</span></span>
+          <span class="co-brand-tag">SDKs oficiales</span>
+        </a>
+        <button class="co-menu-toggle" type="button" aria-label="Abrir menú" aria-expanded="false" aria-controls="co-nav">
+          <span></span><span></span><span></span>
+        </button>
+        <nav id="co-nav" class="co-nav" aria-label="Menú de CraftAuth SDKs">
+          <a href="#credenciales">Credenciales</a>
+          <a href="#sdks">SDKs</a>
+          <a href="#instalar">Cómo instalar</a>
+          <a href="#api">API HTTP</a>
+          <a href="#guia">Guía</a>
+          <a href="https://github.com/MEMECRAFT12126/CraftAuth" target="_blank" rel="noopener">GitHub ↗</a>
+        </nav>
+        <div class="co-header-actions">
+          <a class="co-head-link" href="/craftauth">Panel CraftAuth ↗</a>
+          <a class="co-head-link" href="/">CraftCode ↗</a>
+        </div>
+      </div>
+    </header>
+
+    <div class="co-layout">
+      <aside class="co-sidebar" aria-label="Panel lateral de CraftAuth SDKs">
+        <div class="co-side-intro">
+          <span class="co-side-badge">CraftAuth SDKs</span>
+          <p>SDKs oficiales de CraftAuth. Copia, conecta y valida.</p>
+        </div>
+        <nav class="co-side-nav" aria-label="Secciones de CraftAuth SDKs">
+          <p class="co-side-title">Explorar</p>
+          <a href="#credenciales">Credenciales</a>
+          <a href="#sdks">SDKs oficiales</a>
+          <a href="#instalar">Cómo añadir un SDK</a>
+          <a href="#api">API HTTP</a>
+          <a href="#guia">Guía y repositorio</a>
+        </nav>
+        <div class="co-side-block">
+          <p class="co-side-title">Tus proyectos</p>
+          <div id="co-projects-list" class="co-projects-list"></div>
+          <p id="co-side-projects-hint" class="co-side-hint">Inicia sesión para ver tus proyectos.</p>
+        </div>
+        <div class="co-side-block co-side-links">
+          <p class="co-side-title">Enlaces</p>
+          <a href="https://github.com/MEMECRAFT12126/CraftAuth" target="_blank" rel="noopener">Repositorio CraftAuth ↗</a>
+          <a href="/sdk/craftauth/README.md" target="_blank" rel="noopener">Guía paso a paso ↗</a>
+          <a href="/craftauth">Panel de CraftAuth ↗</a>
+        </div>
+      </aside>
+
+      <main id="contenido" class="co-main">
+        <section class="co-hero">
+          <p class="eyebrow">CraftAuth · Craft Company</p>
+          <h1>SDKs de CraftAuth,<br />en su propia casa.</h1>
+          <p class="co-hero-lead">
+            Los SDK oficiales de <strong>CraftAuth</strong> para <strong>JavaScript, C#, C++ y Python</strong>.
+            Mira tus credenciales al frente, copia el SDK de tu lenguaje y conecta tu app en minutos.
+          </p>
+          <div class="co-hero-actions">
+            <a class="button button-primary button-large" href="#credenciales">Ver mis credenciales <span aria-hidden="true">→</span></a>
+            <a class="button button-quiet button-large" href="#sdks">Descargar un SDK</a>
+          </div>
+        </section>
+
+        <section id="credenciales" class="co-section">
+          <div class="co-section-head">
+            <p class="eyebrow">Credenciales</p>
+            <h2>Tus credenciales, al frente.</h2>
+            <p>
+              La URL de la API y las claves de tu proyecto de CraftAuth, listas para copiar. Si ya iniciaste sesión en
+              CraftAuth, tu sesión aparece aquí automáticamente.
+            </p>
+          </div>
+          <div class="co-cred-card">
+            <div class="co-cred-top">
+              <div>
+                <p class="co-cred-kicker">Proyecto activo</p>
+                <h3 id="co-cred-project">Sin sesión iniciada</h3>
+                <p id="co-cred-counts" class="co-cred-sub">Entra para cargar las claves de tu proyecto.</p>
+              </div>
+              <span id="co-session-badge" class="co-badge">Sin sesión</span>
+            </div>
+
+            <div class="co-cred-grid">
+              <div class="co-cred-field co-cred-wide">
+                <div class="co-cred-label"><span>URL de la API</span><span class="co-cred-env">Producción</span></div>
+                <div class="co-cred-value">
+                  <code id="co-api-url">https://craftauth-api-production.bddjf00.workers.dev</code>
+                  <button type="button" class="co-copy-btn" id="co-api-copy">Copiar</button>
+                </div>
+              </div>
+              <div class="co-cred-field">
+                <div class="co-cred-label"><span>Clave pública</span><code>pk_live_…</code></div>
+                <div class="co-cred-value">
+                  <code id="co-public-key">Inicia sesión para verla</code>
+                  <button type="button" class="co-copy-btn" id="co-public-copy" disabled>Copiar</button>
+                </div>
+                <p class="co-cred-help">Va en tu app, web o móvil.</p>
+              </div>
+              <div class="co-cred-field">
+                <div class="co-cred-label"><span>Clave secreta</span><code>sk_live_…</code></div>
+                <div class="co-cred-value">
+                  <code id="co-secret-key">Solo en tu servidor</code>
+                  <a class="co-copy-btn" href="/craftauth-panel">Gestionar ↗</a>
+                </div>
+                <p class="co-cred-help">Nunca la pongas en un cliente. Se muestra al crearla o rotarla en CraftAuth.</p>
+              </div>
+            </div>
+
+            <div id="co-auth-box" class="co-auth-box">
+              <div class="co-auth-head">
+                <h3>Entra con tu cuenta de CraftAuth</h3>
+                <div class="co-auth-tabs" role="tablist" aria-label="Acceso">
+                  <button type="button" class="is-active" data-co-auth-mode="login">Entrar</button>
+                  <button type="button" data-co-auth-mode="register">Crear cuenta</button>
+                </div>
+              </div>
+              <form id="co-auth-form" class="co-auth-form" novalidate>
+                <label class="co-field" for="co-email">
+                  <span>Correo electrónico</span>
+                  <input id="co-email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="tu@correo.com" required />
+                </label>
+                <label class="co-field" for="co-password">
+                  <span>Contraseña</span>
+                  <input id="co-password" name="password" type="password" autocomplete="current-password" placeholder="Tu contraseña" required />
+                </label>
+                <button id="co-auth-submit" class="button button-primary" type="submit">Entrar</button>
+              </form>
+              <p id="co-auth-error" class="co-form-error" role="alert" hidden></p>
+              <p class="co-auth-foot">
+                ¿Necesitas crear un proyecto o rotar la clave secreta?
+                <a href="/craftauth-panel">Abrir el panel de CraftAuth ↗</a>
+              </p>
+            </div>
+
+            <div id="co-session-box" class="co-session-box" hidden>
+              <div>
+                <p class="co-cred-kicker">Sesión de CraftAuth</p>
+                <p id="co-account-email" class="co-account-email"></p>
+              </div>
+              <div class="co-session-actions">
+                <a class="button button-quiet co-btn-small" href="/craftauth-panel">Abrir panel</a>
+                <button class="button button-quiet co-btn-small" id="co-logout" type="button">Cerrar sesión</button>
+              </div>
+            </div>
+            <p id="co-no-projects" class="co-empty-note" hidden>
+              Aún no tienes proyectos en CraftAuth. <a href="/craftauth-panel">Crea tu primer proyecto ↗</a> y vuelve aquí para ver tus claves.
+            </p>
+          </div>
+        </section>
+
+        <section id="sdks" class="co-section">
+          <div class="co-section-head">
+            <p class="eyebrow">SDKs oficiales</p>
+            <h2>Elige tu lenguaje.</h2>
+            <p>Descarga el SDK, copia el archivo en tu proyecto y crea el cliente con tu clave pública. Todos tienen ejemplo y guía de instalación.</p>
+          </div>
+          <div class="co-sdk-grid">
+            <article class="co-card co-sdk-card">
+              <span class="co-sdk-lang">JavaScript</span>
+              <h3>craftauth.mjs</h3>
+              <p class="co-muted">Navegador, Node.js 18+, Bun y Deno. Sin dependencias: usa <code>fetch</code>.</p>
+              <pre class="co-code"><code>import { CraftAuth } from "./craftauth.mjs"
+
+const auth = new CraftAuth({
+  apiKey: "pk_live_TU_CLAVE",
+})</code></pre>
+              <p class="co-sdk-add"><strong>Cómo añadir:</strong> copia <code>craftauth.mjs</code> a tu proyecto e impórtalo. No hace falta instalar nada.</p>
+              <div class="co-sdk-links">
+                <a class="button button-primary co-btn-small" href="/sdk/craftauth/javascript/craftauth.mjs" download>Descargar SDK</a>
+                <a class="co-link" href="/sdk/craftauth/javascript/example.mjs" download>Ver ejemplo</a>
+                <a class="co-link" href="https://github.com/MEMECRAFT12126/CraftAuth/tree/main/javascript" target="_blank" rel="noopener">GitHub ↗</a>
+              </div>
+            </article>
+            <article class="co-card co-sdk-card">
+              <span class="co-sdk-lang">C#</span>
+              <h3>CraftAuth.cs</h3>
+              <p class="co-muted">.NET 6 o posterior. Un solo archivo, sin paquetes externos.</p>
+              <pre class="co-code"><code>using CraftAuth;
+
+using var auth = new CraftAuthClient(
+  API_URL, "pk_live_TU_CLAVE");</code></pre>
+              <p class="co-sdk-add"><strong>Cómo añadir:</strong> copia <code>CraftAuth.cs</code> a tu proyecto .NET y usa <code>using CraftAuth;</code>. <code>API_URL</code> es la URL de la API que aparece arriba.</p>
+              <div class="co-sdk-links">
+                <a class="button button-primary co-btn-small" href="/sdk/craftauth/csharp/CraftAuth.cs" download>Descargar SDK</a>
+                <a class="co-link" href="/sdk/craftauth/csharp/Example.cs" download>Ver ejemplo</a>
+                <a class="co-link" href="https://github.com/MEMECRAFT12126/CraftAuth/tree/main/csharp" target="_blank" rel="noopener">GitHub ↗</a>
+              </div>
+            </article>
+            <article class="co-card co-sdk-card">
+              <span class="co-sdk-lang">C++</span>
+              <h3>craftauth.hpp</h3>
+              <p class="co-muted">C++17 con <code>libcurl</code>. Una sola cabecera para tu proyecto.</p>
+              <pre class="co-code"><code>#include "craftauth.hpp"
+
+craftauth::Client auth(
+  API_URL, "pk_live_TU_CLAVE");</code></pre>
+              <p class="co-sdk-add"><strong>Cómo añadir:</strong> copia <code>craftauth.hpp</code> a tu proyecto, usa la URL de la API como <code>API_URL</code> y compila con <code>g++ -std=c++17 tu_app.cpp -lcurl -o tu_app</code>.</p>
+              <div class="co-sdk-links">
+                <a class="button button-primary co-btn-small" href="/sdk/craftauth/cpp/craftauth.hpp" download>Descargar SDK</a>
+                <a class="co-link" href="/sdk/craftauth/cpp/example.cpp" download>Ver ejemplo</a>
+                <a class="co-link" href="https://github.com/MEMECRAFT12126/CraftAuth/tree/main/cpp" target="_blank" rel="noopener">GitHub ↗</a>
+              </div>
+            </article>
+            <article class="co-card co-sdk-card">
+              <span class="co-sdk-lang">Python</span>
+              <h3>craftauth.py</h3>
+              <p class="co-muted">Python 3.8 o posterior. Solo librería estándar, sin instalar nada.</p>
+              <pre class="co-code"><code>from craftauth import CraftAuth
+
+auth = CraftAuth(
+  api_key="pk_live_TU_CLAVE",
+)</code></pre>
+              <p class="co-sdk-add"><strong>Cómo añadir:</strong> copia <code>craftauth.py</code> a tu proyecto e impórtalo con <code>from craftauth import CraftAuth</code>.</p>
+              <div class="co-sdk-links">
+                <a class="button button-primary co-btn-small" href="/sdk/craftauth/python/craftauth.py" download>Descargar SDK</a>
+                <a class="co-link" href="/sdk/craftauth/python/example.py" download>Ver ejemplo</a>
+                <a class="co-link" href="https://github.com/MEMECRAFT12126/CraftAuth/tree/main/python" target="_blank" rel="noopener">GitHub ↗</a>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section id="instalar" class="co-section">
+          <div class="co-section-head">
+            <p class="eyebrow">Cómo añadir un SDK</p>
+            <h2>Cuatro pasos y listo.</h2>
+            <p>Los SDK son archivos únicos: no hay que instalar paquetes ni configurar servidores.</p>
+          </div>
+          <ol class="co-steps">
+            <li class="co-step">
+              <span class="co-step-n">01</span>
+              <div>
+                <h3>Descarga o copia el archivo</h3>
+                <p>Elige tu lenguaje arriba y copia el archivo del SDK a tu proyecto, o clona el repositorio de CraftAuth.</p>
+              </div>
+            </li>
+            <li class="co-step">
+              <span class="co-step-n">02</span>
+              <div>
+                <h3>Impórtalo</h3>
+                <p>JavaScript: <code>import { CraftAuth } from "./craftauth.mjs"</code>. C#: <code>using CraftAuth;</code>. C++: <code>#include "craftauth.hpp"</code>. Python: <code>from craftauth import CraftAuth</code>.</p>
+              </div>
+            </li>
+            <li class="co-step">
+              <span class="co-step-n">03</span>
+              <div>
+                <h3>Usa tus credenciales</h3>
+                <p>Copia la URL de la API y la clave pública de arriba en tu app. La clave secreta <code>sk_live_…</code> solo va en tu servidor.</p>
+              </div>
+            </li>
+            <li class="co-step">
+              <span class="co-step-n">04</span>
+              <div>
+                <h3>Prueba y valida</h3>
+                <p>Llama a <code>ping()</code> para comprobar la conexión y luego valida o activa una licencia. Cada SDK incluye un ejemplo completo.</p>
+              </div>
+            </li>
+          </ol>
+        </section>
+
+        <section id="api" class="co-section">
+          <div class="co-section-head">
+            <p class="eyebrow">¿Otro lenguaje?</p>
+            <h2>La API HTTP funciona con cualquiera.</h2>
+            <p>Si tu lenguaje no tiene SDK oficial, usa la API JSON con la cabecera <code>x-api-key</code>. Los SDK son wrappers de esta misma API.</p>
+          </div>
+          <div class="co-api-grid">
+            <div class="co-card co-api-card">
+              <p class="co-cred-kicker">Comprobar la conexión</p>
+              <pre class="co-code"><code>curl -s "https://craftauth-api-production.bddjf00.workers.dev/v1/client/ping" \
+  -H "x-api-key: pk_live_TU_CLAVE"</code></pre>
+              <p class="co-cred-kicker">Validar una licencia</p>
+              <pre class="co-code"><code>curl -s "https://craftauth-api-production.bddjf00.workers.dev/v1/client/license/validate" \
+  -H "x-api-key: pk_live_TU_CLAVE" \
+  -H "content-type: application/json" \
+  -d '{"license_key":"CA-XXXX-XXXX-XXXX-XXXX","device_id":"mi-equipo"}'</code></pre>
+            </div>
+            <div class="co-card co-api-links">
+              <h3>Referencias</h3>
+              <p class="co-muted">La guía completa tiene la lista de endpoints, ejemplos por lenguaje y errores frecuentes.</p>
+              <a class="co-link" href="/sdk/craftauth/README.md" target="_blank" rel="noopener">Referencia rápida de la API ↗</a>
+              <a class="co-link" href="/sdk/craftauth/README.md" download>Descargar guía README</a>
+              <a class="co-link" href="https://github.com/MEMECRAFT12126/CraftAuth/blob/main/GUIA.md" target="_blank" rel="noopener">Guía en GitHub ↗</a>
+            </div>
+          </div>
+        </section>
+
+        <section id="guia" class="co-section">
+          <div class="co-card co-guide-card">
+            <div>
+              <p class="eyebrow">Guía y repositorio</p>
+              <h2>Todo el código y la guía, en GitHub.</h2>
+              <p class="co-muted">
+                El repositorio de CraftAuth reúne los SDK de JavaScript, C#, C++ y Python, sus ejemplos y la guía paso a paso.
+                También puedes abrir el panel de CraftAuth para crear proyectos, licencias y usuarios.
+              </p>
+            </div>
+            <div class="co-guide-actions">
+              <a class="button button-primary" href="https://github.com/MEMECRAFT12126/CraftAuth" target="_blank" rel="noopener">Abrir CraftAuth en GitHub ↗</a>
+              <a class="button button-quiet" href="/craftauth-panel">Ir al panel de CraftAuth</a>
+              <a class="button button-quiet" href="/sdk/craftauth/README.md" target="_blank" rel="noopener">Abrir guía paso a paso</a>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <footer class="co-footer">
+      <div class="co-footer-inner">
+        <p><strong>CraftAuth</strong> · SDKs oficiales · Craft Company</p>
+        <nav aria-label="Enlaces de CraftAuth SDKs">
+          <a href="/craftauth">CraftAuth</a>
+          <a href="/">CraftCode</a>
+          <a href="https://github.com/MEMECRAFT12126/CraftAuth" target="_blank" rel="noopener">GitHub ↗</a>
+        </nav>
+      </div>
+    </footer>
+
+    <script type="module" src="/src/pages/craftauth-sdk.js"></script>
+  </body>
+</html>

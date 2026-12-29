@@ -13,6 +13,8 @@ Esta guía explica, paso a paso, cómo conectar tu app a CraftAuth.
 
 ## Archivos del SDK
 
+Los archivos también están publicados en GitHub: [`MEMECRAFT12126/CraftAuth`](https://github.com/MEMECRAFT12126/CraftAuth).
+
 | Lenguaje | Archivo principal | Ejemplo | Requisitos |
 | --- | --- | --- | --- |
 | JavaScript | [`javascript/craftauth.mjs`](javascript/craftauth.mjs) | [`javascript/example.mjs`](javascript/example.mjs) | Navegador moderno, Node.js 18+, Bun o Deno (usa `fetch`, sin dependencias) |

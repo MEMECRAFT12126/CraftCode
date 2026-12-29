@@ -72,7 +72,7 @@ proyecto, licencias y usuarios, y usar el SDK en cada lenguaje.
 | C++ | `sdk/cpp/craftauth.hpp` | Header-only, C++17, requiere `libcurl` |
 | Python | `sdk/python/craftauth.py` | Solo biblioteca estándar, Python 3.8+ |
 
-Cada carpeta incluye un `example` funcional y la copia pública se sirve desde la web en
+Los SDK también están publicados en el repositorio [`MEMECRAFT12126/CraftAuth`](https://github.com/MEMECRAFT12126/CraftAuth). Cada carpeta incluye un `example` funcional y la copia pública se sirve desde la web en
 `https://craftcode-website.pages.dev/sdk/craftauth/…` (sección «SDK y guía paso a paso» de
 `/craftauth`). Al cambiar un SDK, cópialo a `services/craftcode-website/public/sdk/craftauth/`.
 

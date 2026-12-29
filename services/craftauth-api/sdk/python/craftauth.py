@@ -61,6 +61,7 @@ class CraftAuth:
         data = json.dumps(body).encode("utf-8") if body is not None else None
         request = urllib.request.Request(self.api_url + path, data=data, method=method)
         request.add_header("Accept", "application/json")
+        request.add_header("User-Agent", "CraftAuth-Python-SDK/1.0")
         if data is not None:
             request.add_header("Content-Type", "application/json")
         request.add_header("x-api-key", key or self.api_key)
