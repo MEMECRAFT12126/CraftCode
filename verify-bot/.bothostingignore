@@ -1,0 +1,6 @@
+# Never upload local secrets or live bot data with the Bot-Hosting CLI.
+.env
+.env.*
+data/
+node_modules/
+.bothosting/

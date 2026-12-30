@@ -7,13 +7,16 @@
     <meta name="robots" content="index, follow" />
     <meta name="description" content="CraftCode: agentes de IA en tu propia máquina, Auto Free con Nvidia, dictado por voz, diagramas Mermaid, chat web con sesiones en la nube y CraftAuth para licencias y usuarios." />
     <meta property="og:title" content="CraftCode — Crea con intención" />
+    <meta property="og:url" content="https://craftcode-website.pages.dev/" />
+    <meta property="og:site_name" content="CraftCode" />
+    <meta property="og:image" content="https://craftcode-website.pages.dev/logos/banner_07_social_og_1200x630.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="canonical" href="https://craftcode-website.pages.dev/" />
     <meta property="og:description" content="Tu espacio de trabajo para convertir ideas en código, sin perder el control de tu entorno." />
     <meta property="og:type" content="website" />
     <link rel="icon" type="image/svg+xml" href="/brand.svg" />
     <link rel="manifest" href="/site.webmanifest" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/src/fonts.css" />
     <link rel="stylesheet" href="/src/style.css" />
     <link rel="stylesheet" href="/src/home.css" />
     <title>CraftCode — Crea con intención</title>
@@ -43,12 +46,12 @@
           <a href="/proveedores">Proveedores</a>
           <a href="/planes">Planes</a>
           <a href="/craftauth">CraftAuth</a>
+          <a href="/craftcoder">CraftCoder</a>
           <a href="/comunidad">Comunidad</a>
           <a href="/preguntas">Preguntas</a>
           <a class="nav-mobile-only" href="/descargar">Descargar para Windows</a>
         </nav>
         <div class="header-actions">
-          <a class="header-cta-quiet" id="web-sessions-link" href="/dashboard">Chat web</a>
           <a class="header-cta" href="/descargar">Descargar <span aria-hidden="true">↗</span></a>
         </div>
       </div>
@@ -61,8 +64,7 @@
           <p class="eyebrow lp-eyebrow"><span class="status-dot"></span> Windows x64 + Chat web · Remaster 2026</p>
           <h1 id="hero-title">Del primer prompt<br />al <em>código que importa.</em></h1>
           <p class="lp-lead">
-            CraftCode es tu espacio de trabajo con agentes de IA: programan en tus carpetas, dibujan diagramas,
-            escuchan tu voz y sincronizan tus sesiones con la nube. <strong>Todo desde tu propia máquina.</strong>
+            Agentes de IA que programan en tus carpetas, dibujan diagramas y te escuchan. <strong>Todo desde tu propia máquina.</strong>
           </p>
           <div class="lp-hero-actions">
             <a id="hero-download" class="button button-primary button-large lp-btn-primary" href="/descargar">Descargar CraftCode <span class="lp-btn-arrow" aria-hidden="true">↓</span></a>
@@ -349,6 +351,11 @@
             <span class="lp-hub-body"><strong>Preguntas</strong><small>Instalación, dictado, diagramas, Discord y Auto Free.</small></span>
             <span class="lp-hub-arrow" aria-hidden="true">→</span>
           </a>
+          <a class="lp-hub-card is-featured" href="/craftcoder" data-reveal>
+            <span class="lp-hub-num">13</span>
+            <span class="lp-hub-body"><strong>CraftCoder Web</strong><small>CraftCode navega la web con su cursor visible: abre, busca, pulsa y lee.</small></span>
+            <span class="lp-hub-arrow" aria-hidden="true">→</span>
+          </a>
         </div>
       </section>
 
@@ -365,6 +372,7 @@
             <li class="lp-step" style="--i: 0">
               <div class="lp-step-top">
                 <span class="lp-step-num" aria-hidden="true">01</span>
+                <span class="lp-step-tag">Carpeta</span>
               </div>
               <div class="lp-step-card">
                 <h3>Abre tu proyecto</h3>
@@ -374,6 +382,7 @@
             <li class="lp-step" style="--i: 1">
               <div class="lp-step-top">
                 <span class="lp-step-num" aria-hidden="true">02</span>
+                <span class="lp-step-tag">Prompt o voz</span>
               </div>
               <div class="lp-step-card">
                 <h3>Explica qué necesitas</h3>
@@ -383,6 +392,7 @@
             <li class="lp-step" style="--i: 2">
               <div class="lp-step-top">
                 <span class="lp-step-num" aria-hidden="true">03</span>
+                <span class="lp-step-tag">Revisión</span>
               </div>
               <div class="lp-step-card">
                 <h3>Prueba y entrega</h3>
@@ -392,6 +402,7 @@
             <li class="lp-step" style="--i: 3">
               <div class="lp-step-top">
                 <span class="lp-step-num" aria-hidden="true">04</span>
+                <span class="lp-step-tag">Chat web</span>
               </div>
               <div class="lp-step-card">
                 <h3>Sincroniza y continúa</h3>
@@ -559,13 +570,13 @@
           <a href="/proveedores">Proveedores</a>
           <a href="/skills">Skills</a>
           <a href="/planes">Planes</a>
+          <a href="/craftcoder">CraftCoder Web</a>
           <a href="/promocion">Promoción</a>
         </nav>
         <nav class="footer-col" aria-label="Ecosistema">
           <h2>Ecosistema</h2>
           <a href="/craftauth">CraftAuth</a>
           <a href="/craftauth-sdk">CraftAuth SDKs</a>
-          <a href="/dashboard">Chat web</a>
           <a href="/novedades">Novedades</a>
         </nav>
         <nav class="footer-col" aria-label="Recursos">
@@ -577,13 +588,13 @@
         </nav>
         <nav class="footer-col" aria-label="Cuenta">
           <h2>Cuenta</h2>
-          <a href="/dashboard">Chat web</a>
           <a href="/craftauth-panel">Panel CraftAuth</a>
         </nav>
       </div>
       <div class="footer-bottom">
         <p class="footer-meta"><span data-year></span> · Licencia MIT · Créditos incluidos en el proyecto</p>
-        <p>CraftCode · Windows x64 · CraftAuth by Craft Company</p>
+        <p>CraftCode es un producto de <a href="https://kivoa-web.pages.dev/" target="_blank" rel="noopener">Kivoa</a></p>
+        <p>CraftCode · Windows x64 · CraftAuth by Kivoa</p>
       </div>
     </footer>
     <script type="module" src="/src/pages/home.js"></script>

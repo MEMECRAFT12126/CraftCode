@@ -12,7 +12,7 @@ import type {
   ComposerSession,
   NewSessionComposerAdapter,
 } from "./adapter"
-import { createMemoryComposerState, type Prompt } from "./state"
+import { createMemoryComposerState, type ContextItem, type Prompt } from "./state"
 import { composerSubmitView } from "./machine"
 import { createComposerSubmit } from "./submit"
 import { createSteerBackground } from "@/session/requests/steer-background"
@@ -735,6 +735,130 @@ describe("Composer submission", () => {
     expect(removed).toEqual(["src/api.ts#c1"])
     expect(state.current()).toEqual([{ type: "text", content: "Keep this draft", start: 0, end: 15 }])
     expect(state.context.items().map((item) => item.key)).toEqual(["quote:c=other"])
+  })
+
+  test("blocks a token in the prompt without admitting or sending it", async () => {
+    const state = createMemoryComposerState({ prompt: "Usa ghp_TestOnlyToken0123456789abcdef" }).capture()
+    const calls: string[] = []
+    const detected: string[] = []
+
+    const submission = submitInput(active(state, session({ calls })), {
+      missingSelection() {},
+      unqueueable() {},
+      failed: (kind) => calls.push(`failed:${kind}`),
+      secretDetected: (kind) => detected.push(kind),
+    })
+
+    await submission.submit(new Event("submit"))
+    expect(calls).toEqual([])
+    expect(detected).toEqual(["GitHub"])
+    expect(text(state)).toBe("Usa ghp_TestOnlyToken0123456789abcdef")
+  })
+
+  const tokenInComment: { name: string; item: ContextItem }[] = [
+    {
+      name: "file",
+      item: {
+        type: "file",
+        path: "src/api.ts",
+        comment: "No compartas ghp_TestOnlyToken0123456789abcdef",
+        commentID: "c1",
+      },
+    },
+    {
+      name: "note",
+      item: {
+        type: "note",
+        origin: "example",
+        label: "Save",
+        icon: "select-element",
+        subject: "the Save button",
+        comment: "No compartas ghp_TestOnlyToken0123456789abcdef",
+        commentID: "n1",
+      },
+    },
+    {
+      name: "quote",
+      item: {
+        type: "quote",
+        text: "Selected passage",
+        comment: "No compartas ghp_TestOnlyToken0123456789abcdef",
+        commentID: "q1",
+      },
+    },
+  ]
+
+  test.each(tokenInComment)(
+    "blocks a token in an attached $name comment without sending the prompt",
+    async ({ item }) => {
+      const state = createMemoryComposerState({ prompt: "Revisa esto" }).capture()
+      state.context.add(item)
+      const calls: string[] = []
+      const detected: string[] = []
+
+      const submission = submitInput(active(state, session({ calls })), {
+        missingSelection() {},
+        unqueueable() {},
+        failed: (kind) => calls.push(`failed:${kind}`),
+        secretDetected: (kind) => detected.push(kind),
+      })
+
+      await submission.submit(new Event("submit"))
+      expect(calls).toEqual([])
+      expect(detected).toEqual(["GitHub"])
+      expect(text(state)).toBe("Revisa esto")
+      expect(state.context.items()).toHaveLength(1)
+    },
+  )
+
+  test("blocks a token in a chat comment sent alone and keeps its draft", async () => {
+    const token = "ghp_TestOnlyToken0123456789abcdef"
+    const state = createMemoryComposerState({ prompt: "Keep this draft" }).capture()
+    state.context.add({ type: "quote", text: "Selected passage", commentID: "selected" })
+    const calls: string[] = []
+    const detected: string[] = []
+
+    const submission = submitInput(
+      { ...active(state, session({ calls })), beforeSubmit: () => calls.push("keep-preview") },
+      {
+        missingSelection() {},
+        unqueueable() {},
+        failed: (kind) => calls.push(`failed:${kind}`),
+        secretDetected: (kind) => detected.push(kind),
+      },
+    )
+
+    state.quoteComment.set("quote:c=selected")
+    state.quoteComment.send(`No compartas ${token}`, submission.submitComment)
+    await flush()
+
+    expect(calls.filter((call) => call === "admit" || call === "send" || call.startsWith("failed"))).toEqual([])
+    expect(detected).toEqual(["GitHub"])
+    expect(JSON.parse(JSON.stringify(state.context.items()))).toMatchObject([
+      { key: "quote:c=selected", text: "Selected passage", comment: `No compartas ${token}` },
+    ])
+    expect(text(state)).toBe("Keep this draft")
+    expect(state.quoteComment.state()).toMatchObject({ status: "failed", draft: `No compartas ${token}` })
+  })
+
+  test("blocks a token in quoted text even when the comment is clean", async () => {
+    const state = createMemoryComposerState().capture()
+    state.context.add({
+      type: "quote",
+      text: "Authorization: Bearer ghp_TestOnlyToken0123456789abcdef",
+      commentID: "selected",
+    })
+    const requests: Parameters<ComposerSession["data"]["session"]["prompt"]>[0][] = []
+    const detected: string[] = []
+
+    const submission = submitInput(
+      active(state, session({ calls: [], prompt: async (value) => void requests.push(value) })),
+      { missingSelection() {}, unqueueable() {}, failed() {}, secretDetected: (kind) => detected.push(kind) },
+    )
+
+    expect(await submission.submitComment("quote:c=selected", "Revisa esto")).toBe(false)
+    expect(requests).toHaveLength(0)
+    expect(detected).toEqual(["GitHub"])
   })
 
   test("a failed quote send retains its latest comment and prevents duplicate submissions while pending", async () => {

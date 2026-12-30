@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#05090d" />
+    <meta name="description" content="CraftCoder Web: CraftCode maneja la web de CraftCode con un cursor visible. Abre páginas, busca, hace clic y lee lo que ve." />
+    <link rel="icon" type="image/svg+xml" href="/brand.svg" />
+    <link rel="stylesheet" href="/src/fonts.css" />
+    <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/src/craftcoder.css" />
+    <title>CraftCoder Web — CraftCode</title>
+  </head>
+  <body class="cw-body">
+    <header class="cw-header">
+      <a class="brand" href="/" aria-label="CraftCode, inicio">
+        <img src="/brand.svg" width="32" height="32" alt="" />
+        <span>Craft<span class="brand-accent">Code</span></span>
+      </a>
+      <div class="cw-header-title">
+        <strong>CraftCoder Web</strong>
+        <span>Navega la web contigo: cursor visible en cada toque</span>
+      </div>
+      <div class="cw-header-actions">
+        <span id="cw-bridge" class="cw-bridge" data-connected="false">
+          <span class="cw-dot" aria-hidden="true"></span>
+          <span id="cw-bridge-text">Solo local</span>
+        </span>
+        <a class="cw-header-link" href="/dashboard">Chat web</a>
+      </div>
+    </header>
+
+    <main class="cw-app">
+      <aside class="cw-chat" aria-label="Órdenes para CraftCoder">
+        <div class="cw-chat-head">
+          <h1>CraftCoder</h1>
+          <p>Pide algo y lo hace en la web con su cursor.</p>
+        </div>
+        <div id="cw-log" class="cw-log" role="log" aria-live="polite"></div>
+        <form id="cw-form" class="cw-form" autocomplete="off">
+          <input
+            id="cw-input"
+            class="cw-input"
+            type="text"
+            placeholder="Ej.: abre planes, busca Pro, haz clic en Descargar"
+            aria-label="Orden para CraftCoder"
+          />
+          <button class="cw-send" type="submit">Enviar</button>
+        </form>
+        <div class="cw-tips">
+          <span>Prueba:</span>
+          <button type="button" data-cw-tip="abre planes">abre planes</button>
+          <button type="button" data-cw-tip="busca Pro">busca Pro</button>
+          <button type="button" data-cw-tip="lee la página">lee la página</button>
+        </div>
+      </aside>
+
+      <section class="cw-browser" aria-label="Navegador de CraftCoder">
+        <div class="cw-toolbar">
+          <button id="cw-back" type="button" class="cw-tool" aria-label="Atrás" title="Atrás">←</button>
+          <button id="cw-home" type="button" class="cw-tool" aria-label="Inicio" title="Inicio">⌂</button>
+          <form id="cw-address-form" class="cw-address-form" autocomplete="off">
+            <input
+              id="cw-address"
+              class="cw-address"
+              type="text"
+              value="/"
+              spellcheck="false"
+              aria-label="Ruta o búsqueda"
+              placeholder="/planes o texto para buscar"
+            />
+            <button type="submit" class="cw-go">Ir</button>
+          </form>
+          <span id="cw-status" class="cw-status">Listo</span>
+        </div>
+        <div class="cw-viewport">
+          <iframe id="cw-frame" class="cw-frame" src="/" title="Web de CraftCode controlada por CraftCoder"></iframe>
+          <div id="cw-cursor" class="cw-cursor" aria-hidden="true">
+            <span class="cw-ripple" id="cw-ripple"></span>
+            <svg class="cw-pointer" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 2.5 L4 19 L8.7 14.6 L11.9 21.5 L14.8 20.2 L11.6 13.4 L18 13.2 Z" />
+            </svg>
+            <span class="cw-cursor-label">CraftCoder</span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="/src/pages/craftcoder.js"></script>
+  </body>
+</html>

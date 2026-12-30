@@ -105,6 +105,9 @@ a.link{display:inline-block;margin:16px 8px 0;color:#94aaa9;font-size:13px}</sty
       "cache-control": "no-store",
       "referrer-policy": "no-referrer",
       "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "content-security-policy":
+        "default-src 'none'; style-src 'unsafe-inline'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
       ...headers,
     },
   })

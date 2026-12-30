@@ -7,6 +7,11 @@
     <meta name="robots" content="index, follow" />
     <meta name="description" content="Proveedores compatibles con CraftCode: Nvidia NIM, CraftCode, FreeModel, xKiro, Freebuff, OpenRouter, Groq, Cerebras, Google Gemini, OpenAI, Anthropic, DeepSeek, Mistral, xAI y Ollama." />
     <meta property="og:title" content="Proveedores — CraftCode" />
+    <meta property="og:url" content="https://craftcode-website.pages.dev/proveedores" />
+    <meta property="og:site_name" content="CraftCode" />
+    <meta property="og:image" content="https://craftcode-website.pages.dev/logos/banner_07_social_og_1200x630.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="canonical" href="https://craftcode-website.pages.dev/proveedores" />
     <meta property="og:type" content="website" />
     <link rel="icon" type="image/svg+xml" href="/brand.svg" />
     <link rel="manifest" href="/site.webmanifest" />
@@ -46,7 +51,6 @@
           <a class="nav-mobile-only" href="/descargar">Descargar para Windows</a>
         </nav>
         <div class="header-actions">
-          <a class="header-cta-quiet" id="web-sessions-link" href="/dashboard">Chat web</a>
           <a class="header-cta" href="/descargar">Descargar <span aria-hidden="true">↗</span></a>
         </div>
       </div>
@@ -61,7 +65,13 @@
         </div>
       </section>
 
-      <section class="section-shell page-section" aria-label="Lista de proveedores">
+      <section class="section-shell page-section" aria-labelledby="proveedores-lista-title">
+        <h2 id="proveedores-lista-title" class="sr-only">Lista de proveedores</h2>
+        <ul class="provider-summary" data-reveal aria-label="Resumen de proveedores">
+          <li><strong>15</strong> proveedores</li>
+          <li><strong>8</strong> con modelos gratis</li>
+          <li><strong>1</strong> local, sin nube</li>
+        </ul>
         <div class="provider-grid" data-reveal>
           <article class="provider-card is-free"><span class="provider-pill">Gratis</span><h3>Nvidia NIM</h3><p>Prioridad en Auto Free y dictado Nemotron sin costo.</p><span class="provider-meta">Auto Free · Voz</span></article>
           <article class="provider-card is-free"><span class="provider-pill">Gratis</span><h3>CraftCode</h3><p>Modelos gratuitos incluidos para empezar sin configurar claves.</p><span class="provider-meta">Auto Free</span></article>
@@ -122,12 +132,12 @@
         </nav>
         <nav class="footer-col" aria-label="Cuenta">
           <h2>Cuenta</h2>
-          <a href="/dashboard">Chat web</a>
           <a href="/craftauth-panel">Panel CraftAuth</a>
         </nav>
       </div>
       <div class="footer-bottom">
         <p class="footer-meta"><span data-year></span> · Licencia MIT · Créditos incluidos en el proyecto</p>
+        <p>CraftCode es un producto de <a href="https://kivoa-web.pages.dev/" target="_blank" rel="noopener">Kivoa</a></p>
         <p>CraftCode · Windows x64</p>
       </div>
     </footer>

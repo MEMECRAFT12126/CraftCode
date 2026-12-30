@@ -8,8 +8,12 @@ const XP_COOLDOWN_MS = 30_000;
 const XP_MIN = 15;
 const XP_MAX = 25;
 const BOSS_XP = 25;
-const BOSS_VOICE_XP = 20;
-const BOSS_VOICE_TICK_MS = 60_000;
+// Being in a voice channel gives XP every minute: x2 in any voice channel, x3 in a Boss channel.
+const VOICE_XP_MULTIPLIER = 2;
+const BOSS_VOICE_MULTIPLIER = 3;
+const VOICE_XP = (XP_MIN + XP_MAX) * VOICE_XP_MULTIPLIER;
+const BOSS_VOICE_XP = (XP_MIN + XP_MAX) * BOSS_VOICE_MULTIPLIER;
+const VOICE_TICK_MS = 60_000;
 const BOSS_COOLDOWN_MS = 55_000;
 const BOSS_MESSAGE_MULTIPLIER = 2;
 const MAX_ROLE_LEVEL = 100;
@@ -331,35 +335,39 @@ function registerLevels(client) {
     scheduleLeaderboardPush(message.guild);
   });
 
-  // Voice XP inside a Boss channel: joining awards XP once per cooldown, staying awards XP each minute.
-  function grantBossVoiceXp(member, channel) {
-    if (!member || member.user?.bot || !isBossChannel(channel)) return;
+  // Voice XP for every voice channel: joining awards XP once per cooldown, staying awards XP each minute.
+  // Any voice channel multiplies the normal XP by 2; Boss channels multiply it by 3.
+  function grantVoiceXp(member, channel) {
+    if (!member || member.user?.bot || !channel || !channel.isVoiceBased?.()) return;
+    const boss = isBossChannel(channel);
     const user = getUser(member.guild.id, member.id);
     const now = Date.now();
     if (now - user.lastBossAt < BOSS_COOLDOWN_MS) return;
     user.lastBossAt = now;
-    const result = addXp(member.guild, member, BOSS_VOICE_XP, {
-      channel: channel.guild.channels.cache.find((item) => item.isTextBased?.() && /^general$/i.test(item.name)) ?? null,
-      boss: true,
+    const amount = boss ? BOSS_VOICE_XP : VOICE_XP;
+    const result = addXp(member.guild, member, amount, {
+      channel: member.guild.channels.cache.find((item) => item.isTextBased?.() && /^general$/i.test(item.name)) ?? null,
+      boss,
     });
     announceLevelUp(member, result);
+    scheduleRankingUpdate(member.guild);
     scheduleLeaderboardPush(member.guild);
   }
 
   client.on(Events.VoiceStateUpdate, (oldState, newState) => {
     if (!newState.member || newState.channelId === oldState.channelId) return;
-    if (isBossChannel(newState.channel)) grantBossVoiceXp(newState.member, newState.channel);
+    grantVoiceXp(newState.member, newState.channel);
   });
 
   const timer = setInterval(() => {
     if (!clientRef?.isReady()) return;
     for (const guild of clientRef.guilds.cache.values()) {
       for (const channel of guild.channels.cache.values()) {
-        if (!isBossChannel(channel) || !channel.isVoiceBased?.()) continue;
-        for (const member of channel.members.values()) grantBossVoiceXp(member, channel);
+        if (!channel.isVoiceBased?.() || channel.id === guild.afkChannelId) continue;
+        for (const member of channel.members.values()) grantVoiceXp(member, channel);
       }
     }
-  }, BOSS_VOICE_TICK_MS);
+  }, VOICE_TICK_MS);
   timer.unref?.();
 
   // Sincroniza el panel y la API cada 5 minutos (nombres y XP al día).

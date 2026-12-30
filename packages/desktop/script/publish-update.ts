@@ -73,6 +73,24 @@ if (manifestVersion !== version) {
   process.exit(1)
 }
 
+// Guard against publishing a new manifest over an installer built from an older version.
+// That mismatch makes every app restart into the old build and show the same update again.
+const installerVersion = readWindowsProductVersion(path.join(dir, installer))
+
+if (process.platform === "win32") {
+  if (!installerVersion) {
+    console.error(`Could not read the version of ${installer}; refusing to publish an unverified installer`)
+    process.exit(1)
+  }
+
+  if (installerVersion !== version && installerVersion !== `${version}.0`) {
+    console.error(`Installer version mismatch: ${installerVersion} != ${version}`)
+    process.exit(1)
+  }
+
+  console.log(`Installer version verified: ${installerVersion}`)
+}
+
 const uploads = [...required, "latest.yml"]
 
 if (!token) {
@@ -146,6 +164,27 @@ console.log(`Published ${version} to ${release.html_url}`)
 console.log(`Update release: https://github.com/${owner}/${repo}/releases/tag/${tag}`)
 
 console.log(`Update asset: https://github.com/${owner}/${repo}/releases/download/${tag}/latest.yml`)
+
+function readWindowsProductVersion(file: string): string | null {
+  if (process.platform !== "win32") return null
+  const escaped = file.replaceAll("'", "''")
+
+  const proc = Bun.spawnSync(
+    [
+      "powershell.exe",
+      "-NoProfile",
+      "-NonInteractive",
+      "-Command",
+      `(Get-Item -LiteralPath '${escaped}').VersionInfo.ProductVersion`,
+    ],
+    { stdout: "pipe", stderr: "pipe" },
+  )
+
+  if (proc.exitCode !== 0) return null
+  const raw = proc.stdout.toString().trim()
+
+  return /\d+\.\d+\.\d+(?:\.\d+)?/.exec(raw)?.[0] ?? null
+}
 
 async function uploadAll(release: Release) {
   try {

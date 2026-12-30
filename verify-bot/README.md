@@ -90,3 +90,11 @@ the OAuth `state` with HMAC and binds it to an HttpOnly cookie with a 10-minute
 expiry. When granting the role it keeps the member's existing roles and is
 idempotent for members who already have it. Optional overrides:
 `DISCORD_GUILD_ID`, `DISCORD_VERIFIED_ROLE_ID`, and `DISCORD_INVITE_URL`.
+
+## Deploy 24/7 for free (Bot-Hosting.net)
+
+The bot can run continuously on the free Bot-Hosting.net plan (no card required).
+The free plan needs a manual renewal in the browser every 4 days and has no uptime
+guarantee. See [DEPLOY_BOT_HOSTING.md](DEPLOY_BOT_HOSTING.md) for the full setup,
+environment variables, first data upload and the update workflow with the
+Bot-Hosting CLI.

@@ -1,4 +1,5 @@
 import { For, Show, createEffect, createSignal, onCleanup, onMount, type ParentProps } from "solid-js"
+import { Option, Schema } from "effect"
 import { Loader } from "@opencode/ui/loader"
 import { useLanguage } from "@/runtime/i18n/language"
 import { usePlatform } from "@/runtime/platform/platform"
@@ -156,15 +157,80 @@ function Showcase() {
   )
 }
 
+const MaintenanceUpdateSchema = Schema.Struct({
+  status: Schema.String,
+  version: Schema.optional(Schema.String),
+  message: Schema.optional(Schema.String),
+})
+
+type MaintenanceUpdateState = typeof MaintenanceUpdateSchema.Type
+
+const decodeUpdateState = Schema.decodeUnknownOption(MaintenanceUpdateSchema)
+
 function MaintenanceScreen() {
   const language = useLanguage()
+  const platform = usePlatform()
+  const bridge = platform.plugins
   const [checking, setChecking] = createSignal(false)
+  const [update, setUpdate] = createSignal<MaintenanceUpdateState | null>(null)
+  const [installError, setInstallError] = createSignal("")
+
+  const applyUpdateState = (decoded: ReturnType<typeof decodeUpdateState>) => {
+    const next = Option.getOrNull(decoded)
+
+    if (next) setUpdate(next)
+  }
+
+  // The admin "Actualizar" signal (update_at) means a new version was published. While the app is paused the
+  // normal update prompt is hidden behind the maintenance gate, so this screen shows the button itself.
+  onMount(() => {
+    if (!bridge) return
+    let stop: (() => void) | undefined
+    void Promise.try(() => bridge.subscribe("updater"))
+      .then((result) => {
+        if (result?.available) applyUpdateState(decodeUpdateState(result.state))
+      })
+      .catch(() => {})
+    stop = bridge.on((message) => {
+      if (message.type === "state" && message.ipc === "updater") {
+        applyUpdateState(decodeUpdateState(message.state))
+      }
+    })
+    onCleanup(() => stop?.())
+  })
 
   const retry = () => {
     if (checking()) return
     setChecking(true)
     void account.refreshStatus().finally(() => setChecking(false))
   }
+
+  const checkForUpdate = async () => {
+    if (!bridge) return
+    const state = await bridge.call({ ipc: "updater", method: "check", input: null }).catch(() => null)
+    applyUpdateState(decodeUpdateState(state))
+  }
+
+  const installUpdate = async () => {
+    if (!bridge || !update()) return
+    setInstallError("")
+
+    try {
+      if (update()?.status !== "ready" && update()?.status !== "download-required") {
+        await checkForUpdate()
+
+        return
+      }
+
+      await bridge.call({ ipc: "updater", method: "install", input: null })
+    } catch (error) {
+      setInstallError(error instanceof Error ? error.message : "No se pudo instalar la actualización.")
+    }
+  }
+
+  const hasUpdateSignal = () => account.state.updateAt > 0
+  const updateStatus = () => update()?.status
+  const updateVersion = () => update()?.version ?? ""
 
   return (
     <div class="account-gate">
@@ -179,6 +245,33 @@ function MaintenanceScreen() {
         <p class="account-gate-subtitle">
           {account.state.maintenanceMessage || language.t("settings.account.maintenanceText")}
         </p>
+        <Show when={hasUpdateSignal() && bridge}>
+          <Show when={updateStatus() === "ready" || updateStatus() === "download-required"}>
+            <button type="button" class="account-gate-submit" onClick={() => void installUpdate()}>
+              {updateVersion() ? `Actualizar a la versión ${updateVersion()}` : "Actualizar CraftCode"}
+            </button>
+          </Show>
+          <Show when={updateStatus() === "downloading"}>
+            <button type="button" class="account-gate-submit" disabled>
+              {updateVersion() ? `Descargando la versión ${updateVersion()}…` : "Descargando actualización…"}
+            </button>
+          </Show>
+          <Show when={updateStatus() === "installing"}>
+            <button type="button" class="account-gate-submit" disabled>
+              Instalando actualización…
+            </button>
+          </Show>
+          <Show when={updateStatus() !== "ready" && updateStatus() !== "download-required" && updateStatus() !== "downloading" && updateStatus() !== "installing"}>
+            <button type="button" class="account-gate-submit" onClick={() => void installUpdate()}>
+              {updateStatus() === "checking" ? "Buscando actualización…" : "Actualizar CraftCode"}
+            </button>
+          </Show>
+          <Show when={installError()}>
+            <p class="account-gate-subtitle" role="alert">
+              {installError()}
+            </p>
+          </Show>
+        </Show>
         <button type="button" class="account-gate-submit" onClick={retry} disabled={checking()}>
           {checking() ? language.t("settings.account.maintenanceChecking") : language.t("settings.account.maintenanceRetry")}
         </button>

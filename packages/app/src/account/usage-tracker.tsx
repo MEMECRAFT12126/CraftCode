@@ -23,7 +23,11 @@ export function UsageTracker() {
 
   createEffect(() => {
     const usage = account.state.usage
-    updateQuotaSnapshot({ signedIn: signedIn(), remainingSeconds: usage ? usage.remainingSeconds : null })
+    updateQuotaSnapshot({
+      signedIn: signedIn(),
+      remainingSeconds: usage ? usage.remainingSeconds : null,
+      unlimited: usage?.unlimited === true,
+    })
   })
 
   const tracking = createMemo(() => {

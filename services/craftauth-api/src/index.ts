@@ -68,9 +68,11 @@ interface ActivationRow {
 interface EndUserRow {
   readonly id: string
   readonly project_id: string
+  readonly username: string | null
   readonly email: string
   readonly name: string | null
   readonly password_hash: string
+  readonly expires_at: number | null
   readonly banned: number
   readonly created_at: number
   readonly last_login_at: number | null
@@ -127,12 +129,21 @@ function parseInteger(value: unknown, min: number, max: number): number | null {
 }
 
 function passwordFail(problem: NonNullable<ReturnType<typeof passwordProblem>>): Response {
-  if (problem === "too_short") return fail(400, "password must be at least 8 characters", { code: "password_too_short" })
+  if (problem === "too_short") return fail(400, "password must be at least 4 characters", { code: "password_too_short" })
   if (problem === "too_long") return fail(400, "password is too long", { code: "password_too_long" })
-  if (problem === "needs_letter" || problem === "needs_number") {
-    return fail(400, "password must contain a letter and a number", { code: "password_weak" })
-  }
   return fail(400, "password is required", { code: "password_required" })
+}
+
+/** Nombre de usuario: 2 a 80 caracteres, sin espacios. Se guarda en minúsculas. */
+function normalizeUsername(value: unknown): string | null {
+  if (typeof value !== "string") return null
+  const trimmed = value.trim().toLowerCase()
+  if (trimmed.length < 2 || trimmed.length > 80) return null
+  return /^[^\s]+$/.test(trimmed) ? trimmed : null
+}
+
+function userExpired(user: EndUserRow | { expires_at?: number | null }, now = Date.now()): boolean {
+  return typeof user.expires_at === "number" && user.expires_at <= now
 }
 
 interface RateLimitState {
@@ -237,23 +248,34 @@ async function registerOwner(env: Env, request: Request): Promise<Response> {
 }
 
 async function loginOwner(env: Env, request: Request): Promise<Response> {
-  const parsed = await readJson<{ email?: unknown; password?: unknown }>(request)
+  const parsed = await readJson<{ email?: unknown; username?: unknown; identifier?: unknown; password?: unknown }>(request)
   if (!parsed.ok) return parsed.response
-  const email = normalizeEmail(parsed.value.email)
-  if (!email || typeof parsed.value.password !== "string") {
-    return fail(400, "email and password are required")
+  const rawIdentifier = parsed.value.identifier ?? parsed.value.username ?? parsed.value.email
+  if (typeof rawIdentifier !== "string" || typeof parsed.value.password !== "string") {
+    return fail(400, "email or username and password are required")
   }
+  const identifier = rawIdentifier.trim().toLowerCase()
+  if (identifier.length === 0 || identifier.length > 320 || /\s/.test(identifier)) {
+    return fail(400, "invalid email or username", { code: "invalid_email" })
+  }
+  const byEmail = identifier.includes("@")
+  if (byEmail && !isEmail(identifier)) return fail(400, "invalid email", { code: "invalid_email" })
   const ipLimit = await rateLimit(env, `owner-login:ip:${clientIp(request)}`, 30, 15 * 60 * 1000)
   if (ipLimit.limited) return tooManyAttempts(ipLimit.retryAfter)
-  const emailKey = `owner-login:email:${email}`
+  const emailKey = `owner-login:user:${identifier}`
   const emailLimit = await rateLimit(env, emailKey, 8, 15 * 60 * 1000)
   if (emailLimit.limited) return tooManyAttempts(emailLimit.retryAfter)
 
-  const row = await env.DB.prepare("SELECT id, email, password_hash FROM owners WHERE email = ?")
-    .bind(email)
-    .first<OwnerRow>()
+  // Se puede entrar con el correo completo o con el usuario (la parte antes de la @).
+  const row = byEmail
+    ? await env.DB.prepare("SELECT id, email, password_hash FROM owners WHERE lower(email) = ?")
+        .bind(identifier)
+        .first<OwnerRow>()
+    : await env.DB.prepare("SELECT id, email, password_hash FROM owners WHERE lower(substr(email, 1, instr(email, '@') - 1)) = ?")
+        .bind(identifier)
+        .first<OwnerRow>()
   if (row === null || !(await verifyPassword(parsed.value.password, row.password_hash))) {
-    return fail(401, "invalid email or password", { code: "invalid_credentials" })
+    return fail(401, "invalid email or username or password", { code: "invalid_credentials" })
   }
   await clearRateLimit(env, emailKey)
   return await issueOwnerSession(env, { id: row.id, email: row.email }, request)
@@ -614,8 +636,11 @@ async function listActivations(env: Env, project: ProjectRow, licenseId: string)
 function userJson(row: EndUserRow) {
   return {
     id: row.id,
+    username: row.username ?? row.email,
     email: row.email,
     name: row.name,
+    expires_at: row.expires_at ?? null,
+    expired: userExpired(row),
     banned: Boolean(row.banned),
     created_at: row.created_at,
     last_login_at: row.last_login_at,
@@ -630,34 +655,46 @@ async function listUsers(env: Env, project: ProjectRow): Promise<Response> {
 }
 
 async function createUser(env: Env, project: ProjectRow, request: Request): Promise<Response> {
-  const parsed = await readJson<{ email?: unknown; password?: unknown; name?: unknown }>(request)
+  const parsed = await readJson<{
+    username?: unknown
+    email?: unknown
+    password?: unknown
+    name?: unknown
+    expires_at?: unknown
+  }>(request)
   if (!parsed.ok) return parsed.response
-  const email = normalizeEmail(parsed.value.email)
-  if (!email) return fail(400, "invalid email", { code: "invalid_email" })
+  const rawEmail = normalizeEmail(parsed.value.email)
+  const username = normalizeUsername(parsed.value.username ?? rawEmail ?? parsed.value.email)
+  if (!username) return fail(400, "username is required", { code: "invalid_username" })
+  const email = rawEmail ?? username
   if (typeof parsed.value.password !== "string") return fail(400, "password is required", { code: "password_required" })
   const problem = passwordProblem(parsed.value.password)
   if (problem !== null) return passwordFail(problem)
   const name = parsed.value.name === undefined || parsed.value.name === null ? null : cleanText(parsed.value.name, 80)
+  const expires = parseOptionalTime(parsed.value.expires_at)
+  if (!expires.ok) return fail(400, "invalid expires_at", { code: "invalid_expires_at" })
 
-  const existing = await env.DB.prepare("SELECT id FROM end_users WHERE project_id = ? AND email = ?")
-    .bind(project.id, email)
+  const existing = await env.DB.prepare("SELECT id FROM end_users WHERE project_id = ? AND (username = ? OR email = ?)")
+    .bind(project.id, username, email)
     .first()
-  if (existing !== null) return fail(409, "email already registered", { code: "email_taken" })
+  if (existing !== null) return fail(409, "username already registered", { code: "username_taken" })
 
   const row: EndUserRow = {
     id: randomId("usr"),
     project_id: project.id,
+    username,
     email,
     name,
     password_hash: await hashPassword(parsed.value.password),
+    expires_at: expires.value,
     banned: 0,
     created_at: Date.now(),
     last_login_at: null,
   }
   await env.DB.prepare(
-    "INSERT INTO end_users (id, project_id, email, name, password_hash, banned, created_at, last_login_at) VALUES (?, ?, ?, ?, ?, 0, ?, NULL)",
+    "INSERT INTO end_users (id, project_id, username, email, name, password_hash, expires_at, banned, created_at, last_login_at) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, NULL)",
   )
-    .bind(row.id, row.project_id, row.email, row.name, row.password_hash, row.created_at)
+    .bind(row.id, row.project_id, row.username, row.email, row.name, row.password_hash, row.expires_at, row.created_at)
     .run()
   return json({ user: userJson(row) }, 201)
 }
@@ -671,7 +708,13 @@ async function ownedUser(env: Env, project: ProjectRow, userId: string): Promise
 async function updateUser(env: Env, project: ProjectRow, userId: string, request: Request): Promise<Response> {
   const row = await ownedUser(env, project, userId)
   if (row === null) return fail(404, "user not found", { code: "user_not_found" })
-  const parsed = await readJson<{ banned?: unknown; name?: unknown }>(request)
+  const parsed = await readJson<{
+    banned?: unknown
+    name?: unknown
+    username?: unknown
+    password?: unknown
+    expires_at?: unknown
+  }>(request)
   if (!parsed.ok) return parsed.response
   let banned = row.banned
   if (parsed.value.banned !== undefined) {
@@ -682,19 +725,41 @@ async function updateUser(env: Env, project: ProjectRow, userId: string, request
   if (parsed.value.name !== undefined) {
     name = parsed.value.name === null ? null : cleanText(parsed.value.name, 80)
   }
+  let username = row.username ?? row.email
+  if (parsed.value.username !== undefined) {
+    const next = normalizeUsername(parsed.value.username)
+    if (!next) return fail(400, "username is required", { code: "invalid_username" })
+    username = next
+  }
+  let expiresAt = row.expires_at ?? null
+  if (parsed.value.expires_at !== undefined) {
+    const expires = parseOptionalTime(parsed.value.expires_at)
+    if (!expires.ok) return fail(400, "invalid expires_at", { code: "invalid_expires_at" })
+    expiresAt = expires.value
+  }
+  let passwordHash = row.password_hash
+  if (parsed.value.password !== undefined) {
+    if (typeof parsed.value.password !== "string") return fail(400, "password is required", { code: "password_required" })
+    const problem = passwordProblem(parsed.value.password)
+    if (problem !== null) return passwordFail(problem)
+    passwordHash = await hashPassword(parsed.value.password)
+  }
+  if (parsed.value.username !== undefined) {
+    const clash = await env.DB.prepare("SELECT id FROM end_users WHERE project_id = ? AND username = ? AND id != ?")
+      .bind(project.id, username, row.id)
+      .first()
+    if (clash !== null) return fail(409, "username already registered", { code: "username_taken" })
+  }
   const statements = [
-    env.DB.prepare("UPDATE end_users SET banned = ?, name = ? WHERE id = ? AND project_id = ?").bind(
-      banned,
-      name,
-      row.id,
-      project.id,
-    ),
+    env.DB.prepare(
+      "UPDATE end_users SET banned = ?, name = ?, username = ?, expires_at = ?, password_hash = ? WHERE id = ? AND project_id = ?",
+    ).bind(banned, name, username, expiresAt, passwordHash, row.id, project.id),
   ]
-  if (banned === 1) {
+  if (banned === 1 || expiresAt !== null || parsed.value.password !== undefined) {
     statements.push(env.DB.prepare("DELETE FROM user_sessions WHERE user_id = ?").bind(row.id))
   }
   await env.DB.batch(statements)
-  return json({ user: userJson({ ...row, banned, name }) })
+  return json({ user: userJson({ ...row, banned, name, username, expires_at: expiresAt, password_hash: passwordHash }) })
 }
 
 async function deleteUser(env: Env, project: ProjectRow, userId: string): Promise<Response> {
@@ -743,6 +808,8 @@ function requireProject(project: ProjectRow | null): ProjectRow | Response {
 }
 
 async function issueUserSession(env: Env, user: EndUserRow, status = 200): Promise<Response> {
+  if (userExpired(user)) return fail(403, "user account expired", { code: "user_expired" })
+  if (user.banned) return fail(403, "user is banned", { code: "user_banned" })
   const token = `${USER_TOKEN_PREFIX}_${generateToken()}`
   const tokenHash = await hashToken(token)
   const now = Date.now()
@@ -755,7 +822,11 @@ async function issueUserSession(env: Env, user: EndUserRow, status = 200): Promi
   return json({ user: userJson(user), token, token_type: "Bearer", expires_at: expiresAt }, status)
 }
 
-async function endUserFromRequest(env: Env, request: Request): Promise<{ user: EndUserRow; tokenHash: string } | null> {
+async function endUserFromRequest(
+  env: Env,
+  request: Request,
+  projectId: string,
+): Promise<{ user: EndUserRow; tokenHash: string } | null> {
   const token = bearerToken(request)
   if (!token || !token.startsWith(`${USER_TOKEN_PREFIX}_`)) return null
   const tokenHash = await hashToken(token)
@@ -764,9 +835,10 @@ async function endUserFromRequest(env: Env, request: Request): Promise<{ user: E
     `SELECT end_users.*
      FROM user_sessions
      JOIN end_users ON end_users.id = user_sessions.user_id
-     WHERE user_sessions.token_hash = ? AND user_sessions.expires_at > ?`,
+     WHERE user_sessions.token_hash = ? AND user_sessions.expires_at > ?
+       AND user_sessions.project_id = ? AND end_users.project_id = ?`,
   )
-    .bind(tokenHash, now)
+    .bind(tokenHash, now, projectId, projectId)
     .first<EndUserRow>()
   if (!user) return null
   await env.DB.prepare("UPDATE user_sessions SET last_seen_at = ? WHERE token_hash = ?").bind(now, tokenHash).run().catch(() => {})
@@ -780,74 +852,97 @@ async function clientPing(project: ProjectRow): Promise<Response> {
 async function clientRegister(env: Env, project: ProjectRow, request: Request): Promise<Response> {
   const limit = await rateLimit(env, `client-register:${project.id}:${clientIp(request)}`, 60, 60 * 60 * 1000)
   if (limit.limited) return tooManyAttempts(limit.retryAfter)
-  const parsed = await readJson<{ email?: unknown; password?: unknown; name?: unknown }>(request)
+  const parsed = await readJson<{
+    username?: unknown
+    email?: unknown
+    password?: unknown
+    name?: unknown
+    expires_at?: unknown
+  }>(request)
   if (!parsed.ok) return parsed.response
-  const email = normalizeEmail(parsed.value.email)
-  if (!email) return fail(400, "invalid email", { code: "invalid_email" })
+  const rawEmail = normalizeEmail(parsed.value.email)
+  const username = normalizeUsername(parsed.value.username ?? rawEmail ?? parsed.value.email)
+  if (!username) return fail(400, "username is required", { code: "invalid_username" })
+  const email = rawEmail ?? username
   if (typeof parsed.value.password !== "string") return fail(400, "password is required", { code: "password_required" })
   const problem = passwordProblem(parsed.value.password)
   if (problem !== null) return passwordFail(problem)
   const name = parsed.value.name === undefined || parsed.value.name === null ? null : cleanText(parsed.value.name, 80)
+  const expires = parseOptionalTime(parsed.value.expires_at)
+  if (!expires.ok) return fail(400, "invalid expires_at", { code: "invalid_expires_at" })
 
-  const existing = await env.DB.prepare("SELECT id FROM end_users WHERE project_id = ? AND email = ?")
-    .bind(project.id, email)
+  const existing = await env.DB.prepare("SELECT id FROM end_users WHERE project_id = ? AND (username = ? OR email = ?)")
+    .bind(project.id, username, email)
     .first()
-  if (existing !== null) return fail(409, "email already registered", { code: "email_taken" })
+  if (existing !== null) return fail(409, "username already registered", { code: "username_taken" })
 
   const user: EndUserRow = {
     id: randomId("usr"),
     project_id: project.id,
+    username,
     email,
     name,
     password_hash: await hashPassword(parsed.value.password),
+    expires_at: expires.value,
     banned: 0,
     created_at: Date.now(),
     last_login_at: null,
   }
   await env.DB.prepare(
-    "INSERT INTO end_users (id, project_id, email, name, password_hash, banned, created_at, last_login_at) VALUES (?, ?, ?, ?, ?, 0, ?, NULL)",
+    "INSERT INTO end_users (id, project_id, username, email, name, password_hash, expires_at, banned, created_at, last_login_at) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, NULL)",
   )
-    .bind(user.id, user.project_id, user.email, user.name, user.password_hash, user.created_at)
+    .bind(user.id, user.project_id, user.username, user.email, user.name, user.password_hash, user.expires_at, user.created_at)
     .run()
   return await issueUserSession(env, user, 201)
 }
 
 async function clientLogin(env: Env, project: ProjectRow, request: Request): Promise<Response> {
-  const parsed = await readJson<{ email?: unknown; password?: unknown }>(request)
+  const parsed = await readJson<{ username?: unknown; email?: unknown; password?: unknown }>(request)
   if (!parsed.ok) return parsed.response
-  const email = normalizeEmail(parsed.value.email)
-  if (!email || typeof parsed.value.password !== "string") return fail(400, "email and password are required")
+  const rawIdentifier = parsed.value.username ?? parsed.value.email
+  const identifier = normalizeUsername(rawIdentifier) ?? normalizeUsername(String(rawIdentifier ?? "").trim())
+  if (!identifier || typeof parsed.value.password !== "string") return fail(400, "username and password are required")
   const ipLimit = await rateLimit(env, `client-login:ip:${project.id}:${clientIp(request)}`, 60, 15 * 60 * 1000)
   if (ipLimit.limited) return tooManyAttempts(ipLimit.retryAfter)
-  const emailKey = `client-login:email:${project.id}:${email}`
-  const emailLimit = await rateLimit(env, emailKey, 10, 15 * 60 * 1000)
-  if (emailLimit.limited) return tooManyAttempts(emailLimit.retryAfter)
+  const loginKey = `client-login:user:${project.id}:${identifier}`
+  const loginLimit = await rateLimit(env, loginKey, 10, 15 * 60 * 1000)
+  if (loginLimit.limited) return tooManyAttempts(loginLimit.retryAfter)
 
-  const user = await env.DB.prepare("SELECT * FROM end_users WHERE project_id = ? AND email = ?")
-    .bind(project.id, email)
+  const user = await env.DB.prepare("SELECT * FROM end_users WHERE project_id = ? AND (username = ? OR lower(email) = ?)")
+    .bind(project.id, identifier, identifier)
     .first<EndUserRow>()
   if (user === null || !(await verifyPassword(parsed.value.password, user.password_hash))) {
-    return fail(401, "invalid email or password", { code: "invalid_credentials" })
+    return fail(401, "invalid username or password", { code: "invalid_credentials" })
   }
   if (user.banned) return fail(403, "user is banned", { code: "user_banned" })
-  await clearRateLimit(env, emailKey)
+  if (userExpired(user)) return fail(403, "user account expired", { code: "user_expired" })
+  await clearRateLimit(env, loginKey)
   const now = Date.now()
   await env.DB.prepare("UPDATE end_users SET last_login_at = ? WHERE id = ?").bind(now, user.id).run()
   return await issueUserSession(env, { ...user, last_login_at: now })
 }
 
-async function clientMe(env: Env, request: Request): Promise<Response> {
-  const session = await endUserFromRequest(env, request)
+async function clientMe(env: Env, project: ProjectRow, request: Request): Promise<Response> {
+  const session = await endUserFromRequest(env, request, project.id)
   if (session === null) return fail(401, "unauthorized")
   if (session.user.banned) return fail(403, "user is banned", { code: "user_banned" })
+  if (userExpired(session.user)) return fail(403, "user account expired", { code: "user_expired" })
   return json({ user: userJson(session.user) })
 }
 
-async function clientLogout(env: Env, request: Request): Promise<Response> {
+async function clientLogout(env: Env, project: ProjectRow, request: Request): Promise<Response> {
   const token = bearerToken(request)
   if (!token) return fail(401, "unauthorized")
-  await env.DB.prepare("DELETE FROM user_sessions WHERE token_hash = ?").bind(await hashToken(token)).run()
+  await env.DB.prepare("DELETE FROM user_sessions WHERE token_hash = ? AND project_id = ?")
+    .bind(await hashToken(token), project.id)
+    .run()
   return new Response(null, { status: 204 })
+}
+
+// Respuesta pública de licencia: no incluye la nota privada del panel del desarrollador.
+function clientLicenseJson(row: LicenseRow, activations: number) {
+  const { note: _note, ...license } = licenseJson(row, activations)
+  return license
 }
 
 async function findProjectLicense(env: Env, project: ProjectRow, rawKey: unknown): Promise<LicenseRow | null> {
@@ -872,7 +967,7 @@ async function licenseValidate(env: Env, project: ProjectRow, request: Request):
     .first<{ id: string; device_id: string; device_name: string | null; created_at: number; last_seen_at: number }>()
   return json({
     valid: true,
-    license: licenseJson(license, activations),
+    license: clientLicenseJson(license, activations),
     activated: activation !== null,
     activation,
   })
@@ -898,7 +993,7 @@ async function licenseActivate(env: Env, project: ProjectRow, request: Request):
     await env.DB.prepare("UPDATE license_activations SET last_seen_at = ?, device_name = COALESCE(?, device_name) WHERE id = ?")
       .bind(now, deviceName, existing.id)
       .run()
-    return json({ valid: true, license: licenseJson(license, await activationCount(env, license.id)), activation: { ...existing, last_seen_at: now, device_name: deviceName ?? existing.device_name } })
+    return json({ valid: true, license: clientLicenseJson(license, await activationCount(env, license.id)), activation: { ...existing, last_seen_at: now, device_name: deviceName ?? existing.device_name } })
   }
 
   const activations = await activationCount(env, license.id)
@@ -906,7 +1001,7 @@ async function licenseActivate(env: Env, project: ProjectRow, request: Request):
     return fail(409, "activation limit reached", {
       valid: false,
       code: "activation_limit",
-      license: licenseJson(license, activations),
+      license: clientLicenseJson(license, activations),
     })
   }
   const activation: ActivationRow = {
@@ -923,7 +1018,7 @@ async function licenseActivate(env: Env, project: ProjectRow, request: Request):
   )
     .bind(activation.id, activation.license_id, activation.project_id, activation.device_id, activation.device_name, now, now)
     .run()
-  return json({ valid: true, license: licenseJson(license, activations + 1), activation })
+  return json({ valid: true, license: clientLicenseJson(license, activations + 1), activation })
 }
 
 async function licenseDeactivate(env: Env, project: ProjectRow, request: Request): Promise<Response> {
@@ -985,8 +1080,10 @@ async function route(request: Request, url: URL, env: Env): Promise<Response> {
     return await clientLogin(env, project, request)
   }
   if ((path === "/v1/client/me" || path === "/v1/client/logout") && (method === "GET" || method === "POST")) {
-    if (path === "/v1/client/me") return method === "GET" ? await clientMe(env, request) : fail(405, "method not allowed")
-    return await clientLogout(env, request)
+    const project = requireProject(await projectFromKey(env, request))
+    if (project instanceof Response) return project
+    if (path === "/v1/client/me") return method === "GET" ? await clientMe(env, project, request) : fail(405, "method not allowed")
+    return await clientLogout(env, project, request)
   }
   if (path === "/v1/client/license/validate" && method === "POST") {
     const project = requireProject(await projectFromKey(env, request))

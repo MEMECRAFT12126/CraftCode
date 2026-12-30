@@ -1850,3 +1850,42 @@
   .leaderboard-list.is-ready .leaderboard-row { animation: none !important; }
   .lp-dl-card { transform: none !important; }
 }
+
+/* ---------- Fase 1: jerarquía de la portada ---------- */
+
+/* Etiqueta corta junto al número de cada paso: se escanea sin leer la descripción. */
+.lp-step-tag {
+  display: inline-flex;
+  padding: 3px 9px;
+  border: 1px solid rgba(94, 234, 212, 0.2);
+  border-radius: 999px;
+  background: rgba(94, 234, 212, 0.07);
+  color: var(--lp-cyan);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+/* La etiqueta va arriba para no cruzar la línea que une los números. */
+.lp-step-top { align-items: flex-start; gap: 10px; }
+
+/* Barra de confianza en rejilla de dos columnas: sin una etiqueta suelta en la última fila. */
+.lp-trust {
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+}
+
+/* La insignia cuelga del borde inferior de la vista previa, sin tapar su contenido. */
+.lp-float-a { right: 20px; bottom: -34px; }
+
+@media (max-width: 860px) {
+  /* En una columna, número y etiqueta van en una fila sobre la tarjeta. */
+  .lp-step { grid-template-columns: 1fr; }
+  .lp-step-top { display: flex; align-items: center; }
+}
+
+@media (max-width: 700px) {
+  .lp-trust { grid-template-columns: 1fr 1fr; }
+  .lp-trust li { white-space: nowrap; }
+}

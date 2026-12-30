@@ -1,3 +1,5 @@
+import "./style.css"
+import "./dashboard.css"
 import { initTurnstile } from "./turnstile.js"
 
 const API = __ACCOUNT_API_URL__
@@ -25,8 +27,40 @@ const announceButton = document.querySelector("#admin-announce-button")
 const announceLast = document.querySelector("#admin-announce-last")
 const announceStatus = document.querySelector("#admin-announce-status")
 const turnstileBox = document.querySelector("#turnstile-container")
+const tabButtons = Array.from(document.querySelectorAll("[data-admin-tab]"))
+const tabPanels = Array.from(document.querySelectorAll("[data-admin-panel]"))
+const statsHost = document.querySelector("#admin-stats")
+const seriesHost = document.querySelector("#admin-series")
+const plansHost = document.querySelector("#admin-plans-list")
+const planForm = document.querySelector("#admin-plan-form")
+const planFormTitle = document.querySelector("#admin-plan-form-title")
+const planCancel = document.querySelector("#admin-plan-cancel")
+const planError = document.querySelector("#admin-plan-error")
+const accountsHost = document.querySelector("#admin-accounts-list")
+const accountsStatus = document.querySelector("#admin-accounts-status")
+const accountsSummary = document.querySelector("#admin-accounts-summary")
+const accountSearch = document.querySelector("#admin-account-search")
+const accountPlanFilter = document.querySelector("#admin-account-plan-filter")
+const statsRefresh = document.querySelector("#admin-stats-refresh")
+const usageSeriesHost = document.querySelector("#admin-usage-series")
+const announcementsHost = document.querySelector("#admin-announcements-list")
+const announcementsStatus = document.querySelector("#admin-announcements-status")
+const announcementsRefresh = document.querySelector("#admin-announce-refresh")
+const promotionsHost = document.querySelector("#admin-promotions-list")
+const promotionsStatus = document.querySelector("#admin-promotions-status")
+const promotionsFilter = document.querySelector("#admin-promotions-filter")
+const promotionsRefresh = document.querySelector("#admin-promotions-refresh")
+const leaderboardHost = document.querySelector("#admin-leaderboard-list")
+const leaderboardStatus = document.querySelector("#admin-leaderboard-status")
+const leaderboardRefresh = document.querySelector("#admin-leaderboard-refresh")
 let resetTurnstile = () => {}
 let turnstileToken = ""
+let plans = []
+let accounts = []
+let accountQuery = ""
+let accountPlanFilterValue = ""
+let promotionStatusFilter = ""
+let accountTimer
 
 let token = sessionStorage.getItem(TOKEN_KEY) || localStorage.getItem("craftcode_token")
 
@@ -50,6 +84,14 @@ async function api(path, options = {}) {
   return data
 }
 
+function handleSessionError(error) {
+  if (error.status !== 401 && error.status !== 403) return false
+  token = null
+  sessionStorage.removeItem(TOKEN_KEY)
+  showLogin(error.status === 403 ? "Esta cuenta no tiene permisos de administrador." : "La sesión expiró. Vuelve a entrar.")
+  return true
+}
+
 function setStatus(text) {
   statusMessage.textContent = text ?? ""
 }
@@ -64,6 +106,33 @@ function showLogin(message) {
 function showPanel() {
   loginView.hidden = true
   panel.hidden = false
+}
+
+function esc(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char])
+}
+
+function formatNumber(value) {
+  return new Intl.NumberFormat("es-ES").format(Number(value ?? 0))
+}
+
+function formatHours(seconds) {
+  const hours = Number(seconds ?? 0) / 3600
+  return hours.toLocaleString("es-ES", { maximumFractionDigits: 1 }) + " h"
+}
+
+function formatPrice(cents) {
+  return (Number(cents ?? 0) / 100).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €"
+}
+
+function formatDaily(seconds) {
+  if (!Number.isFinite(Number(seconds)) || Number(seconds) <= 0) return "Ilimitado"
+  return (Number(seconds) / 3600).toLocaleString("es-ES", { maximumFractionDigits: 1 }) + " h/día"
+}
+
+function formatDate(ms) {
+  if (!ms) return "Sin caducidad"
+  return new Date(ms).toLocaleDateString("es-ES")
 }
 
 function renderState(status) {
@@ -89,27 +158,410 @@ async function loadStatus() {
     setStatus("")
     return true
   } catch (error) {
-    if (error.status === 401) {
-      token = null
-      sessionStorage.removeItem(TOKEN_KEY)
-      showLogin("La sesión expiró. Vuelve a entrar.")
-      return false
-    }
-    if (error.status === 403) {
-      token = null
-      sessionStorage.removeItem(TOKEN_KEY)
-      showLogin("Esta cuenta no tiene permisos de administrador.")
-      return false
-    }
+    if (handleSessionError(error)) return false
     setStatus(`No se pudo cargar el estado: ${error.message}`)
     return false
   }
 }
 
+async function loadStats() {
+  if (!statsHost) return
+  statsHost.innerHTML = '<p class="admin-muted">Cargando contadores…</p>'
+  try {
+    const stats = await api("/admin/stats")
+    const cards = [
+      ["Usuarios totales", formatNumber(stats?.users?.total)],
+      ["Nuevos hoy", formatNumber(stats?.users?.today)],
+      ["Activos hoy", formatNumber(stats?.active_today)],
+      ["Descargas totales", formatNumber(stats?.downloads?.total)],
+      ["Descargas hoy", formatNumber(stats?.downloads?.today)],
+      ["Uso hoy", formatHours(stats?.usage_seconds_today)],
+      ["Cuentas Pro", formatNumber(stats?.premium_accounts)],
+      ["Promociones pendientes", formatNumber(stats?.promotions?.pending)],
+      ["Sesiones activas", formatNumber(stats?.active_sessions)],
+      ["Dispositivos", formatNumber(stats?.devices_total)],
+      ["Avisos enviados", formatNumber(stats?.announcements_total)],
+    ]
+    statsHost.innerHTML = cards
+      .map(([label, value]) => `<div class="admin-stat"><span>${esc(label)}</span><strong>${esc(value)}</strong></div>`)
+      .join("")
+    renderSeries(stats?.downloads?.series ?? [])
+    const usage = (stats?.usage?.series ?? []).map((item) => ({
+      day: item.day,
+      count: Math.round((Number(item.seconds ?? 0) / 3600) * 10) / 10,
+    }))
+    renderSeries(usage, usageSeriesHost, "h de uso")
+  } catch (error) {
+    if (handleSessionError(error)) return
+    statsHost.innerHTML = `<p class="admin-muted">No se pudieron cargar los contadores: ${esc(error.message)}</p>`
+  }
+}
+
+function renderSeries(series, host = seriesHost, unit = "descargas") {
+  if (!host) return
+  if (series.length === 0) {
+    host.innerHTML = '<p class="admin-muted">Todavía no hay datos en este periodo.</p>'
+    return
+  }
+  const max = Math.max(1, ...series.map((item) => Number(item.count)))
+  host.innerHTML = series
+    .map((item) => {
+      const height = Math.round((Number(item.count) / max) * 100)
+      const [, month, day] = String(item.day).split("-")
+      return `<div class="admin-series-col" title="${esc(item.day)}: ${esc(item.count)} ${esc(unit)}">
+        <span class="admin-series-value">${esc(item.count)}</span>
+        <div class="admin-series-bar"><i style="height:${height}%"></i></div>
+        <span class="admin-series-day">${esc(day)}/${esc(month)}</span>
+      </div>`
+    })
+    .join("")
+}
+
+async function loadPlans() {
+  if (!plansHost) return
+  try {
+    const data = await api("/admin/plans")
+    plans = data?.plans ?? []
+    renderAccountPlanFilter()
+    if (plans.length === 0) {
+      plansHost.innerHTML = '<p class="admin-muted">Todavía no hay planes.</p>'
+      return
+    }
+    plansHost.innerHTML = `<table class="admin-table">
+      <thead><tr><th>Plan</th><th>Precio</th><th>Límite diario</th><th>Visible</th><th>Acciones</th></tr></thead>
+      <tbody>${plans
+        .map(
+          (plan) => `<tr>
+            <td><strong>${esc(plan.name)}</strong><code>${esc(plan.id)}</code><br /><small>${esc(plan.description ?? "")}</small></td>
+            <td>${esc(formatPrice(plan.price_cents))}/mes</td>
+            <td>${esc(formatDaily(plan.daily_seconds))}</td>
+            <td>${plan.active ? "Sí" : "No"}</td>
+            <td class="admin-actions">
+              <button class="button button-quiet button-compact" type="button" data-plan-edit="${esc(plan.id)}">Editar</button>
+              ${
+                plan.id === "basico"
+                  ? ""
+                  : `<button class="button button-quiet button-compact admin-danger" type="button" data-plan-delete="${esc(plan.id)}">Borrar</button>`
+              }
+            </td>
+          </tr>`,
+        )
+        .join("")}</tbody></table>`
+  } catch (error) {
+    if (handleSessionError(error)) return
+    plansHost.innerHTML = `<p class="admin-muted">No se pudieron cargar los planes: ${esc(error.message)}</p>`
+  }
+}
+
+function resetPlanForm() {
+  if (!planForm) return
+  planForm.reset()
+  planForm.elements.original_id.value = ""
+  planForm.elements.id.disabled = false
+  planForm.elements.active.checked = true
+  if (planFormTitle) planFormTitle.textContent = "Nuevo plan"
+  if (planCancel) planCancel.hidden = true
+  if (planError) planError.hidden = true
+}
+
+function editPlan(id) {
+  const plan = plans.find((item) => item.id === id)
+  if (!plan || !planForm) return
+  planForm.elements.original_id.value = plan.id
+  planForm.elements.id.value = plan.id
+  planForm.elements.id.disabled = true
+  planForm.elements.name.value = plan.name
+  planForm.elements.price_cents.value = plan.price_cents
+  planForm.elements.hours.value = Number(plan.daily_seconds) / 3600
+  planForm.elements.description.value = plan.description ?? ""
+  planForm.elements.active.checked = Boolean(plan.active)
+  if (planFormTitle) planFormTitle.textContent = `Editar plan: ${plan.name}`
+  if (planCancel) planCancel.hidden = false
+  if (planError) planError.hidden = true
+  planForm.scrollIntoView({ behavior: "smooth", block: "nearest" })
+}
+
+async function deletePlan(id) {
+  const plan = plans.find((item) => item.id === id)
+  if (!plan) return
+  if (!confirm(`¿Borrar el plan ${plan.name}? Las cuentas con ese plan vuelven al plan Básico.`)) return
+  try {
+    await api(`/admin/plans/${encodeURIComponent(id)}`, { method: "DELETE" })
+    setStatus(`Plan ${plan.name} borrado.`)
+    await loadPlans()
+    await loadAccounts()
+  } catch (error) {
+    if (handleSessionError(error)) return
+    setStatus(`No se pudo borrar el plan: ${error.message}`)
+  }
+}
+
+async function loadAccounts() {
+  if (!accountsHost) return
+  accountsHost.innerHTML = '<p class="admin-muted">Cargando cuentas…</p>'
+  try {
+    const query = accountQuery.trim()
+    const data = await api(`/admin/accounts${query ? `?q=${encodeURIComponent(query)}` : ""}`)
+    const all = data?.accounts ?? []
+    const premiumCount = all.filter((item) => !item.is_admin && item.plan_id && item.plan_id !== "basico").length
+    const adminCount = all.filter((item) => item.is_admin).length
+    accounts = all.filter((item) => {
+      if (!accountPlanFilterValue) return true
+      if (accountPlanFilterValue === "admin") return item.is_admin === true
+      return item.plan_id === accountPlanFilterValue
+    })
+    if (accountsSummary) {
+      accountsSummary.textContent = `${all.length} cuentas · ${premiumCount} con plan de pago · ${adminCount} administradores${accountPlanFilterValue ? ` · mostrando ${accounts.length}` : ""}`
+    }
+    if (accounts.length === 0) {
+      accountsHost.innerHTML = `<p class="admin-muted">${query || accountPlanFilterValue ? "Ninguna cuenta coincide con los filtros." : "Todavía no hay cuentas registradas."}</p>`
+      return
+    }
+    accountsHost.innerHTML = `<table class="admin-table">
+      <thead><tr><th>Cuenta</th><th>Plan actual</th><th>Asignar plan</th><th>Caduca el</th><th></th></tr></thead>
+      <tbody>${accounts
+        .map((account) => {
+          const options = plans
+            .map((plan) => `<option value="${esc(plan.id)}" ${plan.id === account.plan_id ? "selected" : ""}>${esc(plan.name)}</option>`)
+            .join("")
+          const expiryDate = account.expires_at ? new Date(account.expires_at).toISOString().slice(0, 10) : ""
+          const expired = account.plan_expired ? " · caducado" : ""
+          return `<tr data-account-row="${esc(account.id)}">
+            <td><strong>${esc(account.email)}</strong><br /><small>${account.is_admin ? "Administrador · sin límite" : `Alta ${esc(formatDate(account.created_at))}`}</small></td>
+            <td>${esc(account.is_admin ? "Administrador" : account.plan_name)}<br /><small>${esc(account.is_admin ? "Sin límite diario" : `${formatDaily(account.daily_seconds)} · ${formatDate(account.expires_at)}${expired}`)}</small></td>
+            <td><select aria-label="Plan para ${esc(account.email)}">${options}</select></td>
+            <td><input type="date" aria-label="Caducidad para ${esc(account.email)}" value="${esc(expiryDate)}" /></td>
+            <td class="admin-actions"><button class="button button-primary button-compact" type="button" data-account-save="${esc(account.id)}">Aplicar</button><button class="button button-quiet button-compact" type="button" data-account-logout="${esc(account.id)}">Cerrar sesiones</button></td>
+          </tr>`
+        })
+        .join("")}</tbody></table>`
+    if (accountsStatus) accountsStatus.textContent = ""
+  } catch (error) {
+    if (handleSessionError(error)) return
+    accountsHost.innerHTML = `<p class="admin-muted">No se pudieron cargar las cuentas: ${esc(error.message)}</p>`
+  }
+}
+
+async function saveAccount(row, button) {
+  const id = button.dataset.accountSave
+  const select = row.querySelector("select")
+  const dateInput = row.querySelector('input[type="date"]')
+  const planId = select?.value ?? "basico"
+  const rawDate = dateInput?.value ?? ""
+  let expiresAt = null
+  if (rawDate) {
+    const parsed = new Date(`${rawDate}T23:59:59`).getTime()
+    if (!Number.isFinite(parsed)) {
+      if (accountsStatus) accountsStatus.textContent = "Fecha no válida."
+      return
+    }
+    expiresAt = parsed
+  }
+  button.disabled = true
+  if (accountsStatus) accountsStatus.textContent = "Guardando plan…"
+  try {
+    await api(`/admin/accounts/${encodeURIComponent(id)}`, {
+      method: "PUT",
+      body: JSON.stringify({ plan_id: planId === "basico" ? null : planId, expires_at: expiresAt }),
+    })
+    if (accountsStatus) accountsStatus.textContent = "Plan guardado."
+    await loadAccounts()
+    await loadStats()
+  } catch (error) {
+    if (handleSessionError(error)) return
+    if (accountsStatus) accountsStatus.textContent = `No se pudo guardar el plan: ${error.message}`
+  } finally {
+    button.disabled = false
+  }
+}
+
+function setTab(name) {
+  tabButtons.forEach((button) => {
+    const on = button.dataset.adminTab === name
+    button.classList.toggle("is-active", on)
+    button.setAttribute("aria-selected", on ? "true" : "false")
+  })
+  tabPanels.forEach((tabPanel) => {
+    tabPanel.hidden = tabPanel.dataset.adminPanel !== name
+  })
+  if (name === "overview") void loadStats()
+  if (name === "state") void loadAnnouncements()
+  if (name === "plans") void loadPlans()
+  if (name === "accounts") {
+    renderAccountPlanFilter()
+    void loadAccounts()
+  }
+  if (name === "promotions") void loadPromotions()
+  if (name === "leaderboard") void loadLeaderboard()
+}
+
 async function enterPanel(email) {
   userLabel.textContent = email ? `Sesión iniciada como ${email}.` : ""
   showPanel()
+  resetPlanForm()
+  setTab("overview")
   await loadStatus()
+  await Promise.all([loadStats(), loadPlans(), loadAccounts()])
+}
+
+function renderAccountPlanFilter() {
+  if (!accountPlanFilter) return
+  const options = ['<option value="">Todos los planes</option>']
+  for (const plan of plans) options.push(`<option value="${esc(plan.id)}">${esc(plan.name)}</option>`)
+  options.push('<option value="admin">Administrador</option>')
+  accountPlanFilter.innerHTML = options.join("")
+  const valid =
+    accountPlanFilterValue === "" ||
+    accountPlanFilterValue === "admin" ||
+    plans.some((plan) => plan.id === accountPlanFilterValue)
+  accountPlanFilterValue = valid ? accountPlanFilterValue : ""
+  accountPlanFilter.value = accountPlanFilterValue
+}
+
+async function loadAnnouncements() {
+  if (!announcementsHost) return
+  announcementsHost.innerHTML = '<p class="admin-muted">Cargando historial…</p>'
+  try {
+    const data = await api("/admin/announcements")
+    const items = data?.announcements ?? []
+    if (items.length === 0) {
+      announcementsHost.innerHTML = '<p class="admin-muted">No hay mensajes enviados todavía.</p>'
+      return
+    }
+    announcementsHost.innerHTML = items
+      .map(
+        (item) => `<div class="admin-feed-item">
+          <div><strong>${esc(item.message)}</strong><br /><small>${esc(new Date(item.created_at).toLocaleString("es-ES"))} · #${esc(item.id)}</small></div>
+          <button class="button button-quiet button-compact admin-danger" type="button" data-announce-delete="${esc(item.id)}">Borrar</button>
+        </div>`,
+      )
+      .join("")
+    if (announcementsStatus) announcementsStatus.textContent = ""
+  } catch (error) {
+    if (handleSessionError(error)) return
+    announcementsHost.innerHTML = `<p class="admin-muted">No se pudo cargar el historial: ${esc(error.message)}</p>`
+  }
+}
+
+async function deleteAnnouncement(id, button) {
+  if (!confirm("¿Borrar este mensaje? Si era el último, las apps dejarán de mostrarlo.")) return
+  button.disabled = true
+  try {
+    await api(`/admin/announcements/${encodeURIComponent(id)}`, { method: "DELETE" })
+    if (announcementsStatus) announcementsStatus.textContent = "Mensaje borrado."
+    await loadAnnouncements()
+    await loadStatus()
+    await loadStats()
+  } catch (error) {
+    if (handleSessionError(error)) return
+    if (announcementsStatus) announcementsStatus.textContent = `No se pudo borrar: ${error.message}`
+  } finally {
+    button.disabled = false
+  }
+}
+
+async function loadPromotions() {
+  if (!promotionsHost) return
+  if (promotionsStatus) promotionsStatus.textContent = "Cargando promociones…"
+  try {
+    const data = await api("/admin/promotions")
+    const all = data?.promotions ?? []
+    const rows = promotionStatusFilter ? all.filter((item) => item.status === promotionStatusFilter) : all
+    if (rows.length === 0) {
+      promotionsHost.innerHTML = `<p class="admin-muted">${promotionStatusFilter ? "No hay promociones con ese estado." : "Todavía no hay promociones."}</p>`
+      if (promotionsStatus) promotionsStatus.textContent = ""
+      return
+    }
+    const statusLabel = { pending: "Pendiente", approved: "Aprobada", rejected: "Rechazada" }
+    const placementLabel = { web: "Web", app: "App", both: "Web y app" }
+    promotionsHost.innerHTML = `<table class="admin-table">
+      <thead><tr><th>Anunciante / contacto</th><th>Promoción</th><th>Dónde</th><th>Plan</th><th>Estado</th><th>Fecha</th><th>Acciones</th></tr></thead>
+      <tbody>${rows
+        .map((item) => {
+          const status = ["pending", "approved", "rejected"].includes(item.status) ? item.status : "pending"
+          return `<tr>
+            <td><strong>${esc(item.advertiser)}</strong><br /><small>${esc(item.email)}</small></td>
+            <td><strong>${esc(item.title)}</strong><br /><small>${esc(item.description)}</small><br /><a href="${esc(item.url)}" target="_blank" rel="noopener">Abrir enlace ↗</a></td>
+            <td>${esc(placementLabel[item.placement] ?? item.placement)}</td>
+            <td>${esc(item.plan)}</td>
+            <td><span class="admin-pill is-${status}">${esc(statusLabel[status])}</span></td>
+            <td>${esc(new Date(item.created_at).toLocaleDateString("es-ES"))}</td>
+            <td class="admin-actions">
+              ${status !== "approved" ? `<button class="button button-primary button-compact" type="button" data-promotion-action="approved" data-promotion-id="${esc(item.id)}">Aprobar</button>` : ""}
+              ${status !== "rejected" ? `<button class="button button-quiet button-compact admin-danger" type="button" data-promotion-action="rejected" data-promotion-id="${esc(item.id)}">Rechazar</button>` : ""}
+              ${status !== "pending" ? `<button class="button button-quiet button-compact" type="button" data-promotion-action="pending" data-promotion-id="${esc(item.id)}">Pendiente</button>` : ""}
+            </td>
+          </tr>`
+        })
+        .join("")}</tbody></table>`
+    if (promotionsStatus) promotionsStatus.textContent = `${rows.length} de ${all.length} promociones.`
+  } catch (error) {
+    if (handleSessionError(error)) return
+    promotionsHost.innerHTML = `<p class="admin-muted">No se pudieron cargar las promociones: ${esc(error.message)}</p>`
+  }
+}
+
+async function reviewPromotion(id, status, button) {
+  button.disabled = true
+  if (promotionsStatus) promotionsStatus.textContent = "Guardando estado…"
+  try {
+    await api(`/admin/promotions/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify({ status }) })
+    if (promotionsStatus) promotionsStatus.textContent = "Estado actualizado."
+    await loadPromotions()
+    await loadStats()
+  } catch (error) {
+    if (handleSessionError(error)) return
+    if (promotionsStatus) promotionsStatus.textContent = `No se pudo actualizar: ${error.message}`
+  } finally {
+    button.disabled = false
+  }
+}
+
+async function loadLeaderboard() {
+  if (!leaderboardHost) return
+  if (leaderboardStatus) leaderboardStatus.textContent = "Cargando ranking…"
+  try {
+    const data = await api("/leaderboard")
+    const users = data?.users ?? []
+    if (users.length === 0) {
+      leaderboardHost.innerHTML = '<p class="admin-muted">Todavía no hay actividad en el ranking.</p>'
+      if (leaderboardStatus) leaderboardStatus.textContent = ""
+      return
+    }
+    leaderboardHost.innerHTML = `<table class="admin-table">
+      <thead><tr><th>#</th><th>Nombre</th><th>Nivel</th><th>XP</th><th>Mensajes</th></tr></thead>
+      <tbody>${users
+        .map(
+          (item) => `<tr>
+            <td>${esc(item.rank)}</td>
+            <td><strong>${esc(item.name || "Sin nombre")}</strong></td>
+            <td>${esc(item.level)}</td>
+            <td>${formatNumber(item.xp)}</td>
+            <td>${formatNumber(item.messages)}</td>
+          </tr>`,
+        )
+        .join("")}</tbody></table>`
+    if (leaderboardStatus) leaderboardStatus.textContent = ""
+  } catch (error) {
+    if (handleSessionError(error)) return
+    leaderboardHost.innerHTML = `<p class="admin-muted">No se pudo cargar el ranking: ${esc(error.message)}</p>`
+  }
+}
+
+async function logoutAccount(id, button) {
+  if (!confirm("¿Cerrar todas las sesiones de esta cuenta? Tendrá que iniciar sesión de nuevo.")) return
+  button.disabled = true
+  if (accountsStatus) accountsStatus.textContent = "Cerrando sesiones…"
+  try {
+    const data = await api(`/admin/accounts/${encodeURIComponent(id)}/logout`, { method: "POST" })
+    if (accountsStatus) accountsStatus.textContent = `Sesiones cerradas: ${data?.revoked ?? 0}.`
+    await loadStats()
+  } catch (error) {
+    if (handleSessionError(error)) return
+    if (accountsStatus) accountsStatus.textContent = `No se pudieron cerrar las sesiones: ${error.message}`
+  } finally {
+    button.disabled = false
+  }
 }
 
 loginForm.addEventListener("submit", async (event) => {
@@ -119,7 +571,7 @@ loginForm.addEventListener("submit", async (event) => {
   const email = emailInput.value.trim()
   const password = passwordInput.value
   if (!email || !password) {
-    loginError.textContent = "Escribe tu correo y tu contraseña."
+    loginError.textContent = "Escribe tu correo o usuario y tu contraseña."
     loginError.hidden = false
     return
   }
@@ -140,7 +592,7 @@ loginForm.addEventListener("submit", async (event) => {
       error.code === "captcha_required"
         ? "Confirma que no eres un robot antes de continuar."
         : error.status === 401
-          ? "Correo o contraseña incorrectos."
+          ? "Correo, usuario o contraseña incorrectos."
           : error.status === 429
             ? "Demasiados intentos. Espera unos minutos y vuelve a probar."
             : "No se pudo iniciar sesión. Inténtalo de nuevo."
@@ -163,12 +615,7 @@ form.addEventListener("submit", async (event) => {
     renderState(status)
     setStatus(status.maintenance ? "Mantenimiento activado para todos los usuarios." : "Mantenimiento desactivado. CraftCode vuelve a funcionar.")
   } catch (error) {
-    if (error.status === 401 || error.status === 403) {
-      token = null
-      sessionStorage.removeItem(TOKEN_KEY)
-      showLogin(error.status === 403 ? "Esta cuenta no tiene permisos de administrador." : "La sesión expiró. Vuelve a entrar.")
-      return
-    }
+    if (handleSessionError(error)) return
     setStatus(`No se pudo guardar: ${error.message}`)
   } finally {
     saveButton.disabled = false
@@ -192,13 +639,10 @@ announceButton?.addEventListener("click", async () => {
     announceLast.textContent = announcement
       ? `Último mensaje enviado: «${announcement.message}» (${new Date(announcement.created_at).toLocaleString("es-ES")}).`
       : announceLast.textContent
+    void loadAnnouncements()
+    void loadStats()
   } catch (error) {
-    if (error.status === 401 || error.status === 403) {
-      token = null
-      sessionStorage.removeItem(TOKEN_KEY)
-      showLogin(error.status === 403 ? "Esta cuenta no tiene permisos de administrador." : "La sesión expiró. Vuelve a entrar.")
-      return
-    }
+    if (handleSessionError(error)) return
     announceStatus.textContent = `No se pudo enviar el mensaje: ${error.message}`
   } finally {
     announceButton.disabled = false
@@ -213,16 +657,115 @@ updateButton?.addEventListener("click", async () => {
     const when = status?.update_at ? new Date(status.update_at).toLocaleString("es-ES") : "ahora"
     updateStatus.textContent = `Actualización enviada a todas las computadoras (${when}). Las apps abiertas buscarán y descargarán la nueva versión en menos de un minuto.`
   } catch (error) {
-    if (error.status === 401 || error.status === 403) {
-      token = null
-      sessionStorage.removeItem(TOKEN_KEY)
-      showLogin(error.status === 403 ? "Esta cuenta no tiene permisos de administrador." : "La sesión expiró. Vuelve a entrar.")
-      return
-    }
+    if (handleSessionError(error)) return
     updateStatus.textContent = `No se pudo enviar la actualización: ${error.message}`
   } finally {
     updateButton.disabled = false
   }
+})
+
+tabButtons.forEach((button) => button.addEventListener("click", () => setTab(button.dataset.adminTab)))
+
+plansHost?.addEventListener("click", (event) => {
+  const edit = event.target.closest("[data-plan-edit]")
+  if (edit) {
+    editPlan(edit.dataset.planEdit)
+    return
+  }
+  const remove = event.target.closest("[data-plan-delete]")
+  if (remove) void deletePlan(remove.dataset.planDelete)
+})
+
+planForm?.addEventListener("submit", async (event) => {
+  event.preventDefault()
+  if (planError) planError.hidden = true
+  const original = String(planForm.elements.original_id.value ?? "")
+  const name = String(planForm.elements.name.value ?? "").trim()
+  if (!name) {
+    showPlanError("Escribe un nombre para el plan.")
+    return
+  }
+  const hours = Number(planForm.elements.hours.value || 0)
+  if (!Number.isFinite(hours) || hours < 0) {
+    showPlanError("Las horas al día deben ser 0 o más.")
+    return
+  }
+  const payload = {
+    id: String(planForm.elements.id.value ?? "").trim(),
+    name,
+    price_cents: Math.max(0, Math.round(Number(planForm.elements.price_cents.value || 0))),
+    daily_seconds: Math.round(hours * 3600),
+    description: String(planForm.elements.description.value ?? "").trim(),
+    active: planForm.elements.active.checked,
+  }
+  const submit = planForm.querySelector('button[type="submit"]')
+  if (submit) submit.disabled = true
+  try {
+    await api(original ? `/admin/plans/${encodeURIComponent(original)}` : "/admin/plans", {
+      method: original ? "PATCH" : "POST",
+      body: JSON.stringify(payload),
+    })
+    setStatus(original ? `Plan ${name} actualizado.` : `Plan ${name} creado.`)
+    resetPlanForm()
+    await loadPlans()
+    await loadAccounts()
+  } catch (error) {
+    if (handleSessionError(error)) return
+    showPlanError(error.message)
+  } finally {
+    if (submit) submit.disabled = false
+  }
+})
+
+function showPlanError(message) {
+  if (!planError) return
+  planError.textContent = message
+  planError.hidden = !message
+}
+
+planCancel?.addEventListener("click", resetPlanForm)
+
+accountsHost?.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-account-save]")
+  if (!button) return
+  const row = button.closest("tr")
+  if (row) void saveAccount(row, button)
+})
+
+accountSearch?.addEventListener("input", () => {
+  accountQuery = accountSearch.value
+  clearTimeout(accountTimer)
+  accountTimer = setTimeout(() => void loadAccounts(), 250)
+})
+
+accountPlanFilter?.addEventListener("change", () => {
+  accountPlanFilterValue = accountPlanFilter.value
+  void loadAccounts()
+})
+
+statsRefresh?.addEventListener("click", () => void loadStats())
+announcementsRefresh?.addEventListener("click", () => void loadAnnouncements())
+promotionsRefresh?.addEventListener("click", () => void loadPromotions())
+leaderboardRefresh?.addEventListener("click", () => void loadLeaderboard())
+
+promotionsFilter?.addEventListener("change", () => {
+  promotionStatusFilter = promotionsFilter.value
+  void loadPromotions()
+})
+
+announcementsHost?.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-announce-delete]")
+  if (button) void deleteAnnouncement(button.dataset.announceDelete, button)
+})
+
+promotionsHost?.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-promotion-action]")
+  if (button) void reviewPromotion(button.dataset.promotionId, button.dataset.promotionAction, button)
+})
+
+accountsHost?.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-account-logout]")
+  if (button) void logoutAccount(button.dataset.accountLogout, button)
 })
 
 logoutButton.addEventListener("click", () => {
@@ -247,6 +790,7 @@ void api("/auth/providers")
 if (token) {
   void (async () => {
     showPanel()
+    setTab("overview")
     const ok = await loadStatus()
     if (ok) {
       try {
@@ -255,6 +799,7 @@ if (token) {
       } catch {
         // The status request already proved the session; the email label is optional.
       }
+      await Promise.all([loadStats(), loadPlans(), loadAccounts()])
     }
   })()
 } else {

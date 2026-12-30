@@ -39,6 +39,7 @@ import {
 } from "./machine"
 import { isAutoFreeRef } from "@/providers/models/auto-free"
 import { quotaExhaustedFor } from "@/account/quota"
+import { detectSecret, type DetectedSecret } from "./secrets-guard"
 import { retryFingerprint } from "./retry"
 import {
   SERVER_PROMPT_STATUS,
@@ -119,6 +120,8 @@ type ComposerSubmitInput = {
     unqueueable: () => void
     /** Aviso propio cuando el límite diario de modelos incluidos está agotado. */
     quotaExceeded?: () => void
+    /** Aviso cuando el texto parece incluir un token o una clave. */
+    secretDetected?: (kind: string) => void
     // oxlint-disable-next-line anti-slop/no-unknown-parameters -- a rejected send is opaque; the notifier formats it
     failed: (kind: "shell" | "command" | "prompt", error: unknown) => void
   }
@@ -380,6 +383,15 @@ export function createComposerSubmit(input: ComposerSubmitInput) {
     submit(event: globalThis.Event, options?: { alternate?: boolean; first?: boolean }) {
       event.preventDefault()
 
+      // Protección de secretos también sin modelo seleccionado: bloquea el envío y avisa dónde guardarlo.
+      const secret = submissionSecret(input.adapter.state.current(), input.adapter.state.context.items())
+
+      if (secret) {
+        notifySecret(input, secret)
+
+        return Promise.resolve()
+      }
+
       return new Promise<void>((resolve) =>
         dispatch({
           type: "submit",
@@ -607,6 +619,57 @@ function submissionText(prompt: Prompt) {
   return prompt.map((part) => ("content" in part ? part.content : "")).join("")
 }
 
+// Protección de secretos en todo lo que se enviará: texto del prompt y comentarios o texto citado del contexto.
+function submissionSecret(prompt: Prompt, context: readonly ContextItem[]): DetectedSecret | null {
+  const fromPrompt = detectSecret(submissionText(prompt))
+
+  if (fromPrompt) return fromPrompt
+
+  for (const item of context) {
+    const secret = contextItemSecret(item)
+
+    if (secret) return secret
+  }
+
+  return null
+}
+
+function contextItemSecret(item: ContextItem): DetectedSecret | null {
+  if (item.comment) {
+    const secret = detectSecret(item.comment)
+
+    if (secret) return secret
+  }
+
+  if (item.type === "quote") return detectSecret(item.text)
+
+  if (item.type === "note") {
+    const texts = [
+      item.label,
+      item.title,
+      item.subtitle,
+      item.subject,
+      item.href,
+      item.live?.subject,
+      item.live?.href,
+    ]
+
+    for (const text of texts) {
+      if (!text) continue
+      const secret = detectSecret(text)
+
+      if (secret) return secret
+    }
+  }
+
+  return null
+}
+
+function notifySecret(input: ComposerSubmitInput, secret: DetectedSecret) {
+  if (input.notify.secretDetected) input.notify.secretDetected(secret.kind)
+  else input.notify.failed("prompt", new Error("Secret detected in prompt"))
+}
+
 // A held prompt has no agent or model until its Location's catalog loads.
 function handoffMessage(
   value: Pick<ComposerSubmission, "id" | "prompt" | "context" | "images"> & { selection?: ComposerSelection },
@@ -680,6 +743,20 @@ function dispatchPrompt(
   value: ComposerSubmission,
   gate: Gate | undefined,
 ): PromptSend {
+  // Protección de secretos: si el prompt, un comentario o el texto citado incluyen un token, no se envía y se avisa.
+  const secret = submissionSecret(value.prompt, value.context)
+
+  if (secret) {
+    return {
+      settled: (restore) => {
+        restore(false)
+        notifySecret(input, secret)
+
+        return Promise.resolve(false)
+      },
+    }
+  }
+
   // Límite diario: los modelos incluidos se bloquean cuando la cuenta agotó sus horas; el proveedor propio no.
   if (quotaExhaustedFor({ providerID: value.selection.model.providerID, modelID: value.selection.model.modelID })) {
     return {

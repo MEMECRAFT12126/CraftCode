@@ -782,3 +782,31 @@ h3 { font-size: 18px; font-weight: 660; letter-spacing: -0.025em; line-height: 1
 @media (max-width: 760px) {
   .promo-steps, .promo-form-grid { grid-template-columns: 1fr; }
 }
+
+/* Texto solo para lectores de pantalla (encabezados ocultos visualmente) */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+/* ---------- Fase 2: resumen de proveedores ---------- */
+
+/* Tira con los conteos reales de la lista: se escanea antes de leer las tarjetas. */
+.provider-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 22px;
+}
+
+.provider-summary li {
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-muted);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.provider-summary strong {
+  margin-right: 4px;
+  color: var(--accent);
+  font-size: 15px;
+}

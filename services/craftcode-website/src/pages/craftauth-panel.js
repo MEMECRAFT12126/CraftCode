@@ -12,11 +12,13 @@ const THEME_KEY = "craftauth_panel_theme"
 const ERROR_MESSAGES = {
   invalid_email: "El correo no parece válido.",
   password_required: "La contraseña es obligatoria.",
-  password_too_short: "La contraseña debe tener al menos 8 caracteres.",
+  password_too_short: "La contraseña debe tener al menos 4 caracteres.",
   password_too_long: "La contraseña es demasiado larga.",
-  password_weak: "La contraseña debe incluir al menos una letra y un número.",
   email_taken: "Ese correo ya está registrado.",
-  invalid_credentials: "Correo o contraseña incorrectos.",
+  username_taken: "Ese usuario ya está registrado.",
+  invalid_username: "El usuario no es válido. Usa entre 2 y 80 caracteres sin espacios.",
+  user_expired: "Tu cuenta ha caducado.",
+  invalid_credentials: "Usuario o contraseña incorrectos.",
   invalid_name: "El nombre del proyecto es obligatorio.",
   invalid_plan: "El plan no es válido.",
   invalid_status: "El estado no es válido.",
@@ -85,6 +87,23 @@ function initials(name) {
   const parts = String(name || "").trim().split(/\s+/).filter(Boolean)
   if (parts.length === 0) return "?"
   return parts.slice(0, 2).map((part) => part[0]).join("").toUpperCase()
+}
+
+// Etiqueta pública de la cuenta: nunca mostramos el correo en la interfaz.
+function accountName(account = state.account) {
+  const email = String(account?.email ?? "").trim()
+  const local = email.includes("@") ? email.split("@")[0] : email
+  return local.replace(/[._-]+/g, " ").trim() || "Cuenta CraftAuth"
+}
+
+function accountLabel(account = state.account) {
+  const name = accountName(account)
+  return name.charAt(0).toUpperCase() + name.slice(1)
+}
+
+// Cada usuario se identifica por su nombre de usuario; su correo no se muestra.
+function userLabel(user) {
+  return user?.username || user?.name || "usuario"
 }
 
 function errorMessage(error) {
@@ -250,6 +269,8 @@ function renderLoginMode() {
   if (title) title.textContent = register ? "Crea tu cuenta de CraftAuth" : "Entra a tu panel"
   const confirmWrap = $("#lp-confirm-wrap")
   if (confirmWrap) confirmWrap.hidden = !register
+  const emailLabel = $("#lp-email-label")
+  if (emailLabel) emailLabel.textContent = register ? "Correo electrónico" : "Correo o usuario"
   const password = $("#lp-password")
   if (password) password.autocomplete = register ? "new-password" : "current-password"
   const submit = $("#lp-submit")
@@ -270,11 +291,10 @@ function showLogin(message) {
 }
 
 function renderAccount() {
-  const email = state.account?.email ?? ""
   const emailEl = $("#cp-account-email")
-  if (emailEl) emailEl.textContent = email
+  if (emailEl) emailEl.textContent = accountLabel()
   const avatar = $("#cp-avatar")
-  if (avatar) avatar.textContent = initials(email.split("@")[0].replace(/[._-]+/g, " ")) || "C"
+  if (avatar) avatar.textContent = initials(accountName()) || "C"
 }
 
 function showApp() {
@@ -298,7 +318,7 @@ $("#lp-form")?.addEventListener("submit", async (event) => {
   const password = String($("#lp-password")?.value ?? "")
   const confirm = String($("#lp-confirm")?.value ?? "")
   if (!email || !password) {
-    setLoginError("Escribe tu correo y tu contraseña.")
+    setLoginError("Escribe tu correo o usuario y tu contraseña.")
     return
   }
   if (state.authMode === "register" && password !== confirm) {
@@ -315,6 +335,8 @@ $("#lp-form")?.addEventListener("submit", async (event) => {
       auth: false,
     })
     const wasRegister = state.authMode === "register"
+    // Al entrar con otra cuenta se limpia todo lo de la sesión anterior.
+    clearSession()
     saveSession(data)
     $("#lp-form")?.reset()
     setLoginError("")
@@ -520,6 +542,10 @@ async function selectProject(projectId) {
   state.notice = null
   state.licenseSearch = ""
   state.userSearch = ""
+  // Evita mostrar datos del proyecto anterior si el nuevo falla al cargar.
+  state.project = null
+  state.licenses = []
+  state.users = []
   persistProject()
   try {
     await reloadProject(projectId)
@@ -695,20 +721,33 @@ function initDialogs() {
     event.preventDefault()
     if (!state.project) return
     setFormError("user-error", "")
-    const email = String(userForm.elements.email.value ?? "").trim()
+    const username = String(userForm.elements.username.value ?? "").trim()
     const password = String(userForm.elements.password.value ?? "")
     const name = String(userForm.elements.name.value ?? "").trim()
-    if (!email || !password) {
-      setFormError("user-error", "Escribe el correo y la contraseña del usuario.")
+    const expiresRaw = String(userForm.elements.expires_at.value ?? "").trim()
+    if (!username || !password) {
+      setFormError("user-error", "Escribe el usuario y la contraseña.")
       return
     }
-    const payload = { email, password }
+    if (password.length < 4) {
+      setFormError("user-error", "La contraseña debe tener al menos 4 caracteres.")
+      return
+    }
+    const payload = { username, password }
     if (name) payload.name = name
+    if (expiresRaw) {
+      const expiresMs = new Date(`${expiresRaw}T23:59:59`).getTime()
+      if (!Number.isFinite(expiresMs)) {
+        setFormError("user-error", ERROR_MESSAGES.invalid_expires_at)
+        return
+      }
+      payload.expires_at = expiresMs
+    }
     try {
       await api(`/v1/projects/${state.project.id}/users`, { method: "POST", body: payload })
       userForm.reset()
       $("#dlg-user")?.close()
-      state.notice = { type: "users", emails: [email] }
+      state.notice = { type: "users", usernames: [username] }
       state.userSearch = ""
       await refreshData()
       toast("Usuario creado")
@@ -773,10 +812,35 @@ async function toggleUser(id) {
   }
 }
 
+async function editUserExpiry(id) {
+  const user = state.users.find((item) => item.id === id)
+  if (!user || !state.project) return
+  const current = user.expires_at ? new Date(user.expires_at).toISOString().slice(0, 10) : ""
+  const value = prompt(`¿Cuándo caduca el usuario ${userLabel(user)}? (AAAA-MM-DD, vacío = nunca)`, current)
+  if (value === null) return
+  const trimmed = value.trim()
+  let expiresAt = null
+  if (trimmed) {
+    const ms = new Date(`${trimmed}T23:59:59`).getTime()
+    if (!Number.isFinite(ms)) {
+      toast(ERROR_MESSAGES.invalid_expires_at)
+      return
+    }
+    expiresAt = ms
+  }
+  try {
+    await api(`/v1/projects/${state.project.id}/users/${id}`, { method: "PATCH", body: { expires_at: expiresAt } })
+    await refreshProjectData()
+    toast(expiresAt ? "Caducidad guardada" : "El usuario ya no caduca")
+  } catch (error) {
+    if (state.token) toast(errorMessage(error))
+  }
+}
+
 async function deleteUser(id) {
   const user = state.users.find((item) => item.id === id)
   if (!user || !state.project) return
-  if (!confirm(`¿Eliminar al usuario ${user.email}? Se cerrarán sus sesiones.`)) return
+  if (!confirm(`¿Eliminar al usuario ${userLabel(user)}? Se cerrarán sus sesiones.`)) return
   try {
     await api(`/v1/projects/${state.project.id}/users/${id}`, { method: "DELETE" })
     await refreshProjectData()
@@ -912,8 +976,9 @@ function emptyProjectView(title, text, action = "project") {
 function recentEvents() {
   const events = []
   for (const user of state.users) {
-    if (user.last_login_at) events.push({ time: user.last_login_at, text: `${user.name || user.email} inició sesión` })
-    events.push({ time: user.created_at, text: `Usuario creado: ${user.email}` })
+    const name = userLabel(user)
+    if (user.last_login_at) events.push({ time: user.last_login_at, text: `${name} inició sesión` })
+    events.push({ time: user.created_at, text: `Usuario creado: ${name}` })
   }
   for (const license of state.licenses) {
     events.push({ time: license.created_at, text: `Licencia ${license.key} creada · ${planLabel(license.plan)}` })
@@ -1127,11 +1192,24 @@ function renderLicenciasView() {
 
 // ---------- Menú: Usuarios ----------
 
+function userState(user) {
+  if (user.banned) return "bloqueado"
+  if (user.expired || (user.expires_at !== null && user.expires_at !== undefined && user.expires_at <= Date.now())) return "caducado"
+  return "activo"
+}
+
+function userStateLabel(user) {
+  return { activo: "Activo", bloqueado: "Bloqueado", caducado: "Caducado" }[userState(user)]
+}
+
 function filteredUsers() {
   const query = state.userSearch.trim().toLowerCase()
   return state.users.filter((user) => {
     if (!query) return true
-    return [user.email, user.name ?? "", user.banned ? "bloqueado" : "activo"].join(" ").toLowerCase().includes(query)
+    return [user.username ?? "", user.name ?? "", userStateLabel(user)]
+      .join(" ")
+      .toLowerCase()
+      .includes(query)
   })
 }
 
@@ -1139,22 +1217,27 @@ function userRowsHtml() {
   const rows = filteredUsers()
   if (rows.length === 0) {
     const message = state.users.length === 0 ? "Este proyecto todavía no tiene usuarios. Crea el primero." : "No hay usuarios con esa búsqueda."
-    return `<tr><td colspan="6" class="cp-muted">${message}</td></tr>`
+    return `<tr><td colspan="7" class="cp-muted">${message}</td></tr>`
   }
   return rows
-    .map(
-      (user) => `<tr>
-        <td><span class="cp-av">${esc(initials(user.name || user.email))}</span>${esc(user.email)}</td>
+    .map((user) => {
+      const status = userState(user)
+      const color = status === "activo" ? "var(--ok)" : status === "caducado" ? "var(--warn)" : "var(--bad)"
+      const expiry = user.expires_at ? esc(formatDate(user.expires_at)) : "Nunca"
+      return `<tr>
+        <td><span class="cp-av">${esc(initials(user.name || user.username || "usuario"))}</span>${esc(userLabel(user))}</td>
         <td>${esc(user.name ?? "—")}</td>
-        <td><span class="cp-pill" style="--s:${user.banned ? "var(--bad)" : "var(--ok)"}">${user.banned ? "Bloqueado" : "Activo"}</span></td>
+        <td><span class="cp-pill" style="--s:${color}">${userStateLabel(user)}</span></td>
+        <td>${expiry}</td>
         <td>${esc(formatDate(user.created_at))}</td>
         <td>${user.last_login_at ? esc(formatDateTime(user.last_login_at)) : "Nunca"}</td>
         <td class="cp-actions">
+          <button class="cp-btn cp-btn-ghost cp-btn-small" type="button" data-act="user-expiry" data-id="${esc(user.id)}">Caducidad</button>
           <button class="cp-btn cp-btn-ghost cp-btn-small" type="button" data-act="${user.banned ? "user-unblock" : "user-block"}" data-id="${esc(user.id)}">${user.banned ? "Desbloquear" : "Bloquear"}</button>
           <button class="cp-btn cp-btn-ghost cp-btn-small cp-btn-danger" type="button" data-act="user-delete" data-id="${esc(user.id)}">Eliminar</button>
         </td>
-      </tr>`,
-    )
+      </tr>`
+    })
     .join("")
 }
 
@@ -1171,11 +1254,12 @@ function renderUsuariosView() {
   }
   const all = state.users
   const blocked = all.filter((user) => user.banned).length
-  const active = all.length - blocked
+  const expired = all.filter((user) => userState(user) === "caducado").length
+  const active = all.length - blocked - expired
   const notice =
-    state.notice?.type === "users" && state.notice.emails?.length
+    state.notice?.type === "users" && state.notice.usernames?.length
       ? `<div class="cp-notice">
-          <div><b>Usuario creado:</b> <code>${esc(state.notice.emails.join(", "))}</code> Ya puede iniciar sesión desde tu app con <code>/v1/client/login</code>.</div>
+          <div><b>Usuario creado:</b> <code>${esc(state.notice.usernames.join(", "))}</code> Ya puede iniciar sesión desde tu app con <code>/v1/client/login</code>.</div>
           <div class="cp-notice-actions"><button class="cp-btn cp-btn-ghost cp-btn-small" type="button" data-act="dismiss-notice">Cerrar</button></div>
         </div>`
       : ""
@@ -1183,17 +1267,19 @@ function renderUsuariosView() {
   <div class="cp-toolbar">
     <div class="cp-stats-inline">
       <span class="cp-stat-chip"><i style="--s:var(--ok)"></i>${plural(active, "activo", "activos")}</span>
+      <span class="cp-stat-chip"><i style="--s:var(--warn)"></i>${plural(expired, "caducado", "caducados")}</span>
       <span class="cp-stat-chip"><i style="--s:var(--bad)"></i>${plural(blocked, "bloqueado", "bloqueados")}</span>
     </div>
     <span id="user-visible-count" class="cp-muted">${filteredUsers().length} de ${plural(all.length, "usuario", "usuarios")}</span>
   </div>
   <div class="cp-toolbar">
-    <input id="user-search" class="cp-search" type="search" placeholder="Buscar por correo o nombre…" aria-label="Buscar usuarios" value="${esc(state.userSearch)}" />
+    <input id="user-search" class="cp-search" type="search" placeholder="Buscar por usuario o nombre…" aria-label="Buscar usuarios" value="${esc(state.userSearch)}" />
   </div>
+  <p class="cp-muted">Cada usuario tiene su propia cuenta y sus propias sesiones. Aquí se muestra solo su nombre de usuario: los correos no se publican.</p>
   <div class="cp-card cp-table-wrap cp-card--scroll">
     <div class="cp-table-scroll">
       <table class="cp-table">
-        <thead><tr><th>Usuario</th><th>Nombre</th><th>Estado</th><th>Alta</th><th>Último acceso</th><th>Acciones</th></tr></thead>
+        <thead><tr><th>Usuario</th><th>Nombre</th><th>Estado</th><th>Caduca</th><th>Alta</th><th>Último acceso</th><th>Acciones</th></tr></thead>
         <tbody id="user-rows">${userRowsHtml()}</tbody>
       </table>
     </div>
@@ -1413,13 +1499,12 @@ function renderSdkView() {
 // ---------- Menú: Cuenta ----------
 
 function renderCuentaView() {
-  const email = state.account?.email ?? ""
   return `<div class="account-grid">
     <section class="cp-card">
       <div class="cp-head-row"><h2>Perfil</h2><span class="cp-pill" style="--s:var(--ok)">Sesión activa</span></div>
       <div class="account-profile">
-        <span class="cp-av">${esc(initials(email.split("@")[0].replace(/[._-]+/g, " ")) || "C")}</span>
-        <div><h3 style="font-size:17px">${esc(email)}</h3><p class="cp-muted">Cuenta de desarrollador de CraftAuth</p></div>
+        <span class="cp-av">${esc(initials(accountName()) || "C")}</span>
+        <div><h3 style="font-size:17px">${esc(accountLabel())}</h3><p class="cp-muted">Cuenta de desarrollador de CraftAuth · correo oculto por privacidad</p></div>
       </div>
       <div class="account-rows">
         <div><span>ID de cuenta</span><code class="cp-code">${esc(state.account?.id ?? "—")}</code></div>
@@ -1514,7 +1599,7 @@ viewRoot?.addEventListener("click", (event) => {
   const id = button.dataset.id
   if (action === "copy") void copyText(button.dataset.copy ?? "", button)
   else if (action === "copy-notice") {
-    const keys = state.notice?.type === "licenses" ? state.notice.keys : state.notice?.emails ?? []
+    const keys = state.notice?.type === "licenses" ? state.notice.keys : state.notice?.usernames ?? []
     void copyText(keys.join("\n"), button)
   } else if (action === "copy-snippet" && state.project) void copyText(apiSnippet(state.project), button)
   else if (action === "dismiss-notice") {
@@ -1539,6 +1624,7 @@ viewRoot?.addEventListener("click", (event) => {
   else if (action === "lic-reset") void resetLicense(id)
   else if (action === "lic-delete") void deleteLicense(id)
   else if (action === "user-block" || action === "user-unblock") void toggleUser(id)
+  else if (action === "user-expiry") void editUserExpiry(id)
   else if (action === "user-delete") void deleteUser(id)
   else if (action === "logout") $("#cp-logout")?.click()
 })

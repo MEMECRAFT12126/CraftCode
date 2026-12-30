@@ -1,13 +1,13 @@
 {
   "name": "@opencode/desktop",
   "private": true,
-  "version": "2.6.8",
+  "version": "2.6.10",
   "type": "module",
   "description": "CraftCode desktop application",
   "license": "MIT",
-  "homepage": "https://github.com/anomalyco/opencode",
+  "homepage": "https://craftcode-website.pages.dev",
   "author": {
-    "name": "CraftCode Contributors",
+    "name": "Kivoa",
     "email": "noreply@craftcode.invalid"
   },
   "scripts": {

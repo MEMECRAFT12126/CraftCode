@@ -1,7 +1,7 @@
 import { corsHeaders, fail, json, readJson, withCors } from "./http"
 import { hashPassword, passwordProblem, verifyPassword } from "./password"
 import { generateToken, hashToken } from "./token"
-import { handleOAuthStart, handleOAuthCallback, handleOAuthConfirm, listProviders } from "./oauth"
+import { handleOAuthStart, handleOAuthCallback, handleOAuthConfirm, listProviders, oauthLinkUrl } from "./oauth"
 import { computeStreak, todayIn, type Streak } from "./streak"
 
 export interface Env {
@@ -14,6 +14,8 @@ export interface Env {
   readonly OAUTH_GOOGLE_CLIENT_SECRET?: string
   readonly OAUTH_DISCORD_CLIENT_ID?: string
   readonly OAUTH_DISCORD_CLIENT_SECRET?: string
+  readonly OAUTH_GITHUB_CLIENT_ID?: string
+  readonly OAUTH_GITHUB_CLIENT_SECRET?: string
   readonly DISCORD_BOT_TOKEN?: string
   readonly DISCORD_GUILD_ID?: string
   readonly DISCORD_VERIFIED_ROLE_ID?: string
@@ -42,7 +44,7 @@ interface Device {
   readonly last_seen_at: number
 }
 
-const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
+const EMAIL = /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/i
 // Sessions last a year and renew on every /auth/me, so reopening the app stays signed in.
 const DEFAULT_TTL_SECONDS = 365 * 24 * 60 * 60
 
@@ -242,6 +244,21 @@ async function statusWithAnnouncement(env: Env): Promise<AppStatus & { announcem
   return { ...status, announcement }
 }
 
+// Public status messages can be read by anyone. Never publish email addresses that
+// an administrator typed into a maintenance or announcement message.
+function redactEmails(value: string): string {
+  return value.replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[correo oculto]")
+}
+
+async function publicStatusWithAnnouncement(env: Env): Promise<AppStatus & { announcement: Announcement | null }> {
+  const status = await statusWithAnnouncement(env)
+  return {
+    ...status,
+    message: redactEmails(status.message),
+    announcement: status.announcement ? { ...status.announcement, message: redactEmails(status.announcement.message) } : null,
+  }
+}
+
 async function adminSendAnnouncement(env: Env, user: User, request: Request): Promise<Response> {
   if (!isAdmin(user, env)) return fail(403, "admin access required", { code: "not_admin" })
   const parsed = await readJson<{ message?: unknown }>(request)
@@ -269,6 +286,8 @@ function maintenanceExempt(path: string): boolean {
     path === "/status" ||
     path === "/leaderboard" ||
     path === "/promotions" ||
+    path === "/plans" ||
+    path === "/downloads" ||
     path.startsWith("/auth/") ||
     path.startsWith("/admin/") ||
     path.startsWith("/bot/")
@@ -411,6 +430,31 @@ const USAGE_TABLE = `CREATE TABLE IF NOT EXISTS daily_usage (
   PRIMARY KEY (user_id, day)
 )`
 
+const PLANS_TABLE = `CREATE TABLE IF NOT EXISTS plans (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  price_cents INTEGER NOT NULL DEFAULT 0,
+  daily_seconds INTEGER NOT NULL DEFAULT 0,
+  description TEXT NOT NULL DEFAULT '',
+  active INTEGER NOT NULL DEFAULT 1,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+)`
+
+const USER_PLANS_TABLE = `CREATE TABLE IF NOT EXISTS user_plans (
+  user_id TEXT PRIMARY KEY,
+  plan_id TEXT NOT NULL,
+  expires_at INTEGER,
+  updated_at INTEGER NOT NULL
+)`
+
+const DOWNLOADS_TABLE = `CREATE TABLE IF NOT EXISTS download_events (
+  id TEXT PRIMARY KEY,
+  day TEXT NOT NULL,
+  source TEXT NOT NULL DEFAULT '',
+  created_at INTEGER NOT NULL
+)`
+
 const DEFAULT_FREE_DAILY_SECONDS = 5 * 60 * 60
 // A client reports every few seconds; this cap only stops a single request from adding a large jump.
 const MAX_USAGE_REPORT_SECONDS = 300
@@ -430,20 +474,94 @@ function secondsUntilUtcMidnight(now: number): number {
   return Math.max(0, Math.floor((next.getTime() - now) / 1000))
 }
 
+function accountText(value: unknown, max: number): string | null {
+  if (typeof value !== "string") return null
+  const trimmed = value.trim().slice(0, max)
+  return trimmed.length > 0 ? trimmed : null
+}
+
+async function ensureAccountTables(env: Env): Promise<void> {
+  await env.DB.batch([
+    env.DB.prepare(USAGE_TABLE),
+    env.DB.prepare(PLANS_TABLE),
+    env.DB.prepare(USER_PLANS_TABLE),
+    env.DB.prepare(DOWNLOADS_TABLE),
+  ])
+  const now = Date.now()
+  await env.DB.batch([
+    env.DB.prepare(
+      "INSERT OR IGNORE INTO plans (id, name, price_cents, daily_seconds, description, active, created_at, updated_at) VALUES ('basico', 'Básico', 0, ?, '5 horas al día con los modelos incluidos.', 1, ?, ?)",
+    ).bind(freeDailySeconds(env), now, now),
+    env.DB.prepare(
+      "INSERT OR IGNORE INTO plans (id, name, price_cents, daily_seconds, description, active, created_at, updated_at) VALUES ('pro', 'Pro', 999, 0, 'Modelos incluidos sin límite de horas.', 1, ?, ?)",
+    ).bind(now, now),
+    env.DB.prepare(
+      "INSERT OR IGNORE INTO plans (id, name, price_cents, daily_seconds, description, active, created_at, updated_at) VALUES ('premium', 'Premium', 1999, 0, 'Plan antiguo, oculto.', 0, ?, ?)",
+    ).bind(now, now),
+  ])
+  // Migración idempotente: Pro pasa a ilimitado y Premium deja de ofrecerse.
+  const proDescription = "Modelos incluidos sin límite de horas."
+  await env.DB.batch([
+    env.DB.prepare(
+      "UPDATE plans SET daily_seconds = 0, description = ?, active = 1, updated_at = ? WHERE id = 'pro' AND (daily_seconds <> 0 OR description <> ? OR active <> 1)",
+    ).bind(proDescription, now, proDescription),
+    env.DB.prepare("UPDATE user_plans SET plan_id = 'pro', updated_at = ? WHERE plan_id = 'premium'").bind(now),
+    env.DB.prepare("UPDATE plans SET active = 0, updated_at = ? WHERE id = 'premium' AND active <> 0").bind(now),
+  ])
+}
+
+interface AccountPlan {
+  readonly id: string
+  readonly name: string
+  readonly daily_seconds: number
+  readonly expires_at: number | null
+}
+
+async function planForUser(env: Env, user: User): Promise<AccountPlan> {
+  // El dueño y los administradores nunca quedan limitados por el plan.
+  if (isAdmin(user, env)) return { id: "admin", name: "Administrador", daily_seconds: 0, expires_at: null }
+  await ensureAccountTables(env)
+  const row = await env.DB.prepare(
+    `SELECT p.id AS id, p.name AS name, p.daily_seconds AS daily_seconds, up.expires_at AS expires_at
+     FROM user_plans up JOIN plans p ON p.id = up.plan_id
+     WHERE up.user_id = ?`,
+  )
+    .bind(user.id)
+    .first<{ id: string; name: string; daily_seconds: number; expires_at: number | null }>()
+  const now = Date.now()
+  if (row && row.name && row.id !== "" && (row.expires_at === null || row.expires_at > now)) {
+    return { id: row.id, name: row.name, daily_seconds: Number(row.daily_seconds), expires_at: row.expires_at ?? null }
+  }
+  const fallback = await env.DB.prepare("SELECT id, name, daily_seconds FROM plans WHERE id = 'basico'")
+    .bind()
+    .first<{ id: string; name: string; daily_seconds: number }>()
+  return {
+    id: fallback?.id ?? "basico",
+    name: fallback?.name ?? "Básico",
+    daily_seconds: fallback ? Number(fallback.daily_seconds) : freeDailySeconds(env),
+    expires_at: null,
+  }
+}
+
 async function usageSnapshot(env: Env, user: User): Promise<Record<string, unknown>> {
-  await env.DB.prepare(USAGE_TABLE).run()
+  await ensureAccountTables(env)
   const now = Date.now()
   const day = utcDay(now)
   const row = await env.DB.prepare("SELECT seconds FROM daily_usage WHERE user_id = ? AND day = ?")
     .bind(user.id, day)
     .first<{ seconds: number }>()
-  const limit = freeDailySeconds(env)
-  const used = Math.max(0, Math.min(limit, Number(row?.seconds ?? 0)))
+  const plan = await planForUser(env, user)
+  const unlimited = plan.daily_seconds <= 0
+  const rawUsed = Math.max(0, Number(row?.seconds ?? 0))
+  const limit = plan.daily_seconds > 0 ? plan.daily_seconds : 0
+  const used = unlimited ? rawUsed : Math.min(limit, rawUsed)
   return {
     day,
-    limit_seconds: limit,
+    plan,
+    unlimited,
+    limit_seconds: unlimited ? null : limit,
     used_seconds: used,
-    remaining_seconds: Math.max(0, limit - used),
+    remaining_seconds: unlimited ? null : Math.max(0, limit - used),
     resets_in_seconds: secondsUntilUtcMidnight(now),
   }
 }
@@ -500,24 +618,37 @@ async function register(env: Env, request: Request): Promise<Response> {
 }
 
 async function login(env: Env, request: Request): Promise<Response> {
-  const parsed = await readJson<{ email?: unknown; password?: unknown; turnstileToken?: unknown }>(request)
+  const parsed = await readJson<{ email?: unknown; username?: unknown; identifier?: unknown; password?: unknown; turnstileToken?: unknown }>(request)
   if (!parsed.ok) return parsed.response
-  const { email, password } = parsed.value
-  if (typeof email !== "string" || typeof password !== "string") return fail(400, "email and password are required")
+  const rawIdentifier = parsed.value.identifier ?? parsed.value.username ?? parsed.value.email
+  const password = parsed.value.password
+  if (typeof rawIdentifier !== "string" || typeof password !== "string") {
+    return fail(400, "email or username and password are required")
+  }
   if (!(await captchaOk(env, request, parsed.value.turnstileToken))) return fail(400, "captcha required", { code: "captcha_required" })
 
-  const normalized = email.trim().toLowerCase()
+  const normalized = rawIdentifier.trim().toLowerCase()
+  if (normalized.length === 0 || normalized.length > 320 || /\s/.test(normalized)) {
+    return fail(400, "invalid email or username", { code: "invalid_email" })
+  }
+  const byEmail = normalized.includes("@")
+  if (byEmail && !EMAIL.test(normalized)) return fail(400, "invalid email", { code: "invalid_email" })
   const ipLimit = await rateLimit(env, `login:ip:${clientIp(request)}`, 30, 15 * 60 * 1000)
   if (ipLimit.limited) return tooManyAttempts(ipLimit.retryAfter)
-  const emailKey = `login:email:${normalized}`
+  const emailKey = `login:user:${normalized}`
   const emailLimit = await rateLimit(env, emailKey, 8, 15 * 60 * 1000)
   if (emailLimit.limited) return tooManyAttempts(emailLimit.retryAfter)
 
-  const user = await env.DB.prepare("SELECT id, email, password_hash FROM users WHERE email = ?")
-    .bind(normalized)
-    .first<{ id: string; email: string; password_hash: string }>()
+  // Se puede entrar con el correo completo o con el usuario (la parte antes de la @).
+  const user = byEmail
+    ? await env.DB.prepare("SELECT id, email, password_hash FROM users WHERE lower(email) = ?")
+        .bind(normalized)
+        .first<{ id: string; email: string; password_hash: string }>()
+    : await env.DB.prepare("SELECT id, email, password_hash FROM users WHERE lower(substr(email, 1, instr(email, '@') - 1)) = ?")
+        .bind(normalized)
+        .first<{ id: string; email: string; password_hash: string }>()
   if (user === null || !(await verifyPassword(password, user.password_hash))) {
-    return fail(401, "invalid email or password", { code: "invalid_credentials" })
+    return fail(401, "invalid email or username or password", { code: "invalid_credentials" })
   }
   await clearRateLimit(env, emailKey)
   return await issueSession(env, { id: user.id, email: user.email }, request)
@@ -1111,6 +1242,33 @@ async function createPromotion(env: Env, request: Request): Promise<Response> {
   return json({ ok: true, promotion: { id, status: "pending", created_at: now } }, 201)
 }
 
+async function adminListAnnouncements(env: Env, user: User): Promise<Response> {
+  if (!isAdmin(user, env)) return fail(403, "admin access required", { code: "not_admin" })
+  try {
+    const rows = await env.DB.prepare("SELECT id, message, created_at FROM announcements ORDER BY id DESC LIMIT 50").all<Announcement>()
+    return json({ announcements: rows.results })
+  } catch {
+    return json({ announcements: [] })
+  }
+}
+
+async function adminDeleteAnnouncement(env: Env, user: User, id: string): Promise<Response> {
+  if (!isAdmin(user, env)) return fail(403, "admin access required", { code: "not_admin" })
+  const numericId = Number(id)
+  if (!Number.isInteger(numericId) || numericId <= 0) return fail(400, "invalid announcement id", { code: "invalid_id" })
+  const result = await env.DB.prepare("DELETE FROM announcements WHERE id = ?").bind(numericId).run()
+  if (result.meta.changes === 0) return fail(404, "announcement not found", { code: "not_found" })
+  return json({ ok: true, id: numericId })
+}
+
+async function adminLogoutAccount(env: Env, user: User, userId: string): Promise<Response> {
+  if (!isAdmin(user, env)) return fail(403, "admin access required", { code: "not_admin" })
+  const target = await env.DB.prepare("SELECT id FROM users WHERE id = ?").bind(userId).first()
+  if (target === null) return fail(404, "user not found", { code: "user_not_found" })
+  const result = await env.DB.prepare("DELETE FROM auth_sessions WHERE user_id = ?").bind(userId).run()
+  return json({ ok: true, user_id: userId, revoked: result.meta.changes ?? 0 })
+}
+
 async function adminListPromotions(env: Env, user: User): Promise<Response> {
   if (!isAdmin(user, env)) return fail(403, "admin access required", { code: "not_admin" })
   await ensurePromotions(env)
@@ -1136,12 +1294,283 @@ async function adminReviewPromotion(env: Env, user: User, id: string, request: R
   return json({ ok: true, id, status })
 }
 
+// ---------- Planes, cuentas premium y contadores (solo administradores) ----------
+
+interface PlanRow {
+  readonly id: string
+  readonly name: string
+  readonly price_cents: number
+  readonly daily_seconds: number
+  readonly description: string
+  readonly active: number
+  readonly created_at: number
+  readonly updated_at: number
+}
+
+async function listPublicPlans(env: Env): Promise<Response> {
+  await ensureAccountTables(env)
+  const rows = await env.DB.prepare("SELECT * FROM plans WHERE active = 1 ORDER BY price_cents ASC, created_at ASC")
+    .all<PlanRow>()
+  return json({ plans: rows.results })
+}
+
+async function adminListPlans(env: Env, user: User): Promise<Response> {
+  if (!isAdmin(user, env)) return fail(403, "admin access required", { code: "not_admin" })
+  await ensureAccountTables(env)
+  const rows = await env.DB.prepare("SELECT * FROM plans ORDER BY price_cents ASC, created_at ASC").all<PlanRow>()
+  return json({ plans: rows.results })
+}
+
+async function adminSavePlan(env: Env, user: User, planId: string | null, request: Request): Promise<Response> {
+  if (!isAdmin(user, env)) return fail(403, "admin access required", { code: "not_admin" })
+  await ensureAccountTables(env)
+  const parsed = await readJson<{
+    id?: unknown
+    name?: unknown
+    price_cents?: unknown
+    daily_seconds?: unknown
+    description?: unknown
+    active?: unknown
+  }>(request)
+  if (!parsed.ok) return parsed.response
+  const now = Date.now()
+  const existing = planId
+    ? await env.DB.prepare("SELECT * FROM plans WHERE id = ?").bind(planId).first<PlanRow>()
+    : null
+  if (planId && existing === null) return fail(404, "plan not found", { code: "plan_not_found" })
+  const name = parsed.value.name === undefined ? existing?.name : accountText(parsed.value.name, 60)
+  if (!name) return fail(400, "plan name is required", { code: "invalid_name" })
+  const priceRaw = parsed.value.price_cents === undefined ? (existing?.price_cents ?? 0) : Number(parsed.value.price_cents)
+  const price = Number.isFinite(priceRaw) ? Math.max(0, Math.min(10_000_000, Math.floor(priceRaw))) : 0
+  const dailyRaw = parsed.value.daily_seconds === undefined ? (existing?.daily_seconds ?? 0) : Number(parsed.value.daily_seconds)
+  if (!Number.isFinite(dailyRaw) || dailyRaw < 0) return fail(400, "daily_seconds must be 0 or more", { code: "invalid_daily_seconds" })
+  const daily = Math.min(7 * 24 * 60 * 60, Math.floor(dailyRaw))
+  const description =
+    parsed.value.description === undefined ? (existing?.description ?? "") : (accountText(parsed.value.description, 300) ?? "")
+  const active = parsed.value.active === undefined ? (existing?.active ?? 1) : parsed.value.active ? 1 : 0
+  let savedId: string
+  if (planId) {
+    await env.DB.prepare(
+      "UPDATE plans SET name = ?, price_cents = ?, daily_seconds = ?, description = ?, active = ?, updated_at = ? WHERE id = ?",
+    )
+      .bind(name, price, daily, description, active, now, planId)
+      .run()
+    savedId = planId
+  } else {
+    const slug = accountText(parsed.value.id, 40)?.toLowerCase().replace(/[^a-z0-9_-]/g, "") ?? ""
+    const id = slug.length >= 2 ? slug : `plan_${crypto.randomUUID().slice(0, 8)}`
+    const clash = await env.DB.prepare("SELECT id FROM plans WHERE id = ?").bind(id).first()
+    if (clash !== null) return fail(409, "plan id already exists", { code: "plan_taken" })
+    await env.DB.prepare(
+      "INSERT INTO plans (id, name, price_cents, daily_seconds, description, active, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+    )
+      .bind(id, name, price, daily, description, active, now, now)
+      .run()
+    savedId = id
+  }
+  const saved = await env.DB.prepare("SELECT * FROM plans WHERE id = ?").bind(savedId).first<PlanRow>()
+  return json({ plan: saved }, planId ? 200 : 201)
+}
+
+async function adminDeletePlan(env: Env, user: User, planId: string): Promise<Response> {
+  if (!isAdmin(user, env)) return fail(403, "admin access required", { code: "not_admin" })
+  if (planId === "basico") return fail(400, "the basic plan cannot be deleted", { code: "protected_plan" })
+  await ensureAccountTables(env)
+  const existing = await env.DB.prepare("SELECT id FROM plans WHERE id = ?").bind(planId).first()
+  if (existing === null) return fail(404, "plan not found", { code: "plan_not_found" })
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM user_plans WHERE plan_id = ?").bind(planId),
+    env.DB.prepare("DELETE FROM plans WHERE id = ?").bind(planId),
+  ])
+  return json({ ok: true })
+}
+
+interface AccountRow {
+  readonly id: string
+  readonly email: string
+  readonly created_at: number
+  readonly plan_id: string | null
+  readonly plan_name: string | null
+  readonly daily_seconds: number | null
+  readonly expires_at: number | null
+}
+
+async function adminListAccounts(env: Env, user: User, url: URL): Promise<Response> {
+  if (!isAdmin(user, env)) return fail(403, "admin access required", { code: "not_admin" })
+  await ensureAccountTables(env)
+  const query = (url.searchParams.get("q") ?? "").trim().toLowerCase().slice(0, 120)
+  const base = `SELECT users.id AS id, users.email AS email, users.created_at AS created_at,
+      up.plan_id AS plan_id, p.name AS plan_name, p.daily_seconds AS daily_seconds, up.expires_at AS expires_at
+    FROM users
+    LEFT JOIN user_plans up ON up.user_id = users.id
+    LEFT JOIN plans p ON p.id = up.plan_id`
+  const rows = query
+    ? await env.DB.prepare(`${base} WHERE lower(users.email) LIKE ? ORDER BY users.created_at DESC LIMIT 500`)
+        .bind(`%${query}%`)
+        .all<AccountRow>()
+    : await env.DB.prepare(`${base} ORDER BY users.created_at DESC LIMIT 500`).all<AccountRow>()
+  const now = Date.now()
+  const admins = (env.ADMIN_EMAILS ?? "").split(",").map((item) => item.trim().toLowerCase())
+  const accounts = rows.results.map((row) => {
+    const expired = row.expires_at !== null && row.expires_at <= now
+    return {
+      id: row.id,
+      email: row.email,
+      created_at: row.created_at,
+      plan_id: row.plan_id ?? "basico",
+      plan_name: row.plan_name ?? "Básico",
+      daily_seconds: row.daily_seconds ?? freeDailySeconds(env),
+      expires_at: row.expires_at,
+      plan_expired: expired,
+      is_admin: admins.includes(row.email.trim().toLowerCase()),
+    }
+  })
+  return json({ accounts })
+}
+
+async function adminSetAccountPlan(env: Env, user: User, userId: string, request: Request): Promise<Response> {
+  if (!isAdmin(user, env)) return fail(403, "admin access required", { code: "not_admin" })
+  await ensureAccountTables(env)
+  const target = await env.DB.prepare("SELECT id, email FROM users WHERE id = ?").bind(userId).first<{ id: string; email: string }>()
+  if (target === null) return fail(404, "user not found", { code: "user_not_found" })
+  const parsed = await readJson<{ plan_id?: unknown; expires_at?: unknown }>(request)
+  if (!parsed.ok) return parsed.response
+  const planId = parsed.value.plan_id === null || parsed.value.plan_id === "" ? null : accountText(parsed.value.plan_id, 40)
+  if (planId === null) {
+    await env.DB.prepare("DELETE FROM user_plans WHERE user_id = ?").bind(userId).run()
+    return json({ ok: true, plan_id: "basico" })
+  }
+  const plan = await env.DB.prepare("SELECT id, name, active FROM plans WHERE id = ?")
+    .bind(planId)
+    .first<{ id: string; name: string; active: number }>()
+  if (plan === null) return fail(404, "plan not found", { code: "plan_not_found" })
+  if (!plan.active) return fail(400, "plan is not active", { code: "plan_inactive" })
+  let expiresAt: number | null = null
+  const rawExpires = parsed.value.expires_at
+  if (typeof rawExpires === "number" && Number.isFinite(rawExpires)) expiresAt = Math.floor(rawExpires)
+  else if (typeof rawExpires === "string" && rawExpires.trim() !== "") {
+    const asNumber = Number(rawExpires)
+    const parsedTime = Number.isFinite(asNumber) ? asNumber : Date.parse(rawExpires)
+    if (!Number.isFinite(parsedTime)) return fail(400, "invalid expires_at", { code: "invalid_expires_at" })
+    expiresAt = Math.floor(parsedTime)
+  }
+  await env.DB.prepare(
+    "INSERT INTO user_plans (user_id, plan_id, expires_at, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET plan_id = excluded.plan_id, expires_at = excluded.expires_at, updated_at = excluded.updated_at",
+  )
+    .bind(userId, planId, expiresAt, Date.now())
+    .run()
+  return json({ ok: true, user_id: userId, plan_id: planId, expires_at: expiresAt })
+}
+
+async function adminStats(env: Env, user: User): Promise<Response> {
+  if (!isAdmin(user, env)) return fail(403, "admin access required", { code: "not_admin" })
+  await ensureAccountTables(env)
+  await ensurePromotions(env)
+  const now = Date.now()
+  const day = utcDay(now)
+  const start = Date.parse(`${day}T00:00:00Z`)
+  const since = utcDay(now - 13 * 24 * 60 * 60 * 1000)
+  const sinceMs = Date.parse(`${since}T00:00:00Z`)
+  const [
+    usersTotal,
+    usersToday,
+    activeToday,
+    downloadsTotal,
+    downloadsToday,
+    series,
+    usageToday,
+    premium,
+    usageSeries,
+    usersSeries,
+    promotionRows,
+    announcementsTotal,
+    activeSessions,
+    devicesTotal,
+  ] = await Promise.all([
+    env.DB.prepare("SELECT COUNT(*) AS n FROM users").first<{ n: number }>(),
+    env.DB.prepare("SELECT COUNT(*) AS n FROM users WHERE created_at >= ?").bind(start).first<{ n: number }>(),
+    env.DB.prepare(
+      "SELECT COUNT(*) AS n FROM (SELECT user_id FROM devices WHERE last_seen_at >= ? UNION SELECT user_id FROM daily_usage WHERE updated_at >= ?)",
+    )
+      .bind(start, start)
+      .first<{ n: number }>(),
+    env.DB.prepare("SELECT COUNT(*) AS n FROM download_events").first<{ n: number }>(),
+    env.DB.prepare("SELECT COUNT(*) AS n FROM download_events WHERE day = ?").bind(day).first<{ n: number }>(),
+    env.DB.prepare("SELECT day, COUNT(*) AS count FROM download_events WHERE day >= ? GROUP BY day ORDER BY day")
+      .bind(since)
+      .all<{ day: string; count: number }>(),
+    env.DB.prepare("SELECT COALESCE(SUM(seconds), 0) AS n FROM daily_usage WHERE day = ?")
+      .bind(day)
+      .first<{ n: number }>(),
+    env.DB.prepare("SELECT COUNT(*) AS n FROM user_plans WHERE expires_at IS NULL OR expires_at > ?")
+      .bind(now)
+      .first<{ n: number }>(),
+    env.DB.prepare("SELECT day, COALESCE(SUM(seconds), 0) AS seconds FROM daily_usage WHERE day >= ? GROUP BY day ORDER BY day")
+      .bind(since)
+      .all<{ day: string; seconds: number }>(),
+    env.DB.prepare(
+      "SELECT strftime('%Y-%m-%d', created_at / 1000, 'unixepoch') AS day, COUNT(*) AS count FROM users WHERE created_at >= ? GROUP BY day ORDER BY day",
+    )
+      .bind(sinceMs)
+      .all<{ day: string; count: number }>(),
+    env.DB.prepare("SELECT status, COUNT(*) AS n FROM promotions GROUP BY status")
+      .all<{ status: string; n: number }>(),
+    env.DB.prepare("SELECT COUNT(*) AS n FROM announcements").first<{ n: number }>().catch(() => null),
+    env.DB.prepare("SELECT COUNT(*) AS n FROM auth_sessions WHERE expires_at > ?").bind(now).first<{ n: number }>(),
+    env.DB.prepare("SELECT COUNT(*) AS n FROM devices").first<{ n: number }>(),
+  ])
+  const promotions = { pending: 0, approved: 0, rejected: 0, total: 0 }
+  for (const row of promotionRows.results) {
+    const count = Number(row.n ?? 0)
+    promotions.total += count
+    if (row.status === "pending") promotions.pending = count
+    else if (row.status === "approved") promotions.approved = count
+    else if (row.status === "rejected") promotions.rejected = count
+  }
+  return json({
+    generated_at: now,
+    users: {
+      total: Number(usersTotal?.n ?? 0),
+      today: Number(usersToday?.n ?? 0),
+      series: usersSeries.results.map((row) => ({ day: row.day, count: Number(row.count) })),
+    },
+    active_today: Number(activeToday?.n ?? 0),
+    usage_seconds_today: Number(usageToday?.n ?? 0),
+    usage: {
+      today_seconds: Number(usageToday?.n ?? 0),
+      series: usageSeries.results.map((row) => ({ day: row.day, seconds: Number(row.seconds) })),
+    },
+    premium_accounts: Number(premium?.n ?? 0),
+    promotions,
+    announcements_total: Number(announcementsTotal?.n ?? 0),
+    active_sessions: Number(activeSessions?.n ?? 0),
+    devices_total: Number(devicesTotal?.n ?? 0),
+    downloads: {
+      total: Number(downloadsTotal?.n ?? 0),
+      today: Number(downloadsToday?.n ?? 0),
+      series: series.results.map((row) => ({ day: row.day, count: Number(row.count) })),
+    },
+  })
+}
+
+async function recordDownload(env: Env, request: Request): Promise<Response> {
+  const limit = await rateLimit(env, `download:ip:${clientIp(request)}`, 60, 60 * 60 * 1000)
+  if (limit.limited) return tooManyAttempts(limit.retryAfter)
+  await ensureAccountTables(env)
+  const parsed = await readJson<{ source?: unknown }>(request)
+  const source = parsed.ok ? (accountText(parsed.value.source, 40) ?? "web") : "web"
+  await env.DB.prepare("INSERT INTO download_events (id, day, source, created_at) VALUES (?, ?, ?, ?)")
+    .bind(crypto.randomUUID(), utcDay(Date.now()), source, Date.now())
+    .run()
+  return json({ ok: true })
+}
+
 async function route(request: Request, url: URL, env: Env): Promise<Response> {
   const path = url.pathname
   const method = request.method
 
   if (path === "/health" && method === "GET") return json({ ok: true })
-  if (path === "/status" && method === "GET") return json(await statusWithAnnouncement(env))
+  if (path === "/status" && method === "GET") return json(await publicStatusWithAnnouncement(env))
 
   if (!maintenanceExempt(path)) {
     const status = await readAppStatus(env)
@@ -1172,6 +1601,61 @@ async function route(request: Request, url: URL, env: Env): Promise<Response> {
     return await adminSendAnnouncement(env, user, request)
   }
 
+  if (path === "/plans" && method === "GET") return await listPublicPlans(env)
+  if (path === "/downloads" && method === "POST") return await recordDownload(env, request)
+
+  if (path === "/admin/stats" && method === "GET") {
+    const user = await sessionUser(env, request)
+    if (user === null) return fail(401, "unauthorized")
+    return await adminStats(env, user)
+  }
+  if (path === "/admin/announcements" && method === "GET") {
+    const user = await sessionUser(env, request)
+    if (user === null) return fail(401, "unauthorized")
+    return await adminListAnnouncements(env, user)
+  }
+  const adminAnnouncementMatch = /^\/admin\/announcements\/([^/]+)$/.exec(path)
+  if (adminAnnouncementMatch !== null && method === "DELETE") {
+    const user = await sessionUser(env, request)
+    if (user === null) return fail(401, "unauthorized")
+    return await adminDeleteAnnouncement(env, user, decodeURIComponent(adminAnnouncementMatch[1] ?? ""))
+  }
+  const adminAccountLogoutMatch = /^\/admin\/accounts\/([^/]+)\/logout$/.exec(path)
+  if (adminAccountLogoutMatch !== null && method === "POST") {
+    const user = await sessionUser(env, request)
+    if (user === null) return fail(401, "unauthorized")
+    return await adminLogoutAccount(env, user, decodeURIComponent(adminAccountLogoutMatch[1] ?? ""))
+  }
+  if (path === "/admin/plans" && method === "GET") {
+    const user = await sessionUser(env, request)
+    if (user === null) return fail(401, "unauthorized")
+    return await adminListPlans(env, user)
+  }
+  if (path === "/admin/plans" && method === "POST") {
+    const user = await sessionUser(env, request)
+    if (user === null) return fail(401, "unauthorized")
+    return await adminSavePlan(env, user, null, request)
+  }
+  const adminPlanMatch = /^\/admin\/plans\/([^/]+)$/.exec(path)
+  if (adminPlanMatch !== null && (method === "PATCH" || method === "DELETE")) {
+    const user = await sessionUser(env, request)
+    if (user === null) return fail(401, "unauthorized")
+    const planId = decodeURIComponent(adminPlanMatch[1] ?? "")
+    if (method === "PATCH") return await adminSavePlan(env, user, planId, request)
+    return await adminDeletePlan(env, user, planId)
+  }
+  if (path === "/admin/accounts" && method === "GET") {
+    const user = await sessionUser(env, request)
+    if (user === null) return fail(401, "unauthorized")
+    return await adminListAccounts(env, user, url)
+  }
+  const adminAccountMatch = /^\/admin\/accounts\/([^/]+)$/.exec(path)
+  if (adminAccountMatch !== null && method === "PUT") {
+    const user = await sessionUser(env, request)
+    if (user === null) return fail(401, "unauthorized")
+    return await adminSetAccountPlan(env, user, decodeURIComponent(adminAccountMatch[1] ?? ""), request)
+  }
+
   if (path === "/leaderboard" && method === "GET") return await readLeaderboard(env)
   if (path === "/promotions" && method === "GET") return await listPromotions(env, url)
   if (path === "/promotions" && method === "POST") return await createPromotion(env, request)
@@ -1197,6 +1681,24 @@ async function route(request: Request, url: URL, env: Env): Promise<Response> {
 
   const oauthStartMatch = /^\/auth\/([^/]+)\/start$/.exec(path)
   if (oauthStartMatch && method === "GET") return await handleOAuthStart(request, env, oauthStartMatch[1]!)
+
+  const oauthLinkMatch = /^\/auth\/link\/([^/]+)$/.exec(path)
+  if (oauthLinkMatch && method === "POST") {
+    const user = await sessionUser(env, request)
+    if (user === null) return fail(401, "unauthorized")
+    const url = await oauthLinkUrl(request, env, oauthLinkMatch[1]!, user.id)
+    if (url === null) return fail(404, "unknown or disabled provider", { code: "disabled_provider" })
+    return json({ url })
+  }
+
+  const oauthUnlinkMatch = /^\/auth\/providers\/([^/]+)$/.exec(path)
+  if (oauthUnlinkMatch && method === "DELETE") {
+    const user = await sessionUser(env, request)
+    if (user === null) return fail(401, "unauthorized")
+    const providerId = decodeURIComponent(oauthUnlinkMatch[1] ?? "")
+    await env.DB.prepare("DELETE FROM oauth_accounts WHERE user_id = ? AND provider = ?").bind(user.id, providerId).run()
+    return json({ ok: true })
+  }
 
   const oauthCallbackMatch = /^\/auth\/([^/]+)\/callback$/.exec(path)
   if (oauthCallbackMatch && method === "GET") return await handleOAuthCallback(request, env, oauthCallbackMatch[1]!)
@@ -1228,6 +1730,7 @@ async function route(request: Request, url: URL, env: Env): Promise<Response> {
         email: user.email,
         providers: linked.results.map((row) => row.provider),
         discord_id: linked.results.find((row) => row.provider === "discord")?.provider_user_id ?? null,
+        plan: await planForUser(env, user),
       },
     })
   }

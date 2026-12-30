@@ -16,6 +16,7 @@ import { showToast } from "@/shell/notifications/toast"
 import { listAllSessions } from "@/session/list"
 import { sessionTreeIDs } from "@/session/requests/session-request-tree"
 import { account, type AccountSession } from "@/account/service"
+import { formatQuotaTime } from "@/account/quota"
 import { accountErrorMessageKey } from "@/account/errors"
 import { passwordProblem, passwordProblemKey, validateEmail } from "@/account/validation"
 import { SettingsList } from "@/settings/list"
@@ -28,6 +29,8 @@ function providerLabel(provider: string): string {
   if (provider === "google") return "Google"
 
   if (provider === "discord") return "Discord"
+
+  if (provider === "github") return "GitHub"
 
   return provider
 }
@@ -320,6 +323,73 @@ export const SettingsAccount: Component = () => {
   const signedIn = () => account.state.status === "signedIn"
   const busy = () => form.status === "submitting"
   const passwordBusy = () => security.passwordStatus === "submitting"
+  const [connection, setConnection] = createStore<{ provider: string; busy: boolean }>({ provider: "", busy: false })
+
+  const plan = () => {
+    const usage = account.state.usage
+
+    if (usage?.plan) {
+      return {
+        name: usage.plan.name,
+        unlimited: usage.unlimited,
+        daily: usage.plan.daily_seconds ?? usage.limitSeconds,
+      }
+    }
+
+    const userPlan = account.state.user?.plan
+
+    if (userPlan) {
+      const daily = userPlan.daily_seconds ?? 0
+
+      return { name: userPlan.name, unlimited: daily <= 0, daily }
+    }
+
+    return { name: "Básico", unlimited: false, daily: 18000 }
+  }
+
+  const planDescription = () => {
+    const current = plan()
+
+    const detail = current.unlimited
+      ? language.t("settings.account.planUnlimited")
+      : language.t("settings.account.planDaily", { time: formatQuotaTime(current.daily || 18000) })
+
+    return language.t("settings.account.planLabel", { name: current.name, detail })
+  }
+
+  const linked = (provider: string) => (account.state.user?.providers ?? []).includes(provider)
+
+  const connectProvider = (provider: string) => {
+    setConnection({ provider, busy: true })
+    void account
+      .linkProvider(provider, platform)
+      .then(() => {
+        if (mounted) setConnection({ provider: "", busy: false })
+      })
+      .catch(() => {
+        if (!mounted) return
+        setConnection({ provider: "", busy: false })
+        showToast({
+          title: language.t("settings.account.linkFailed"),
+          description: language.t("settings.account.oauthError"),
+        })
+      })
+  }
+
+  const unlinkProvider = (provider: string) => {
+    setConnection({ provider, busy: true })
+    void account
+      .unlinkProvider(provider)
+      .then(() => {
+        if (mounted) setConnection({ provider: "", busy: false })
+      })
+      .catch(() => {
+        if (!mounted) return
+        setConnection({ provider: "", busy: false })
+        showToast({ title: language.t("settings.account.unlinkFailed") })
+      })
+  }
+
   const inputEvent = (event: Event & { currentTarget: HTMLInputElement }) => event.currentTarget.value
 
   const switchMode = (next: Mode) => {
@@ -510,6 +580,9 @@ export const SettingsAccount: Component = () => {
               <span class="settings-account-streak">🔥 {account.state.streak!.current}</span>
             </SettingsRow>
           </Show>
+          <SettingsRow title={language.t("settings.account.plan")} description={planDescription()}>
+            <span class="settings-account-streak">{plan().name}</span>
+          </SettingsRow>
           <SettingsRow
             title={language.t("settings.account.linkedAccounts")}
             description={
@@ -519,6 +592,37 @@ export const SettingsAccount: Component = () => {
           >
             <span />
           </SettingsRow>
+          <For each={["google", "discord", "github"] as const}>
+            {(provider) => (
+              <SettingsRow
+                title={providerLabel(provider)}
+                description={language.t(
+                  linked(provider) ? "settings.account.connected" : "settings.account.notConnected",
+                )}
+              >
+                <Show
+                  when={linked(provider)}
+                  fallback={
+                    <Button
+                      variant="ghost"
+                      onClick={() => connectProvider(provider)}
+                      disabled={connection.busy && connection.provider === provider}
+                    >
+                      {language.t("settings.account.connect")}
+                    </Button>
+                  }
+                >
+                  <Button
+                    variant="ghost"
+                    onClick={() => unlinkProvider(provider)}
+                    disabled={connection.busy && connection.provider === provider}
+                  >
+                    {language.t("settings.account.disconnect")}
+                  </Button>
+                </Show>
+              </SettingsRow>
+            )}
+          </For>
           <SettingsRow
             title={language.t("settings.account.signedInAs", { email: account.state.user?.email ?? "" })}
             description={language.t("settings.account.syncDescription")}
@@ -759,6 +863,9 @@ export const SettingsAccount: Component = () => {
                 </Button>
                 <Button variant="ghost" onClick={() => account.startOAuth("discord", platform)} disabled={busy()}>
                   {language.t("settings.account.oauth", { provider: "Discord" })}
+                </Button>
+                <Button variant="ghost" onClick={() => account.startOAuth("github", platform)} disabled={busy()}>
+                  {language.t("settings.account.oauth", { provider: "GitHub" })}
                 </Button>
               </div>
 

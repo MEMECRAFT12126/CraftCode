@@ -12,9 +12,9 @@ export function isIncludedModelRef(ref: QuotaModelRef | undefined | null): boole
   return !!ref && ref.providerID === INCLUDED_PROVIDER_ID
 }
 
-export type QuotaSnapshot = { signedIn: boolean; remainingSeconds: number | null }
+export type QuotaSnapshot = { signedIn: boolean; remainingSeconds: number | null; unlimited?: boolean }
 
-let snapshot: QuotaSnapshot = { signedIn: false, remainingSeconds: null }
+let snapshot: QuotaSnapshot = { signedIn: false, remainingSeconds: null, unlimited: false }
 
 /** La sincroniza el rastreador (UsageTracker) con el estado real de la cuenta. */
 export function updateQuotaSnapshot(next: QuotaSnapshot) {
@@ -23,7 +23,7 @@ export function updateQuotaSnapshot(next: QuotaSnapshot) {
 
 /** Solo bloquea si la cuenta está iniciada, el límite se conoce y se agotó, y el modelo es de los incluidos. */
 export function quotaExhaustedFor(ref: QuotaModelRef | undefined | null): boolean {
-  if (!snapshot.signedIn || snapshot.remainingSeconds === null) return false
+  if (!snapshot.signedIn || snapshot.unlimited === true || snapshot.remainingSeconds === null) return false
 
   return snapshot.remainingSeconds <= 0 && isIncludedModelRef(ref)
 }

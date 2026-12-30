@@ -91,6 +91,7 @@ const getBase = (appId: string): Configuration => {
       : { desktopName },
     files: [
       "out/**/*",
+      "!out/**/*.map",
       "resources/**/*",
       "!resources/opencode-cli*",
       `!**/node_modules/@yuuang/ffi-rs-!(${binding}){,/**/*}`,

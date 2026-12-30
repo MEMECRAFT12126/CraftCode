@@ -412,6 +412,11 @@ export function createComposerModel(adapter: ComposerAdapter, options?: { queue?
           title: language.t("quota.toast.title"),
           description: language.t("quota.toast.description"),
         }),
+      secretDetected: (kind) =>
+        showToast({
+          title: language.t("secret.toast.title", { kind }),
+          description: language.t("secret.toast.description"),
+        }),
       failed: (kind, error) =>
         showToast({
           title: language.t(sendFailedTitle[kind]),

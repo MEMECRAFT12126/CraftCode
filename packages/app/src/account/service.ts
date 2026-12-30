@@ -2,7 +2,14 @@ import { createStore } from "solid-js/store"
 import { Option, Schema } from "effect"
 import type { Platform } from "@/runtime/platform/platform"
 
-export const ACCOUNT_API_URL = "https://craftcode-account-api-production.bddjf00.workers.dev"
+// En local se puede apuntar a otra API con VITE_ACCOUNT_API_URL; sin ella usa producción.
+const configuredAccountApiUrl = `${import.meta.env?.VITE_ACCOUNT_API_URL ?? ""}`
+
+export const ACCOUNT_API_URL = (
+  configuredAccountApiUrl.length > 0
+    ? configuredAccountApiUrl
+    : "https://craftcode-account-api-production.bddjf00.workers.dev"
+).replace(/\/+$/, "")
 
 const DASHBOARD_URL = "https://craftcode-website.pages.dev/dashboard"
 
@@ -12,7 +19,14 @@ const LEGACY_USER_KEY = "craftcode_account_user"
 
 const USER_CACHE_KEY = "craftcode_account_user_cache"
 
-export type AccountUser = { id: string; email: string; providers?: string[] }
+export type AccountUserPlan = {
+  id: string
+  name: string
+  daily_seconds?: number
+  expires_at?: number | null
+}
+
+export type AccountUser = { id: string; email: string; providers?: string[]; plan?: AccountUserPlan }
 
 export type AccountSession = {
   id: string
@@ -45,12 +59,16 @@ export type SyncStatus = {
   error?: string
 }
 
-/** Tiempo de trabajo diario con los modelos incluidos (5 h por defecto). */
+/** Tiempo de trabajo diario con los modelos incluidos. Básico tiene 5 h; Pro es ilimitado. */
 export type AccountUsage = {
   day: string
+  plan: AccountUserPlan | null
+  unlimited: boolean
+  /** 0 cuando el plan es ilimitado. */
   limitSeconds: number
   usedSeconds: number
-  remainingSeconds: number
+  /** null cuando el plan es ilimitado. */
+  remainingSeconds: number | null
   resetsInSeconds: number
 }
 
@@ -64,23 +82,35 @@ export type AccountState = {
   usage: AccountUsage | null
   maintenance: boolean
   maintenanceMessage: string
+  /** Last admin "Actualizar" signal; a newer value than the last seen one means a new version was published. */
+  updateAt: number
   /** Latest global message sent from the admin panel; null when there is none. */
   announcement: Announcement | null
 }
+
+const AccountUserPlanSchema = Schema.Struct({
+  id: Schema.String,
+  name: Schema.String,
+  daily_seconds: Schema.optional(Schema.Number),
+  expires_at: Schema.optional(Schema.NullOr(Schema.Number)),
+})
 
 const AccountUserSchema = Schema.Struct({
   id: Schema.String,
   email: Schema.String,
   providers: Schema.optional(Schema.Array(Schema.String)),
+  plan: Schema.optional(AccountUserPlanSchema),
 })
 
 const decodeCachedUser = Schema.decodeUnknownOption(AccountUserSchema)
 
 const UsageSchema = Schema.Struct({
   day: Schema.String,
-  limit_seconds: Schema.Number,
+  plan: Schema.optional(Schema.NullOr(AccountUserPlanSchema)),
+  unlimited: Schema.optional(Schema.Boolean),
+  limit_seconds: Schema.optional(Schema.NullOr(Schema.Number)),
   used_seconds: Schema.Number,
-  remaining_seconds: Schema.Number,
+  remaining_seconds: Schema.optional(Schema.NullOr(Schema.Number)),
   resets_in_seconds: Schema.optional(Schema.Number),
 })
 
@@ -97,10 +127,17 @@ const AnnouncementSchema = Schema.Struct({
 const StatusSchema = Schema.Struct({
   maintenance: Schema.optional(Schema.Boolean),
   message: Schema.optional(Schema.NullOr(Schema.String)),
+  update_at: Schema.optional(Schema.Number),
   announcement: Schema.optional(Schema.NullOr(AnnouncementSchema)),
 })
 
 const decodeStatus = Schema.decodeUnknownOption(StatusSchema)
+
+const LinkResponseSchema = Schema.Struct({
+  url: Schema.optional(Schema.String),
+})
+
+const decodeLinkResponse = Schema.decodeUnknownOption(LinkResponseSchema)
 
 // The session persists on this device after the first sign-in, so reopening the
 // app does not ask for the email and password again. Signing out clears it.
@@ -112,9 +149,13 @@ function readCachedUser(): AccountUser | null {
 
     if (!parsed) return null
 
-    return parsed.providers
-      ? { id: parsed.id, email: parsed.email, providers: [...parsed.providers] }
-      : { id: parsed.id, email: parsed.email }
+    const user: AccountUser = { id: parsed.id, email: parsed.email }
+
+    if (parsed.providers) user.providers = [...parsed.providers]
+
+    if (parsed.plan) user.plan = { ...parsed.plan }
+
+    return user
   } catch {
     return null
   }
@@ -134,6 +175,7 @@ const [state, setState] = createStore<AccountState>({
   usage: null,
   maintenance: false,
   maintenanceMessage: "",
+  updateAt: 0,
   announcement: null,
 })
 
@@ -232,13 +274,41 @@ async function checkStreak() {
 function parseUsage(usage: UsagePayload | null): AccountUsage | null {
   if (!usage) return null
 
+  // El servidor manda limit_seconds y remaining_seconds en null cuando el plan es ilimitado.
+  const unlimited = usage.unlimited === true || usage.limit_seconds === null || usage.limit_seconds === undefined
+  const usedSeconds = Math.max(0, usage.used_seconds)
+  const limitSeconds = unlimited ? 0 : Math.max(0, usage.limit_seconds ?? 0)
+
+  const remainingSeconds = unlimited
+    ? null
+    : Math.max(0, usage.remaining_seconds ?? Math.max(0, limitSeconds - usedSeconds))
+
+  const plan = usage.plan
+    ? {
+        id: usage.plan.id,
+        name: usage.plan.name,
+        daily_seconds: usage.plan.daily_seconds ?? 0,
+        expires_at: usage.plan.expires_at ?? null,
+      }
+    : null
+
   return {
     day: usage.day,
-    limitSeconds: Math.max(0, usage.limit_seconds),
-    usedSeconds: Math.max(0, usage.used_seconds),
-    remainingSeconds: Math.max(0, usage.remaining_seconds),
+    plan,
+    unlimited,
+    limitSeconds,
+    usedSeconds,
+    remainingSeconds,
     resetsInSeconds: Math.max(0, usage.resets_in_seconds ?? 0),
   }
+}
+
+function addSecondsToUsage(usage: AccountUsage, delta: number): AccountUsage {
+  const usedSeconds = usage.usedSeconds + delta
+
+  if (usage.unlimited) return { ...usage, usedSeconds, remainingSeconds: null }
+
+  return { ...usage, usedSeconds, remainingSeconds: Math.max(0, usage.limitSeconds - usedSeconds) }
 }
 
 async function loadUsage() {
@@ -265,10 +335,7 @@ async function addUsage(seconds: number) {
   // Descuento optimista para que el compositor reaccione antes de la respuesta del Worker.
   const current = state.usage
 
-  if (current) {
-    const usedSeconds = current.usedSeconds + delta
-    setState({ usage: { ...current, usedSeconds, remainingSeconds: Math.max(0, current.limitSeconds - usedSeconds) } })
-  }
+  if (current) setState({ usage: addSecondsToUsage(current, delta) })
 
   try {
     const usage = parseUsage(
@@ -317,6 +384,7 @@ export const account = {
       setState({
         maintenance: status.maintenance === true,
         maintenanceMessage: status.message ?? "",
+        updateAt: Number(status.update_at ?? 0),
         announcement,
       })
     } catch {
@@ -426,6 +494,61 @@ export const account = {
       method: "POST",
       body: JSON.stringify({ currentPassword, newPassword }),
     })
+  },
+  async oauthProviders() {
+    try {
+      const response = await fetch(`${ACCOUNT_API_URL}/auth/providers`, { cache: "no-store" })
+
+      if (!response.ok) return []
+      const data = await response.json()
+
+      // SAFETY: /auth/providers returns objects with id and name.
+      return Array.isArray(data?.providers) ? (data.providers as Array<{ id: string; name: string }>) : []
+    } catch {
+      return []
+    }
+  },
+  async linkProvider(provider: string, platform: Platform) {
+    if (!state.token) throw new AccountRequestError(401, "unauthorized", "unauthorized")
+    const desktop = platform.platform === "desktop"
+
+    const data = await request(
+      `/auth/link/${encodeURIComponent(provider)}?mode=${desktop ? "desktop" : "web"}`,
+      { method: "POST", body: "{}" },
+    )
+
+    const link = Option.getOrNull(decodeLinkResponse(data))
+
+    const url = link?.url ?? ""
+
+    if (!url) throw new AccountRequestError(500, "link_failed", "link failed")
+
+    if (desktop) {
+      platform.openExternal(url)
+
+      return
+    }
+
+    const win = window.open(url, "_blank")
+
+    if (!win) return
+
+    const onMessage = (event: MessageEvent) => {
+      if (event.data?.type !== "craftcode:auth" || !event.data.token) return
+      window.removeEventListener("message", onMessage)
+      void complete(event.data.token, event.data.user ?? null, platform).catch(() => {})
+    }
+
+    window.addEventListener("message", onMessage)
+  },
+  async unlinkProvider(provider: string) {
+    await request(`/auth/providers/${encodeURIComponent(provider)}`, { method: "DELETE" })
+    const profile = await request("/auth/me")
+
+    if (profile?.user) {
+      localStorage.setItem(USER_CACHE_KEY, JSON.stringify(profile.user))
+      setState({ user: profile.user })
+    }
   },
   refreshUsage: loadUsage,
   addUsage,

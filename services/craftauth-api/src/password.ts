@@ -45,15 +45,16 @@ function timingSafeEqual(a: Uint8Array, b: Uint8Array): boolean {
   return diff === 0
 }
 
-export type PasswordProblem = "missing" | "too_short" | "too_long" | "needs_letter" | "needs_number"
+export type PasswordProblem = "missing" | "too_short" | "too_long"
 
-/** Registration and password changes require 8-128 characters with at least one letter and one digit. */
+/**
+ * Cualquier contraseña de 4 a 128 caracteres es válida, con los caracteres que la persona quiera:
+ * letras, números, símbolos o espacios. No se exige una composición concreta.
+ */
 export function passwordProblem(password: string): PasswordProblem | null {
   if (!password) return "missing"
-  if (password.length < 8) return "too_short"
+  if (password.length < 4) return "too_short"
   if (password.length > 128) return "too_long"
-  if (!/[A-Za-z]/.test(password)) return "needs_letter"
-  if (!/[0-9]/.test(password)) return "needs_number"
   return null
 }
 

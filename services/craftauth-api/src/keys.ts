@@ -65,5 +65,9 @@ export function normalizeLicenseKey(value: unknown): string | null {
 }
 
 export function isEmail(value: string): boolean {
-  return value.length > 0 && value.length <= 320 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
+  return (
+    value.length > 0 &&
+    value.length <= 320 &&
+    /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/i.test(value)
+  )
 }

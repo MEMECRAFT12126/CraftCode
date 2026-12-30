@@ -14,6 +14,8 @@ import { SettingsAppearance } from "./appearance/appearance"
 import { experimentalSettingsAvailable, SettingsExperimental } from "./experimental/experimental"
 import { SettingsKeybinds } from "./keybinds/keybinds"
 import { SettingsNotifications } from "./notifications/notifications"
+import { SettingsIntegrations } from "./integrations/integrations"
+import { SettingsSecrets } from "./secrets/secrets"
 import { SettingsProviders } from "./providers/providers"
 import { SettingsModels } from "./models/models"
 import { SettingsServerGeneral, SettingsServerList } from "./servers/servers"
@@ -41,6 +43,8 @@ const rootClientTabs = [
   { value: "general", icon: pageIcons.general, label: "settings.tab.preferences" },
   { value: "appearance", icon: pageIcons.appearance, label: "settings.general.section.appearance" },
   { value: "notifications", icon: pageIcons.notifications, label: "settings.tab.notifications" },
+  { value: "integrations", icon: pageIcons.integrations, label: "settings.integrations.title" },
+  { value: "secrets", icon: pageIcons.secrets, label: "settings.tab.secrets" },
   { value: "shortcuts", icon: pageIcons.shortcuts, label: "settings.tab.shortcuts" },
   { value: "account", icon: pageIcons.account, label: "settings.tab.account" },
 ] as const
@@ -262,6 +266,12 @@ function RootSettings() {
       </SettingsPanel>
       <SettingsPanel value="notifications">
         <SettingsNotifications />
+      </SettingsPanel>
+      <SettingsPanel value="integrations">
+        <SettingsIntegrations />
+      </SettingsPanel>
+      <SettingsPanel value="secrets">
+        <SettingsSecrets />
       </SettingsPanel>
       <SettingsPanel value="shortcuts">
         <SettingsKeybinds active={surface.view().tab === "shortcuts"} />

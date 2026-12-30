@@ -31,6 +31,7 @@ target
 .direnv/
 
 # Local dev files
+.local-account/
 opencode-dev
 RELEASE_REVIEW.md
 logs/

@@ -5,8 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#05090d" />
     <meta name="robots" content="index, follow" />
-    <meta name="description" content="Skills de CraftCode: edición de vídeo, edición de imágenes, animaciones, audio y skills creadas por la comunidad." />
+    <meta name="description" content="Skills de CraftCode: edición de vídeo, audio, imágenes, animaciones, motion design y herramientas de la comunidad. Conoce cómo se llaman y qué hace cada una." />
     <meta property="og:title" content="Skills — CraftCode" />
+    <meta property="og:url" content="https://craftcode-website.pages.dev/skills" />
+    <meta property="og:site_name" content="CraftCode" />
+    <meta property="og:image" content="https://craftcode-website.pages.dev/logos/banner_07_social_og_1200x630.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="canonical" href="https://craftcode-website.pages.dev/skills" />
     <meta property="og:type" content="website" />
     <link rel="icon" type="image/svg+xml" href="/brand.svg" />
     <link rel="manifest" href="/site.webmanifest" />
@@ -44,7 +49,6 @@
           <a class="nav-mobile-only" href="/descargar">Descargar para Windows</a>
         </nav>
         <div class="header-actions">
-          <a class="header-cta-quiet" id="web-sessions-link" href="/dashboard">Chat web</a>
           <a class="header-cta" href="/descargar">Descargar <span aria-hidden="true">↗</span></a>
         </div>
       </div>
@@ -55,37 +59,171 @@
         <div class="page-hero-inner" data-reveal>
           <p class="eyebrow">Skills de CraftCode</p>
           <h1>El agente aprende<br />a editar por ti.</h1>
-          <p class="page-lead">Las skills son instrucciones reutilizables que CraftCode carga solo cuando hacen falta. Edita vídeo, imágenes, animaciones y audio con un pedido en lenguaje natural, o instala skills creadas por otras personas.</p>
+          <p class="page-lead">Las skills son instrucciones reutilizables que CraftCode carga solo cuando hacen falta. Edita vídeo, audio, imágenes, animaciones y motion design con un pedido en lenguaje natural, o instala skills creadas por otras personas. Aquí ves el nombre y lo que hace cada una; su contenido interno no se publica.</p>
         </div>
       </section>
 
-      <section class="section-shell page-section" aria-labelledby="skills-edicion">
+      <section class="section-shell page-section" aria-labelledby="skills-sistema">
         <div class="section-heading" data-reveal>
-          <p class="eyebrow">Sistema de edición</p>
-          <h2 id="skills-edicion">Skills de edición incluidas</h2>
-          <p>Se instalan con CraftCode y se activan solas cuando pides una edición. Trabajan en local, sobre una copia, y verifican el archivo final antes de entregarlo.</p>
+          <p class="eyebrow">Punto de entrada</p>
+          <h2 id="skills-sistema">Sistema de edición</h2>
+          <p>Se instala con CraftCode y se activa sola cuando pides una edición. Inspecciona el archivo real, elige la herramienta adecuada, encadena pasos y verifica el resultado antes de entregarlo.</p>
         </div>
         <div class="provider-grid" data-reveal>
-          <article class="provider-card is-free"><span class="provider-pill">Sistema</span><h3>Editor</h3><p>Orquestador de edición: inspecciona la entrada, elige la skill especializada, verifica la salida y te entrega la ruta final.</p><span class="provider-meta">Equipo CraftCode · Edición</span></article>
-          <article class="provider-card is-free"><span class="provider-pill">Vídeo</span><h3>Video Editor</h3><p>Recorta, une, comprime, cambia de formato o resolución, quita audio, extrae fotogramas, crea GIF y quema subtítulos con ffmpeg.</p><span class="provider-meta">Equipo CraftCode · ffmpeg</span></article>
-          <article class="provider-card is-free"><span class="provider-pill">Imagen</span><h3>Image Editor</h3><p>Recorta, redimensiona, rota, convierte, comprime, quita fondos, hace collages, añade marcas de agua y ajusta color.</p><span class="provider-meta">Equipo CraftCode · ImageMagick / Pillow</span></article>
-          <article class="provider-card is-free"><span class="provider-pill">Imagen</span><h3>Photo Editor</h3><p>Editor visual local: recorta, rota, ajusta color, aplica filtros, redimensiona, convierte, anota y añade marca de agua. Guarda en tu máquina.</p><span class="provider-meta">Equipo CraftCode · Navegador / Pillow</span></article>
-          <article class="provider-card is-free"><span class="provider-pill">Animación</span><h3>Animation Maker</h3><p>Animaciones CSS, SVG y JS para la web, sprites, GIF, WebM y MP4 con ffmpeg, respetando <code>prefers-reduced-motion</code>.</p><span class="provider-meta">Equipo CraftCode · Web / ffmpeg</span></article>
-          <article class="provider-card is-free"><span class="provider-pill">Audio</span><h3>Audio Editor</h3><p>Recorta, une, convierte, normaliza volumen, aplica fundidos, quita silencios y extrae el audio de un vídeo.</p><span class="provider-meta">Equipo CraftCode · ffmpeg</span></article>
-          <article class="provider-card"><span class="provider-pill">Comunidad</span><h3>Tu skill aquí</h3><p>Crea una carpeta con su <code>SKILL.md</code> y compártela en la comunidad para que aparezca en este catálogo.</p><span class="provider-meta">Comunidad CraftCode · Abierta</span></article>
+          <article class="provider-card is-free">
+            <span class="provider-pill">Sistema</span>
+            <h3>Editor</h3>
+            <p>Orquestador de edición: mira el archivo de entrada, elige la skill especializada, encadena varias cuando el pedido tiene partes y comprueba la salida antes de darte la ruta final.</p>
+            <span class="provider-meta">Equipo CraftCode · Edición</span>
+          </article>
         </div>
       </section>
 
-      <section class="section-shell page-section" aria-labelledby="skills-mas">
+      <section class="section-shell page-section" aria-labelledby="skills-video">
         <div class="section-heading" data-reveal>
-          <p class="eyebrow">Vídeo, investigación y más</p>
-          <h2 id="skills-mas">Otras skills disponibles</h2>
-          <p>Skills locales que ya puedes usar desde CraftCode.</p>
+          <p class="eyebrow">Vídeo</p>
+          <h2 id="skills-video">Edición y montaje de vídeo</h2>
+          <p>Desde un recorte rápido hasta un montaje creativo al ritmo de la música o un short con subtítulos palabra a palabra.</p>
         </div>
         <div class="provider-grid" data-reveal>
-          <article class="provider-card"><span class="provider-pill">Vídeo local</span><h3>Local Video</h3><p>Ver y analizar un vídeo del disco con solo su ruta: lo reproduce, extrae fotogramas y lee duración y resolución.</p><span class="provider-meta">Comunidad · Local</span></article>
-          <article class="provider-card"><span class="provider-pill">Vídeo online</span><h3>Video Analysis</h3><p>Analiza un vídeo de YouTube (título, descripción, comentarios y fotogramas) y lo convierte en requisitos para tu proyecto.</p><span class="provider-meta">Comunidad · Navegador</span></article>
-          <article class="provider-card"><span class="provider-pill">Investigación</span><h3>Web Research</h3><p>Busca y extrae contenido de páginas con un navegador headless: texto, enlaces, datos y capturas de página completa.</p><span class="provider-meta">Comunidad · Playwright</span></article>
+          <article class="provider-card is-free">
+            <span class="provider-pill">Vídeo</span>
+            <h3>Video Editor</h3>
+            <p>Edita en una pasada: recorta, une, acelera, cambia formato o resolución, comprime, crea GIF, quita silencios, pone voz con TTS, mezcla música y quema subtítulos.</p>
+            <span class="provider-meta">Equipo CraftCode · ffmpeg</span>
+          </article>
+          <article class="provider-card">
+            <span class="provider-pill">Vídeo creativo</span>
+            <h3>Hardcut</h3>
+            <p>Edición al ritmo de la música: transiciones, rampas de velocidad, textos detrás de personas, keyframes, slow motion y looks cinematográficos.</p>
+            <span class="provider-meta">Comunidad · Edición creativa</span>
+          </article>
+          <article class="provider-card">
+            <span class="provider-pill">Vídeo</span>
+            <h3>KinoCut</h3>
+            <p>Recortes, uniones con transición, cambio de velocidad, texto, miniaturas, storyboards y tareas por lotes con comandos sencillos.</p>
+            <span class="provider-meta">Comunidad · CLI</span>
+          </article>
+          <article class="provider-card">
+            <span class="provider-pill">Vídeo</span>
+            <h3>Video Edit</h3>
+            <p>Convierte clips hablando a cámara en un short o reel: varias tomas, subtítulos palabra a palabra, autoedición y control de calidad.</p>
+            <span class="provider-meta">Comunidad · Talking-head</span>
+          </article>
+          <article class="provider-card">
+            <span class="provider-pill">Vídeo</span>
+            <h3>Smart Video Editor</h3>
+            <p>Monta varios clips a partir de un plan: elige tramos, aplica un look, transiciones, formato vertical u horizontal, música y títulos animados.</p>
+            <span class="provider-meta">Comunidad · Montaje</span>
+          </article>
+          <article class="provider-card">
+            <span class="provider-pill">Vídeo</span>
+            <h3>Cut Video</h3>
+            <p>Quita silencios y acorta grabaciones largas con un revisor visual para aprobar o ajustar los cortes antes de exportar.</p>
+            <span class="provider-meta">Comunidad · Silencios</span>
+          </article>
+          <article class="provider-card">
+            <span class="provider-pill">Vídeo local</span>
+            <h3>Local Video</h3>
+            <p>Ve y analiza un vídeo del disco con solo su ruta: lo reproduce, extrae fotogramas y lee duración, resolución y códecs.</p>
+            <span class="provider-meta">Comunidad · Local</span>
+          </article>
+          <article class="provider-card">
+            <span class="provider-pill">Vídeo online</span>
+            <h3>Video Analysis</h3>
+            <p>Analiza un vídeo de YouTube (título, descripción, comentarios y fotogramas) y lo convierte en requisitos claros para tu proyecto.</p>
+            <span class="provider-meta">Comunidad · Navegador</span>
+          </article>
+        </div>
+      </section>
+
+      <section class="section-shell page-section" aria-labelledby="skills-animacion">
+        <div class="section-heading" data-reveal>
+          <p class="eyebrow">Animación y motion design</p>
+          <h2 id="skills-animacion">De un título a una película de lanzamiento</h2>
+          <p>Elige código para web, un vídeo directo con ffmpeg o una producción completa con guion, música y efectos.</p>
+        </div>
+        <div class="provider-grid" data-reveal>
+          <article class="provider-card is-free">
+            <span class="provider-pill">Animación</span>
+            <h3>Animation Maker</h3>
+            <p>Crea títulos, tarjetas y animaciones exportadas a MP4 o GIF sin navegador, y animaciones web en HTML, CSS y SVG que respetan las preferencias de movimiento reducido.</p>
+            <span class="provider-meta">Equipo CraftCode · Web / ffmpeg</span>
+          </article>
+          <article class="provider-card is-free">
+            <span class="provider-pill">Motion web</span>
+            <h3>HyperFrames</h3>
+            <p>Diseña piezas con HTML, CSS y GSAP y las renderiza a vídeo real: títulos animados, lower-thirds, contadores, kinetic typography, overlays transparentes y explicativos.</p>
+            <span class="provider-meta">Equipo CraftCode · HTML a vídeo</span>
+          </article>
+          <article class="provider-card is-free">
+            <span class="provider-pill">Motion design</span>
+            <h3>Cinetic Studio</h3>
+            <p>Película de lanzamiento, anuncio de producto, demo de software o actualización: escribe el guion, anima tipografía y arte, sincroniza música y efectos y revisa el export.</p>
+            <span class="provider-meta">Equipo CraftCode · Cinetic 3.1</span>
+          </article>
+          <article class="provider-card is-free">
+            <span class="provider-pill">Remotion</span>
+            <h3>Cinetic</h3>
+            <p>Kit de Remotion para proyectos React: librería de movimiento, herramientas de fotogramas, sonido y música para dirigir, medir y revisar películas con código editable.</p>
+            <span class="provider-meta">Equipo CraftCode · Remotion</span>
+          </article>
+        </div>
+      </section>
+
+      <section class="section-shell page-section" aria-labelledby="skills-imagen">
+        <div class="section-heading" data-reveal>
+          <p class="eyebrow">Imagen</p>
+          <h2 id="skills-imagen">Fotos e imágenes</h2>
+          <p>Edición por lotes o editor visual, siempre en local y sobre una copia.</p>
+        </div>
+        <div class="provider-grid" data-reveal>
+          <article class="provider-card is-free">
+            <span class="provider-pill">Imagen</span>
+            <h3>Image Editor</h3>
+            <p>Recorta, redimensiona, rota, convierte entre formatos, comprime, quita fondos, une collages, añade marcas de agua, anota y ajusta color por línea de comandos o por lotes.</p>
+            <span class="provider-meta">Equipo CraftCode · ImageMagick / Pillow</span>
+          </article>
+          <article class="provider-card is-free">
+            <span class="provider-pill">Imagen</span>
+            <h3>Photo Editor</h3>
+            <p>Editor visual local en el navegador: recorta, gira, ajusta color, aplica filtros, redimensiona, convierte, anota y añade marca de agua. La foto nunca sale de tu máquina.</p>
+            <span class="provider-meta">Equipo CraftCode · Navegador / Pillow</span>
+          </article>
+        </div>
+      </section>
+
+      <section class="section-shell page-section" aria-labelledby="skills-audio">
+        <div class="section-heading" data-reveal>
+          <p class="eyebrow">Audio e investigación</p>
+          <h2 id="skills-audio">Sonido, voz y datos</h2>
+          <p>Herramientas locales para audio y para investigar páginas o vídeos cuando el pedido lo necesita.</p>
+        </div>
+        <div class="provider-grid" data-reveal>
+          <article class="provider-card is-free">
+            <span class="provider-pill">Audio</span>
+            <h3>Audio Editor</h3>
+            <p>Recorta, une, convierte, normaliza volumen, aplica fundidos, quita silencios, mezcla voz y música, extrae el audio de un vídeo y genera voz con un motor TTS local si está disponible.</p>
+            <span class="provider-meta">Equipo CraftCode · ffmpeg</span>
+          </article>
+          <article class="provider-card">
+            <span class="provider-pill">Investigación</span>
+            <h3>Web Research</h3>
+            <p>Busca y extrae contenido de páginas con un navegador headless: texto, enlaces, datos y capturas de página completa.</p>
+            <span class="provider-meta">Comunidad · Navegador</span>
+          </article>
+          <article class="provider-card">
+            <span class="provider-pill">Sistema</span>
+            <h3>Computer Control</h3>
+            <p>Mueve el ratón y el teclado, abre webs y aplicaciones, escribe, hace clic y toma capturas de pantalla para ver lo que hay en tu equipo. También puede manejar CraftCoder Web y dejar ver su cursor.</p>
+            <span class="provider-meta">Equipo CraftCode · Ratón y teclado</span>
+          </article>
+          <article class="provider-card">
+            <span class="provider-pill">Comunidad</span>
+            <h3>Tu skill aquí</h3>
+            <p>Crea tu propia skill y compártela en la comunidad para que aparezca en este catálogo con su nombre y lo que hace.</p>
+            <span class="provider-meta">Comunidad CraftCode · Abierta</span>
+          </article>
         </div>
       </section>
 
@@ -95,11 +233,26 @@
           <h2 id="skills-instalar">Instala o crea tu propia skill</h2>
         </div>
         <div class="provider-grid" data-reveal>
-          <article class="provider-card"><span class="provider-pill">1</span><h3>Crea la carpeta</h3><p>Haz una carpeta con el nombre de la skill dentro de la carpeta de skills de CraftCode o de <code>.CraftCode/skills/</code> en tu proyecto.</p><span class="provider-meta">Local</span></article>
-          <article class="provider-card"><span class="provider-pill">2</span><h3>Escribe SKILL.md</h3><p>Empieza con <code>---</code>, un <code>name</code> y una <code>description</code> que diga cuándo usarla. Después escribe los pasos y comandos.</p><span class="provider-meta">Markdown</span></article>
-          <article class="provider-card"><span class="provider-pill">3</span><h3>Pídela en el chat</h3><p>CraftCode lee la descripción, carga la skill cuando el pedido coincide y ejecuta los pasos. Si añades una skill nueva, aparece sin reiniciar.</p><span class="provider-meta">Automático</span></article>
+          <article class="provider-card">
+            <span class="provider-pill">1</span>
+            <h3>Crea la carpeta</h3>
+            <p>Haz una carpeta con el nombre de la skill dentro de la carpeta de skills de CraftCode o de las skills de tu proyecto.</p>
+            <span class="provider-meta">Local</span>
+          </article>
+          <article class="provider-card">
+            <span class="provider-pill">2</span>
+            <h3>Describe la skill</h3>
+            <p>Escribe su nombre, cuándo debe activarse y los pasos o herramientas que debe usar. CraftCode solo carga el nombre y la descripción hasta que hace falta.</p>
+            <span class="provider-meta">Markdown</span>
+          </article>
+          <article class="provider-card">
+            <span class="provider-pill">3</span>
+            <h3>Pídela en el chat</h3>
+            <p>CraftCode lee la descripción, carga la skill cuando el pedido coincide y ejecuta los pasos. Si añades una skill nueva, aparece sin reiniciar.</p>
+            <span class="provider-meta">Automático</span>
+          </article>
         </div>
-        <p class="providers-note" data-reveal>¿Tienes una skill de vídeo, animación o edición que quieras compartir? Envíala en la <a href="/comunidad">comunidad</a> y la añadimos al catálogo.</p>
+        <p class="providers-note" data-reveal>¿Tienes una skill de vídeo, animación o edición que quieras compartir? Envíala en la <a href="/comunidad">comunidad</a> y la añadimos al catálogo. En esta página solo mostramos el nombre y lo que hace cada skill; no publicamos su contenido interno.</p>
       </section>
 
       <section class="section-shell cta-section">
@@ -144,12 +297,12 @@
         </nav>
         <nav class="footer-col" aria-label="Cuenta">
           <h2>Cuenta</h2>
-          <a href="/dashboard">Chat web</a>
           <a href="/craftauth-panel">Panel CraftAuth</a>
         </nav>
       </div>
       <div class="footer-bottom">
         <p class="footer-meta"><span data-year></span> · Licencia MIT · Créditos incluidos en el proyecto</p>
+        <p>CraftCode es un producto de <a href="https://kivoa-web.pages.dev/" target="_blank" rel="noopener">Kivoa</a></p>
         <p>CraftCode · Windows x64</p>
       </div>
     </footer>

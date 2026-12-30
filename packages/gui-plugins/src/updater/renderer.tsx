@@ -99,6 +99,7 @@ const setup: Plugin.Setup<typeof definition> = (ctx) => {
       <UpdatePrompt
         state={state}
         onInstall={() => act("install")}
+        onDownload={() => window.open("https://github.com/MEMECRAFT12126/CraftCode/releases/latest/download/craftcode-desktop-win-x64.exe", "_blank")}
         labels={{
           title: ctx.t("prompt.title"),
           version: ctx.t("prompt.version"),

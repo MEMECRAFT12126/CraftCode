@@ -8,9 +8,7 @@
     <meta name="description" content="CraftAuth Panel: proyectos, licencias, usuarios, API, SDK y cuenta en una web propia, separada de CraftCode." />
     <title>CraftAuth — Panel</title>
     <link rel="icon" type="image/svg+xml" href="/craftauth.svg" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Unbounded:wght@600;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/src/fonts.css" />
     <link rel="stylesheet" href="/src/craftauth-panel.css" />
   </head>
   <body class="cp-body">
@@ -27,7 +25,7 @@
           <div class="lp-pass-line">Licencias · Usuarios · API · SDK</div>
           <small>Un panel propio. Todos tus proyectos.</small>
         </div>
-        <p class="lp-show-note">CraftAuth by Craft Company · Web propia del panel</p>
+        <p class="lp-show-note">CraftAuth by Kivoa · Web propia del panel</p>
       </div>
       <form id="lp-form" class="lp-form" novalidate>
         <div class="lp-tabs" role="tablist" aria-label="Acceso a CraftAuth">
@@ -35,8 +33,8 @@
           <button type="button" class="lp-tab" data-mode="register" role="tab" aria-selected="false">Crear cuenta</button>
         </div>
         <h2 id="lp-form-title">Entra a tu panel</h2>
-        <label>Correo<input id="lp-email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="tu@correo.com" required /></label>
-        <label>Contraseña<input id="lp-password" name="password" type="password" autocomplete="current-password" placeholder="Mínimo 8, letra y número" required /></label>
+        <label><span id="lp-email-label">Correo o usuario</span><input id="lp-email" name="email" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="tu@correo.com o tu usuario" required /></label>
+        <label>Contraseña<input id="lp-password" name="password" type="password" autocomplete="current-password" placeholder="Mínimo 4 caracteres" required /></label>
         <label id="lp-confirm-wrap" hidden>Repite la contraseña<input id="lp-confirm" name="confirm" type="password" autocomplete="new-password" placeholder="Repite la contraseña" /></label>
         <p id="lp-error" class="lp-error" role="alert" hidden></p>
         <button id="lp-submit" class="lp-go go" type="submit">Entrar</button>
@@ -111,7 +109,7 @@
     <dialog id="dlg-license" class="cp-dialog" aria-labelledby="dlg-license-title">
       <form id="form-license" novalidate>
         <h2 id="dlg-license-title">Crear licencias</h2>
-        <p class="cp-dialog-note">Se generan claves <code>CA-…</code> para el proyecto activo.</p>
+        <p class="cp-dialog-note">Se generan claves <code>CA-…</code> para el proyecto activo. La fecha de caducidad es opcional y se ve en la lista de licencias.</p>
         <div class="cp-dialog-grid">
           <label>Plan
             <select name="plan">
@@ -136,9 +134,10 @@
     <dialog id="dlg-user" class="cp-dialog" aria-labelledby="dlg-user-title">
       <form id="form-user" novalidate>
         <h2 id="dlg-user-title">Crear usuario</h2>
-        <p class="cp-dialog-note">El usuario podrá entrar desde tu app con <code>/v1/client/login</code>.</p>
-        <label>Correo<input name="email" type="email" maxlength="320" placeholder="usuario@correo.com" required /></label>
-        <label>Contraseña<input name="password" type="password" maxlength="200" placeholder="Mínimo 8, letra y número" required /></label>
+        <p class="cp-dialog-note">El usuario podrá entrar desde tu app con <code>/v1/client/login</code> usando su usuario y contraseña.</p>
+        <label>Usuario<input name="username" type="text" maxlength="80" autocomplete="off" placeholder="nombre_de_usuario" required /></label>
+        <label>Contraseña<input name="password" type="password" maxlength="200" autocomplete="new-password" placeholder="La contraseña que quieras (mínimo 4)" required /></label>
+        <label>Caduca (opcional)<input name="expires_at" type="date" /></label>
         <label>Nombre (opcional)<input name="name" type="text" maxlength="80" /></label>
         <p id="user-error" class="cp-form-error" role="alert" hidden></p>
         <div class="cp-dialog-actions">

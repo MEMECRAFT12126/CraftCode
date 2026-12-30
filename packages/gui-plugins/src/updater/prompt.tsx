@@ -72,6 +72,7 @@ export function UpdatePrompt(props: {
   readonly state: () => UpdaterState | undefined
   readonly labels: UpdatePromptLabels
   readonly onInstall: () => void
+  readonly onDownload?: () => void
 }) {
   const [dismissed, setDismissed] = createSignal<string | null>(null)
 
@@ -129,6 +130,11 @@ export function UpdatePrompt(props: {
               <Show when={current().action}>
                 <button type="button" style={primaryStyle} onClick={() => props.onInstall()}>
                   {current().button}
+                </button>
+              </Show>
+              <Show when={current().key === "downloading" && props.onDownload}>
+                <button type="button" style={primaryStyle} onClick={() => props.onDownload?.()}>
+                  {props.labels.download}
                 </button>
               </Show>
               <button type="button" style={secondaryStyle} onClick={() => setDismissed(current().key)}>

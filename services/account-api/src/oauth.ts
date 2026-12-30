@@ -10,7 +10,7 @@
 // confirmation step. A brand-new email (no local user) is created as an
 // OAuth-only account without confirmation.
 
-import { json } from "./http"
+import { json, readJson } from "./http"
 import { hashPassword } from "./password"
 import { generateToken, hashToken } from "./token"
 
@@ -22,6 +22,8 @@ export interface OAuthEnv {
   readonly OAUTH_GOOGLE_CLIENT_SECRET?: string
   readonly OAUTH_DISCORD_CLIENT_ID?: string
   readonly OAUTH_DISCORD_CLIENT_SECRET?: string
+  readonly OAUTH_GITHUB_CLIENT_ID?: string
+  readonly OAUTH_GITHUB_CLIENT_SECRET?: string
   readonly DISCORD_BOT_TOKEN?: string
   readonly DISCORD_GUILD_ID?: string
   readonly DISCORD_VERIFIED_ROLE_ID?: string
@@ -137,6 +139,57 @@ const discord: OAuthProvider = {
   },
 }
 
+const github: OAuthProvider = {
+  id: "github",
+  authorize: (clientId, redirectUri, state) =>
+    `https://github.com/login/oauth/authorize?${new URLSearchParams({
+      client_id: clientId,
+      redirect_uri: redirectUri,
+      scope: "read:user user:email",
+      state,
+    }).toString()}`,
+  exchange: async (env, code, redirectUri) => {
+    const response = await fetch("https://github.com/login/oauth/access_token", {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded", accept: "application/json" },
+      body: form({
+        client_id: env.OAUTH_GITHUB_CLIENT_ID ?? "",
+        client_secret: env.OAUTH_GITHUB_CLIENT_SECRET ?? "",
+        code,
+        redirect_uri: redirectUri,
+      }),
+    })
+    if (!response.ok) throw new Error(`GitHub token exchange failed: ${response.status}`)
+    const data = (await response.json()) as { access_token?: string }
+    if (!data.access_token) throw new Error("GitHub token exchange returned no access_token")
+    return data.access_token
+  },
+  profile: async (accessToken) => {
+    const headers = {
+      authorization: `Bearer ${accessToken}`,
+      accept: "application/vnd.github+json",
+      "user-agent": "CraftCode",
+    }
+    const response = await fetch("https://api.github.com/user", { headers })
+    if (!response.ok) throw new Error(`GitHub profile failed: ${response.status}`)
+    const data = (await response.json()) as { id?: number; email?: string | null }
+    if (!data.id) throw new Error("GitHub profile missing id")
+    let email = data.email ?? null
+    let verified = false
+    const emailsRes = await fetch("https://api.github.com/user/emails", { headers })
+    if (emailsRes.ok) {
+      const emails = (await emailsRes.json()) as Array<{ email?: string; primary?: boolean; verified?: boolean }>
+      const primary = emails.find((item) => item.primary && item.verified) ?? emails.find((item) => item.verified)
+      if (primary?.email) {
+        email = primary.email
+        verified = true
+      }
+    }
+    if (!email) throw new Error("GitHub profile returned no email")
+    return { subject: String(data.id), email, emailVerified: verified }
+  },
+}
+
 /** Returns the member roles with the verified role, or null when it is already present. */
 export function addVerifiedRole(existingRoles: readonly string[], roleId: string): string[] | null {
   if (existingRoles.includes(roleId)) return null
@@ -171,18 +224,30 @@ async function ensureDiscordVerified(env: OAuthEnv, discordUserId: string): Prom
   }
 }
 
-async function oauthComplete(env: OAuthEnv, providerId: string, subject: string, userId: string, request: Request): Promise<Response> {
+type OAuthMode = "desktop" | "web"
+
+type StateInfo = { provider: string; linkUserId?: string; mode?: OAuthMode }
+
+async function oauthComplete(
+  env: OAuthEnv,
+  providerId: string,
+  subject: string,
+  userId: string,
+  request: Request,
+  mode?: OAuthMode,
+): Promise<Response> {
   if (providerId === "discord") await ensureDiscordVerified(env, subject)
   const token = await issueSessionToken(env, userId, request)
-  return redirectToApp(env, token, null)
+  return redirectToApp(env, token, null, mode)
 }
 
-/** Providers whose credentials are configured (Discord requires id + secret). */
+/** Providers whose credentials are configured (Discord and GitHub require id + secret). */
 export function enabledProviders(env: OAuthEnv): Record<string, OAuthProvider> {
   const result: Record<string, OAuthProvider> = {}
   if (env.OAUTH_GOOGLE_CLIENT_ID) result.google = google
   // Discord needs the secret too: a client ID alone cannot exchange the code.
   if (env.OAUTH_DISCORD_CLIENT_ID && env.OAUTH_DISCORD_CLIENT_SECRET) result.discord = discord
+  if (env.OAUTH_GITHUB_CLIENT_ID && env.OAUTH_GITHUB_CLIENT_SECRET) result.github = github
   return result
 }
 
@@ -198,8 +263,36 @@ export function decideLink(
   return "confirm"
 }
 
-async function createState(env: OAuthEnv, provider: string): Promise<string> {
-  const state = generateToken()
+function encodeStateExtra(extra: { linkUserId?: string; mode?: OAuthMode }): string {
+  const payload: Record<string, string> = {}
+  if (extra.linkUserId) payload.u = extra.linkUserId
+  if (extra.mode) payload.m = extra.mode
+  if (Object.keys(payload).length === 0) return ""
+  return "." + btoa(JSON.stringify(payload)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")
+}
+
+function decodeStateExtra(state: string): { linkUserId?: string; mode?: OAuthMode } {
+  const dot = state.indexOf(".")
+  if (dot < 0) return {}
+  try {
+    let part = state.slice(dot + 1).replace(/-/g, "+").replace(/_/g, "/")
+    while (part.length % 4 !== 0) part += "="
+    const data = JSON.parse(atob(part)) as { u?: unknown; m?: unknown }
+    return {
+      linkUserId: typeof data.u === "string" ? data.u : undefined,
+      mode: data.m === "desktop" || data.m === "web" ? data.m : undefined,
+    }
+  } catch {
+    return {}
+  }
+}
+
+async function createState(
+  env: OAuthEnv,
+  provider: string,
+  extra: { linkUserId?: string; mode?: OAuthMode } = {},
+): Promise<string> {
+  const state = generateToken() + encodeStateExtra(extra)
   const now = Date.now()
   await env.DB.prepare("INSERT INTO oauth_states (state, provider, created_at, expires_at) VALUES (?, ?, ?, ?)")
     .bind(state, provider, now, now + STATE_TTL_MS)
@@ -207,14 +300,14 @@ async function createState(env: OAuthEnv, provider: string): Promise<string> {
   return state
 }
 
-async function consumeState(env: OAuthEnv, state: string): Promise<string | null> {
+async function consumeState(env: OAuthEnv, state: string): Promise<StateInfo | null> {
   const row = await env.DB.prepare("SELECT provider, expires_at FROM oauth_states WHERE state = ?")
     .bind(state)
     .first<{ provider: string; expires_at: number }>()
   if (!row) return null
   await env.DB.prepare("DELETE FROM oauth_states WHERE state = ?").bind(state).run()
   if (row.expires_at < Date.now()) return null
-  return row.provider
+  return { provider: row.provider, ...decodeStateExtra(state) }
 }
 
 async function linkAccount(env: OAuthEnv, provider: string, providerUserId: string, userId: string): Promise<void> {
@@ -258,13 +351,24 @@ export async function issueSessionToken(env: OAuthEnv, userId: string, request?:
   return token
 }
 
-function redirectToApp(env: OAuthEnv, token: string | null, confirmNonce: string | null): Response {
+function redirectToApp(
+  env: OAuthEnv,
+  token: string | null,
+  confirmNonce: string | null,
+  mode?: OAuthMode,
+): Response {
   const origin = env.APP_ORIGIN
   if (!origin) return new Response("APP_ORIGIN is not configured", { status: 500 })
   const params = new URLSearchParams()
   if (token) params.set("auth", token)
   else if (confirmNonce) params.set("auth_confirm", confirmNonce)
-  return Response.redirect(`${origin.replace(/\/$/, "")}/dashboard#${params.toString()}`, 302)
+  const query =
+    mode === "desktop"
+      ? `?return=${encodeURIComponent("opencode://account/auth")}`
+      : mode === "web"
+        ? "?handoff=web"
+        : ""
+  return Response.redirect(`${origin.replace(/\/$/, "")}/dashboard${query}#${params.toString()}`, 302)
 }
 
 function redirectWithOAuthError(env: OAuthEnv, code: string): Response {
@@ -276,13 +380,42 @@ function redirectWithOAuthError(env: OAuthEnv, code: string): Response {
   })
 }
 
+function providerClientId(env: OAuthEnv, providerId: string): string {
+  if (providerId === "google") return env.OAUTH_GOOGLE_CLIENT_ID ?? ""
+  if (providerId === "discord") return env.OAUTH_DISCORD_CLIENT_ID ?? ""
+  if (providerId === "github") return env.OAUTH_GITHUB_CLIENT_ID ?? ""
+  return ""
+}
+
 export async function handleOAuthStart(request: Request, env: OAuthEnv, providerId: string): Promise<Response> {
   const provider = enabledProviders(env)[providerId]
   if (!provider) return new Response("Unknown or disabled provider", { status: 404 })
-  const state = await createState(env, providerId)
-  const redirectUri = new URL(request.url).origin + `/auth/${providerId}/callback`
-  const clientId = providerId === "google" ? env.OAUTH_GOOGLE_CLIENT_ID ?? "" : env.OAUTH_DISCORD_CLIENT_ID ?? ""
-  return Response.redirect(provider.authorize(clientId, redirectUri, state), 302)
+  const url = new URL(request.url)
+  const returnParam = url.searchParams.get("return")
+  const mode: OAuthMode | undefined = returnParam?.startsWith("opencode://account/auth")
+    ? "desktop"
+    : url.searchParams.get("handoff") === "web"
+      ? "web"
+      : undefined
+  const state = await createState(env, providerId, { mode })
+  const redirectUri = url.origin + `/auth/${providerId}/callback`
+  return Response.redirect(provider.authorize(providerClientId(env, providerId), redirectUri, state), 302)
+}
+
+/** URL de autorización para vincular un proveedor a una cuenta ya iniciada. */
+export async function oauthLinkUrl(
+  request: Request,
+  env: OAuthEnv,
+  providerId: string,
+  userId: string,
+): Promise<string | null> {
+  const provider = enabledProviders(env)[providerId]
+  if (!provider) return null
+  const url = new URL(request.url)
+  const mode: OAuthMode = url.searchParams.get("mode") === "desktop" ? "desktop" : "web"
+  const state = await createState(env, providerId, { linkUserId: userId, mode })
+  const redirectUri = url.origin + `/auth/${providerId}/callback`
+  return provider.authorize(providerClientId(env, providerId), redirectUri, state)
 }
 
 export async function handleOAuthCallback(request: Request, env: OAuthEnv, providerId: string): Promise<Response> {
@@ -291,9 +424,9 @@ export async function handleOAuthCallback(request: Request, env: OAuthEnv, provi
   const state = url.searchParams.get("state")
   if (!code || !state) return redirectWithOAuthError(env, "missing_params")
 
-  const stateProvider = await consumeState(env, state)
-  if (stateProvider === null) return redirectWithOAuthError(env, "invalid_state")
-  if (stateProvider !== providerId) return redirectWithOAuthError(env, "state_mismatch")
+  const stateInfo = await consumeState(env, state)
+  if (stateInfo === null) return redirectWithOAuthError(env, "invalid_state")
+  if (stateInfo.provider !== providerId) return redirectWithOAuthError(env, "state_mismatch")
 
   const provider = enabledProviders(env)[providerId]
   if (!provider) return redirectWithOAuthError(env, "disabled_provider")
@@ -303,13 +436,29 @@ export async function handleOAuthCallback(request: Request, env: OAuthEnv, provi
     const accessToken = await provider.exchange(env, code, redirectUri)
     const profile = await provider.profile(accessToken)
 
+    // Vinculación desde Configuración → Cuenta: añade el proveedor a la cuenta ya iniciada.
+    if (stateInfo.linkUserId) {
+      const target = await env.DB.prepare("SELECT id, email FROM users WHERE id = ?")
+        .bind(stateInfo.linkUserId)
+        .first<{ id: string; email: string }>()
+      if (!target) return redirectWithOAuthError(env, "link_user_missing")
+      const existingLink = await env.DB.prepare("SELECT user_id FROM oauth_accounts WHERE provider = ? AND provider_user_id = ?")
+        .bind(providerId, profile.subject)
+        .first<{ user_id: string }>()
+      if (existingLink && existingLink.user_id !== target.id) return redirectWithOAuthError(env, "already_linked")
+      if (!existingLink) await linkAccount(env, providerId, profile.subject, target.id)
+      if (providerId === "discord") await ensureDiscordVerified(env, profile.subject)
+      const token = await issueSessionToken(env, target.id, request)
+      return redirectToApp(env, token, null, stateInfo.mode)
+    }
+
     const linked = await env.DB.prepare("SELECT user_id FROM oauth_accounts WHERE provider = ? AND provider_user_id = ?")
       .bind(providerId, profile.subject)
       .first<{ user_id: string }>()
     if (linked) {
       const user = await env.DB.prepare("SELECT id, email FROM users WHERE id = ?").bind(linked.user_id).first<{ id: string; email: string }>()
       if (!user) return new Response("Linked user not found", { status: 500 })
-      return await oauthComplete(env, providerId, profile.subject, user.id, request)
+      return await oauthComplete(env, providerId, profile.subject, user.id, request, stateInfo.mode)
     }
 
     const existing = await env.DB.prepare("SELECT id, email_verified FROM users WHERE email = ?")
@@ -320,12 +469,12 @@ export async function handleOAuthCallback(request: Request, env: OAuthEnv, provi
     if (decision === "create") {
       const userId = await createOAuthUser(env, profile.email)
       await linkAccount(env, providerId, profile.subject, userId)
-      return await oauthComplete(env, providerId, profile.subject, userId, request)
+      return await oauthComplete(env, providerId, profile.subject, userId, request, stateInfo.mode)
     }
 
     if (decision === "auto-link") {
       await linkAccount(env, providerId, profile.subject, existing!.id)
-      return await oauthComplete(env, providerId, profile.subject, existing!.id, request)
+      return await oauthComplete(env, providerId, profile.subject, existing!.id, request, stateInfo.mode)
     }
 
     // Confirmation required: stash the pending attempt, hand the dashboard a nonce.
@@ -351,12 +500,9 @@ export async function handleOAuthCallback(request: Request, env: OAuthEnv, provi
 }
 
 export async function handleOAuthConfirm(request: Request, env: OAuthEnv): Promise<Response> {
-  let body: { nonce?: unknown }
-  try {
-    body = await request.json()
-  } catch {
-    return new Response("Invalid JSON body", { status: 400 })
-  }
+  const parsed = await readJson<{ nonce?: unknown }>(request)
+  if (!parsed.ok) return parsed.response
+  const body = parsed.value
   const nonce = typeof body.nonce === "string" ? body.nonce : ""
   if (!nonce) return new Response("nonce is required", { status: 400 })
 
@@ -392,6 +538,6 @@ export async function handleOAuthConfirm(request: Request, env: OAuthEnv): Promi
 
 export function listProviders(env: OAuthEnv): Array<{ id: string; name: string }> {
   const enabled = enabledProviders(env)
-  const names: Record<string, string> = { google: "Google", discord: "Discord" }
+  const names: Record<string, string> = { google: "Google", discord: "Discord", github: "GitHub" }
   return Object.keys(enabled).map((id) => ({ id, name: names[id] ?? id }))
 }

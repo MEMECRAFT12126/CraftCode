@@ -8,7 +8,7 @@ import { formatQuotaTime, isIncludedModelRef, type QuotaModelRef } from "./quota
 
 /**
  * Línea bajo el compositor: saldo diario cuando el modelo elegido es de los incluidos y aviso con botón para
- * conectar el proveedor propio cuando se agota. Con un proveedor propio no aparece.
+ * conectar el proveedor propio cuando se agota. Con un proveedor propio o un plan ilimitado no hay límite.
  */
 export function IncludedQuotaNotice(props: {
   readonly model: () => QuotaModelRef | undefined
@@ -30,6 +30,19 @@ export function IncludedQuotaNotice(props: {
     })
   }
 
+  const Exhausted = () => (
+    <>
+      <span class="font-[530] text-v2-state-fg-danger">{language.t("quota.included.exhausted")}</span>
+      <button
+        type="button"
+        class="cursor-pointer border-0 bg-transparent p-0 font-[530] text-v2-text-text-base underline"
+        onClick={connect}
+      >
+        {language.t("quota.included.connect")}
+      </button>
+    </>
+  )
+
   return (
     <Show when={included()}>
       <div
@@ -39,26 +52,22 @@ export function IncludedQuotaNotice(props: {
       >
         <Show
           when={usage()}
-          fallback={<span>{language.t("quota.included.limit", { time: formatQuotaTime(account.state.usage?.limitSeconds ?? 18000) })}</span>}
+          fallback={<span>{language.t("quota.included.limit", { time: formatQuotaTime(18000) })}</span>}
         >
           {(current) => (
             <Show
-              when={current().remainingSeconds > 0}
+              when={!current().unlimited}
               fallback={
-                <>
-                  <span class="font-[530] text-v2-state-fg-danger">{language.t("quota.included.exhausted")}</span>
-                  <button
-                    type="button"
-                    class="cursor-pointer border-0 bg-transparent p-0 font-[530] text-v2-text-text-base underline"
-                    onClick={connect}
-                  >
-                    {language.t("quota.included.connect")}
-                  </button>
-                </>
+                <span>{language.t("quota.included.unlimited", { plan: current().plan?.name ?? "Pro" })}</span>
               }
             >
-              <span>{language.t("quota.included.left", { time: formatQuotaTime(current().remainingSeconds) })}</span>
-              <span class="opacity-70">· {language.t("quota.included.ownProvider")}</span>
+              <Show
+                when={(current().remainingSeconds ?? 0) > 0}
+                fallback={<Exhausted />}
+              >
+                <span>{language.t("quota.included.left", { time: formatQuotaTime(current().remainingSeconds ?? 0) })}</span>
+                <span class="opacity-70">· {language.t("quota.included.ownProvider")}</span>
+              </Show>
             </Show>
           )}
         </Show>

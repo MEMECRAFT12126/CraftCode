@@ -25,6 +25,16 @@ export const clientSettings: Entry<SettingsRootTab>[] = [
   },
   { tab: "appearance", label: "settings.general.section.appearance" },
   { tab: "notifications", label: "settings.tab.notifications" },
+  {
+    tab: "integrations",
+    label: "settings.integrations.title",
+    keywords: "github gitlab google openai anthropic openrouter xai mistral connect accounts",
+  },
+  {
+    tab: "secrets",
+    label: "settings.tab.secrets",
+    keywords: "secrets secretos token api key claves github cloudflare openai contraseña",
+  },
   { tab: "shortcuts", label: "settings.shortcuts.title", keywords: "keybind keyboard hotkey" },
   { tab: "about", label: "settings.tab.about", keywords: "version license credits" },
   { tab: "experimental", label: "settings.tab.experimental", keywords: "experiments preview beta" },

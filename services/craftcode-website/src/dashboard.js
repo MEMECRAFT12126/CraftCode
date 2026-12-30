@@ -222,6 +222,9 @@ function setRegistering(value) {
   confirmField.hidden = !registering
   passwordConfirm.required = registering
   passwordInput.autocomplete = registering ? "new-password" : "current-password"
+  const label = document.querySelector("#email-label")
+  if (label) label.textContent = registering ? "Correo electrónico" : "Correo o usuario"
+  emailInput.placeholder = registering ? "tu@correo.com" : "tu@correo.com o tu usuario"
   loginSubmit.textContent = registering ? "Crear cuenta" : "Entrar"
   toggleRegister.textContent = registering ? "¿Ya tienes cuenta? Entra" : "¿No tienes cuenta? Créala"
   loginError.hidden = true
@@ -274,7 +277,11 @@ async function loadOAuthProviders() {
       }
       button.append(document.createTextNode(`Iniciar con ${provider.name}`))
       button.addEventListener("click", () => {
-        location.href = `${API}/auth/${provider.id}/start`
+        const query = new URLSearchParams()
+        if (handoffReturn && handoffReturn.startsWith("opencode://account/auth")) query.set("return", handoffReturn)
+        if (handoffWeb) query.set("handoff", "web")
+        const suffix = query.toString() ? `?${query.toString()}` : ""
+        location.href = `${API}/auth/${provider.id}/start${suffix}`
       })
       oauthList.append(button)
     }
@@ -1374,7 +1381,9 @@ loginForm.addEventListener("submit", async (event) => {
   try {
     const email = emailInput.value.trim()
     const password = passwordInput.value
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 320) {
+    const loginIdentifierOk =
+      email.length >= 2 && email.length <= 320 && !/\s/.test(email) && (!email.includes("@") || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+    if (registering ? !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 320 : !loginIdentifierOk) {
       loginError.textContent = AUTH_ERROR_MESSAGES.invalid_email
       loginError.hidden = false
       return

@@ -1,6 +1,6 @@
 {
   "name": "verify-bot",
-  "version": "2.6.8",
+  "version": "2.6.9",
   "description": "CraftCode Discord verification bot: posts the verify announcement with a button linking to /verify/start.",
   "main": "index.js",
   "scripts": {

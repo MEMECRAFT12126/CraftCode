@@ -198,7 +198,12 @@ function renderAuth() {
     sessionBadge.textContent = signedIn ? "Conectado" : "Sin sesión"
     sessionBadge.classList.toggle("is-on", signedIn)
   }
-  if (accountEmail) accountEmail.textContent = state.account?.email ?? ""
+  if (accountEmail) {
+    const email = String(state.account?.email ?? "").trim()
+    const local = email.includes("@") ? email.split("@")[0] : email
+    const label = local.replace(/[._-]+/g, " ").trim()
+    accountEmail.textContent = label ? label.charAt(0).toUpperCase() + label.slice(1) : "Cuenta CraftAuth"
+  }
   if (!signedIn) {
     if (projectTitle) projectTitle.textContent = "Sin sesión iniciada"
     if (projectCounts) projectCounts.textContent = "Entra para cargar las claves de tu proyecto."

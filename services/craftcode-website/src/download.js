@@ -7,6 +7,21 @@ const status = document.querySelector("#download-status")
 const checksums = document.querySelector("#download-checksums")
 const installerFallback = __CRAFTCODE_DOWNLOAD_URL__
 const portableFallback = __CRAFTCODE_PORTABLE_URL__
+const ACCOUNT_API = __ACCOUNT_API_URL__
+
+// Cuenta cada descarga en el panel de administrador. Si falla, la descarga sigue igual.
+function recordDownload(source) {
+  try {
+    void fetch(`${ACCOUNT_API}/downloads`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ source }),
+      keepalive: true,
+    }).catch(() => {})
+  } catch {
+    /* sin contador */
+  }
+}
 
 function preventDisabled(button) {
   button?.addEventListener("click", (event) => {
@@ -77,6 +92,21 @@ export async function initDownload() {
 
   preventDisabled(installerButton)
   preventDisabled(portableButton)
+
+  installerButton.addEventListener(
+    "click",
+    () => {
+      if (installerButton.getAttribute("aria-disabled") !== "true") recordDownload("web")
+    },
+    true,
+  )
+  portableButton.addEventListener(
+    "click",
+    () => {
+      if (portableButton.getAttribute("aria-disabled") !== "true") recordDownload("web-portable")
+    },
+    true,
+  )
 
   try {
     const response = await fetch("/downloads/available.json", { cache: "no-store" })
