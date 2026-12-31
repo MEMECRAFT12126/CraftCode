@@ -1802,7 +1802,7 @@ body.in-transcript .app-footer {
 .admin-body .admin-table td { overflow-wrap: anywhere; }
 .admin-body .admin-table select,
 .admin-body .admin-table input[type="date"] { max-width: 100%; }
-.admin-body .admin-series { max-width: 100%; }
+.admin-body .admin-series { max-width: 100%; overflow: hidden; }
 .admin-tabs {
   display: flex;
   flex-wrap: wrap;
@@ -1854,19 +1854,19 @@ body.in-transcript .app-footer {
 .admin-series {
   display: flex;
   align-items: flex-end;
-  gap: 6px;
+  gap: 4px;
   min-height: 130px;
-  padding: 12px;
+  padding: 12px 6px;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--surface-2);
-  overflow-x: auto;
+  overflow: hidden;
 }
-.admin-series-col { display: grid; justify-items: center; gap: 4px; flex: 1 0 38px; min-width: 38px; }
-.admin-series-value { font-size: 10.5px; color: var(--text-dim); }
-.admin-series-bar { display: flex; align-items: flex-end; width: 100%; max-width: 26px; height: 70px; border-radius: 6px; background: rgba(255, 255, 255, 0.05); overflow: hidden; }
+.admin-series-col { display: grid; justify-items: center; gap: 4px; flex: 1 1 0; min-width: 0; }
+.admin-series-value { max-width: 100%; overflow: hidden; font-size: 9.5px; color: var(--text-dim); text-overflow: ellipsis; white-space: nowrap; }
+.admin-series-bar { display: flex; align-items: flex-end; width: 100%; max-width: 22px; height: 70px; border-radius: 6px; background: rgba(255, 255, 255, 0.05); overflow: hidden; }
 .admin-series-bar i { display: block; width: 100%; min-height: 2px; border-radius: 6px; background: linear-gradient(180deg, #38bdf8, #2563eb); }
-.admin-series-day { font-size: 10px; color: var(--text-faint); }
+.admin-series-day { max-width: 100%; overflow: hidden; font-size: 9px; color: var(--text-faint); white-space: nowrap; }
 .admin-table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); }
 .admin-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 .admin-table th, .admin-table td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--line-soft); vertical-align: middle; }

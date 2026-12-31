@@ -15,7 +15,6 @@ import { formatServerError } from "@/runtime/server/errors"
 import { CONSOLE_INTEGRATION } from "@/providers/connect/dialog-machine"
 import { DialogConnectProvider, useProviderConnectController } from "@/providers/connect/dialog"
 import { ProviderModelIcon } from "@/providers/models/provider-group"
-import { SettingsList } from "@/settings/list"
 import { activeProviderAccount, providerAccounts, type ProviderAccount } from "./accounts"
 import { AccountNameInput } from "./account-name"
 import { SettingsGoUsage } from "./go-usage"
@@ -30,6 +29,7 @@ import {
   type SettingsProvidersEvent,
 } from "./machine"
 import "@/settings/settings.css"
+import "./providers.css"
 
 type ProviderSource = "env" | "api" | "account" | "config" | "custom"
 
@@ -44,6 +44,17 @@ const PROVIDER_NOTES = [
   { match: (id: string) => id === "google", key: "dialog.provider.google.note" },
   { match: (id: string) => id === "openrouter", key: "dialog.provider.openrouter.note" },
   { match: (id: string) => id === "vercel", key: "dialog.provider.vercel.note" },
+  { match: (id: string) => id === "nvidia", key: "dialog.provider.nvidia.note" },
+  { match: (id: string) => id === "groq", key: "dialog.provider.groq.note" },
+  { match: (id: string) => id === "cerebras", key: "dialog.provider.cerebras.note" },
+  { match: (id: string) => id === "mistral", key: "dialog.provider.mistral.note" },
+  { match: (id: string) => id === "cloudflare-workers-ai", key: "dialog.provider.cloudflareWorkersAi.note" },
+  { match: (id: string) => id === "google-ai-plan", key: "dialog.provider.googleAiPlan.note" },
+  { match: (id: string) => id === "xai", key: "dialog.provider.xai.note" },
+  { match: (id: string) => id === "poe", key: "dialog.provider.poe.note" },
+  { match: (id: string) => id === "snowflake-cortex", key: "dialog.provider.snowflakeCortex.note" },
+  { match: (id: string) => id === "digitalocean", key: "dialog.provider.digitalOcean.note" },
+  { match: (id: string) => id === "gitlab", key: "dialog.provider.gitlab.note" },
 ] as const
 
 export const SettingsProviders: Component<{
@@ -474,28 +485,56 @@ export const SettingsProviders: Component<{
   }
 
   return (
-    <>
-      <div class="settings-tab-header">
-        <div class="settings-tab-header-row">
-          <div class="flex min-w-0 flex-col gap-1">
-            <h2 class="settings-tab-title">{language.t("settings.providers.title")}</h2>
-            <span class="text-11-regular text-v2-text-text-muted">{language.t("settings.providers.description")}</span>
+    <div class="settings-providers-page">
+      <header class="providers-hero">
+        <span class="providers-hero-icon" aria-hidden="true">
+          <Icon name="providers" />
+        </span>
+        <div class="providers-hero-copy">
+          <h2>{language.t("settings.providers.title")}</h2>
+          <p>{language.t("settings.providers.description")}</p>
+          <div class="providers-hero-stats">
+            <span class="providers-stat">
+              <strong>{connected().length}</strong>
+              {language.t("settings.providers.stats.connected")}
+            </span>
+            <span class="providers-stat">
+              <strong>{popular().length}</strong>
+              {language.t("settings.providers.stats.available")}
+            </span>
           </div>
-          <div class="settings-tab-header-actions">{props.headerAction}</div>
         </div>
-      </div>
+        <Show when={props.headerAction}>
+          <div class="providers-hero-action">{props.headerAction}</div>
+        </Show>
+      </header>
 
-      <div class="settings-tab-body settings-tab-body--sectioned settings-providers">
-        <div class="settings-section" data-component="connected-providers-section">
-          <h3 class="settings-section-title">{language.t("settings.providers.section.connected")}</h3>
-          <SettingsList variant="catalog">
-            <Show
-              when={connected().length > 0}
-              fallback={<div class="settings-provider-empty">{language.t("settings.providers.connected.empty")}</div>}
-            >
-              <For each={connected()}>
-                {(item) => (
-                  <div class="settings-provider-row group">
+      <section class="providers-section" data-component="connected-providers-section">
+        <div class="providers-section-head">
+          <div>
+            <h3 class="providers-section-title">{language.t("settings.providers.section.connected")}</h3>
+            <p class="providers-section-subtitle">{language.t("settings.providers.section.connectedDescription")}</p>
+          </div>
+          <span class="providers-count">{connected().length}</span>
+        </div>
+        <Show
+          when={connected().length > 0}
+          fallback={
+            <div class="providers-empty">
+              <span class="providers-empty-icon" aria-hidden="true">
+                <Icon name="providers" />
+              </span>
+              <div>
+                <strong>{language.t("settings.providers.connected.empty")}</strong>
+                <p>{language.t("settings.providers.connected.emptyDescription")}</p>
+              </div>
+            </div>
+          }
+        >
+          <div class="providers-connected-list">
+            <For each={connected()}>
+              {(item) => (
+                <div class="settings-provider-row providers-connected-row group">
                     <div class="settings-provider-lead">
                       <ProviderModelIcon provider={item} class="settings-provider-icon shrink-0" />
 
@@ -555,45 +594,56 @@ export const SettingsProviders: Component<{
                   </div>
                 )}
               </For>
-            </Show>
-          </SettingsList>
+          </div>
+        </Show>
+      </section>
+
+      <section class="providers-section">
+        <div class="providers-section-head">
+          <div>
+            <h3 class="providers-section-title">{language.t("settings.providers.section.popular")}</h3>
+            <p class="providers-section-subtitle">{language.t("settings.providers.section.popularDescription")}</p>
+          </div>
+          <span class="providers-count">{popular().length}</span>
         </div>
-
-        <div class="settings-section">
-          <h3 class="settings-section-title">{language.t("settings.providers.section.popular")}</h3>
-          <SettingsList variant="catalog">
-            <For each={popular()}>
-              {(item) => (
-                <div class="settings-provider-row">
-                  <div class="settings-provider-lead">
-                    <ProviderModelIcon provider={item} class="settings-provider-icon shrink-0" />
-
-                    <div class="settings-provider-copy">
-                      <div class="settings-provider-main">
-                        <span class="settings-provider-name">{item.name}</span>
-                        <Show when={item.id === "opencode" || item.id === "opencode-go"}>
-                          <Badge>{language.t("dialog.provider.tag.recommended")}</Badge>
-                        </Show>
-                      </div>
-                      <Show when={note(item.id)}>
-                        {(key) => <p class="settings-provider-description">{language.t(key())}</p>}
-                      </Show>
-                    </div>
+        <div class="providers-grid">
+          <For each={popular()}>
+            {(item) => (
+              <div
+                class="providers-card"
+                data-recommended={item.id === "opencode" || item.id === "opencode-go" ? "true" : undefined}
+              >
+                <div class="providers-card-head">
+                  <ProviderModelIcon provider={item} class="settings-provider-icon providers-card-icon shrink-0" />
+                  <div class="settings-provider-main providers-card-main">
+                    <span class="settings-provider-name">{item.name}</span>
+                    <Show when={item.id === "opencode" || item.id === "opencode-go"}>
+                      <Badge>{language.t("dialog.provider.tag.recommended")}</Badge>
+                    </Show>
                   </div>
-                  <Button size="normal" variant="neutral" icon="plus" onClick={() => connect(item.id)}>
-                    {language.t("common.connect")}
-                  </Button>
                 </div>
-              )}
-            </For>
-          </SettingsList>
-
-          <button type="button" class="settings-providers-view-all" onClick={() => connect()}>
-            {language.t("dialog.provider.viewAll")}
-          </button>
+                <Show when={note(item.id)}>
+                  {(key) => <p class="settings-provider-description providers-card-note">{language.t(key())}</p>}
+                </Show>
+                <Button
+                  size="normal"
+                  variant="neutral"
+                  icon="plus"
+                  class="providers-card-button"
+                  onClick={() => connect(item.id)}
+                >
+                  {language.t("common.connect")}
+                </Button>
+              </div>
+            )}
+          </For>
         </div>
-      </div>
-    </>
+        <button type="button" class="providers-view-all" onClick={() => connect()}>
+          <Icon name="plus" />
+          <span>{language.t("dialog.provider.viewAll")}</span>
+        </button>
+      </section>
+    </div>
   )
 }
 

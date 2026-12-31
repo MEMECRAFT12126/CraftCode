@@ -267,9 +267,6 @@ function RootSettings() {
       <SettingsPanel value="notifications">
         <SettingsNotifications />
       </SettingsPanel>
-      <SettingsPanel value="integrations">
-        <SettingsIntegrations />
-      </SettingsPanel>
       <SettingsPanel value="secrets">
         <SettingsSecrets />
       </SettingsPanel>
@@ -292,26 +289,41 @@ function RootSettings() {
         fallback={
           <Show when={surface.server()}>
             {(entry) => (
-              <For each={serverTabs}>
-                {(item) => (
-                  <SettingsPanel value={item.value}>
-                    <SettingsServerUnavailable
-                      entry={entry()}
-                      title={language.t(serverPages[item.value].title)}
-                      description={language.t(serverPages[item.value].description)}
-                      headerAction={<SettingsServerSwitcher />}
-                      onManage={() => surface.openServers(entry().key)}
-                      onServerChange={selectServer}
-                    />
-                  </SettingsPanel>
-                )}
-              </For>
+              <>
+                <For each={serverTabs}>
+                  {(item) => (
+                    <SettingsPanel value={item.value}>
+                      <SettingsServerUnavailable
+                        entry={entry()}
+                        title={language.t(serverPages[item.value].title)}
+                        description={language.t(serverPages[item.value].description)}
+                        headerAction={<SettingsServerSwitcher />}
+                        onManage={() => surface.openServers(entry().key)}
+                        onServerChange={selectServer}
+                      />
+                    </SettingsPanel>
+                  )}
+                </For>
+                <SettingsPanel value="integrations">
+                  <SettingsServerUnavailable
+                    entry={entry()}
+                    title={language.t("settings.integrations.title")}
+                    description={language.t("settings.integrations.description")}
+                    headerAction={<SettingsServerSwitcher />}
+                    onManage={() => surface.openServers(entry().key)}
+                    onServerChange={selectServer}
+                  />
+                </SettingsPanel>
+              </>
             )}
           </Show>
         }
       >
         {(server) => (
           <SettingsServerDataScope server={server}>
+            <SettingsPanel value="integrations">
+              <SettingsIntegrations />
+            </SettingsPanel>
             <SettingsPanel value="providers">
               <SettingsProviders
                 directory={undefined}

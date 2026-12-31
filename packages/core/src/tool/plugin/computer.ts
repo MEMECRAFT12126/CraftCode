@@ -127,9 +127,9 @@ public static class CraftCodeNative {
   }
   public static void TypeText(string text) {
     foreach (char ch in text) {
-      if (ch == '\r') continue;
-      if (ch == '\n') { TypeKey(0x0D, 0, 0); }
-      else if (ch == '\t') { TypeKey(0x09, 0, 0); }
+      if (ch == '\\r') continue;
+      if (ch == '\\n') { TypeKey(0x0D, 0, 0); }
+      else if (ch == '\\t') { TypeKey(0x09, 0, 0); }
       else {
         INPUT[] inputs = new INPUT[2];
         inputs[0].type = 1; inputs[0].u.ki.wVk = 0; inputs[0].u.ki.wScan = ch; inputs[0].u.ki.dwFlags = 4;

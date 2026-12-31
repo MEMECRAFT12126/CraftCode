@@ -648,16 +648,16 @@
 .admin-series {
   display: flex;
   align-items: flex-end;
-  gap: 6px;
+  gap: 4px;
   height: 170px;
-  overflow-x: auto;
-  padding: 4px 2px 0;
+  overflow: hidden;
+  padding: 4px 0 0;
 }
 
 .admin-series-col {
   display: flex;
-  flex: 1 0 26px;
-  min-width: 26px;
+  flex: 1 1 0;
+  min-width: 0;
   height: 100%;
   flex-direction: column;
   align-items: center;
@@ -665,9 +665,13 @@
 }
 
 .admin-series-value {
+  max-width: 100%;
+  overflow: hidden;
   color: rgba(233, 238, 247, 0.6);
-  font-size: 10px;
+  font-size: 9.5px;
   font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .admin-series-bar {
@@ -695,9 +699,13 @@
 }
 
 .admin-series-day {
+  max-width: 100%;
+  overflow: hidden;
   color: rgba(233, 238, 247, 0.42);
-  font-size: 9.5px;
+  font-size: 9px;
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  text-overflow: clip;
   white-space: nowrap;
 }
 
