@@ -6,7 +6,6 @@ import { IconButton } from "@opencode/ui/icon-button"
 import { Switch } from "@opencode/ui/switch"
 import { Tooltip } from "@opencode/ui/tooltip"
 import {
-  timelineCategories,
   timelinePreset,
   timelinePresets,
   type TimelineCategory,
@@ -17,6 +16,36 @@ import { useLanguage } from "@/runtime/i18n/language"
 import "./timeline-detail.css"
 
 const presets = timelinePresets.toReversed()
+
+const categoryGroups = [
+  {
+    id: "conversation",
+    icon: "comment",
+    categories: [
+      { id: "shell", icon: "terminal" },
+      { id: "edit", icon: "edit" },
+      { id: "thinking", icon: "brain" },
+      { id: "commentary", icon: "comment" },
+    ],
+  },
+  {
+    id: "background",
+    icon: "outline-worktree",
+    categories: [
+      { id: "subagents", icon: "fork" },
+      { id: "tools", icon: "puzzle" },
+    ],
+  },
+  {
+    id: "system",
+    icon: "settings-gear",
+    categories: [{ id: "notices", icon: "notifications" }],
+  },
+] as const satisfies readonly {
+  id: string
+  icon: string
+  categories: readonly { id: TimelineCategory; icon: string }[]
+}[]
 
 export function TimelineDetailControl(props: { value: TimelineDetail; onChange: (value: TimelineDetail) => void }) {
   const language = useLanguage()
@@ -82,9 +111,14 @@ export function TimelineDetailControl(props: { value: TimelineDetail; onChange: 
           }}
         />
       </div>
-      <p id={`${id}-preset-description`} aria-live="polite">
-        <span data-slot="timeline-detail-summary">{language.t("settings.timeline.summary", { preset: label() })}</span>{" "}
-        {language.t(`settings.timeline.description.${preset()?.id ?? "custom"}`)}
+      <p id={`${id}-preset-description`} aria-live="polite" data-slot="timeline-detail-description">
+        <Icon name="sliders" size="small" data-slot="timeline-detail-description-icon" />
+        <span>
+          <span data-slot="timeline-detail-summary">
+            {language.t("settings.timeline.summary", { preset: label() })}
+          </span>{" "}
+          {language.t(`settings.timeline.description.${preset()?.id ?? "custom"}`)}
+        </span>
       </p>
       <Collapsible variant="ghost" data-slot="timeline-detail-advanced" defaultOpen={!preset()}>
         <Collapsible.Trigger>
@@ -103,116 +137,141 @@ export function TimelineDetailControl(props: { value: TimelineDetail; onChange: 
               <span>{language.t("settings.timeline.collapse")}</span>
             </div>
             <div data-slot="timeline-detail-list">
-              <For each={timelineCategories}>
-                {(category) => (
-                  <div
-                    data-slot="timeline-detail-category"
-                    data-hidden={props.value[category].placement === "hidden" ? "" : undefined}
-                    role="group"
-                    aria-labelledby={`${id}-${category}`}
-                  >
-                    <div data-slot="timeline-detail-activity">
-                      <Tooltip
-                        placement="top"
-                        value={language.t(
-                          props.value[category].placement === "hidden"
-                            ? "settings.timeline.visibility.show"
-                            : "settings.timeline.visibility.hide",
-                        )}
-                      >
-                        <IconButton
-                          id={`${id}-${category}-visibility`}
-                          type="button"
-                          size="small"
-                          data-action="timeline-detail-visibility"
-                          aria-label={language.t("settings.timeline.visibility.label", {
-                            activity: language.t(`settings.timeline.category.${category}`),
-                          })}
-                          aria-pressed={props.value[category].placement !== "hidden"}
-                          onClick={() => {
-                            const placement = props.value[category].placement
+              <For each={categoryGroups}>
+                {(group) => (
+                  <div data-slot="timeline-detail-section" data-group={group.id} role="presentation">
+                    <div data-slot="timeline-detail-section-header" aria-hidden="true">
+                      <Icon name={group.icon} size="small" />
+                      <span>{language.t(`settings.timeline.group.${group.id}`)}</span>
+                    </div>
+                    <For each={group.categories}>
+                      {(entry) => {
+                        const category = entry.id
 
-                            if (placement !== "hidden") setVisiblePlacements(category, placement)
-                            props.onChange({
-                              ...props.value,
-                              [category]: {
-                                ...props.value[category],
-                                placement:
-                                  placement === "hidden" ? (visiblePlacements[category] ?? "grouped") : "hidden",
-                              },
-                            })
-                          }}
-                          icon={
-                            <Icon
-                              name={props.value[category].placement === "hidden" ? "outline-eye-slash" : "eye"}
-                            />
-                          }
-                        />
-                      </Tooltip>
-                      <label id={`${id}-${category}`} for={`${id}-${category}-visibility`}>
-                        {language.t(`settings.timeline.category.${category}`)}
-                      </label>
-                    </div>
-                    <div data-slot="timeline-detail-placement">
-                      <span data-slot="timeline-detail-field-label" aria-hidden="true">
-                        {language.t("settings.timeline.group")}
-                      </span>
-                      <Show
-                        when={props.value[category].placement !== "hidden"}
-                        fallback={<span data-slot="timeline-detail-unavailable" aria-hidden="true" />}
-                      >
-                        <Switch
-                          data-category={category}
-                          data-field="placement"
-                          hideLabel
-                          checked={props.value[category].placement === "grouped"}
-                          onChange={(checked) =>
-                            props.onChange({
-                              ...props.value,
-                              [category]: { ...props.value[category], placement: checked ? "grouped" : "separate" },
-                            })
-                          }
-                        >
-                          {language.t("settings.timeline.grouped.label", {
-                            activity: language.t(`settings.timeline.category.${category}`),
-                          })}
-                        </Switch>
-                      </Show>
-                    </div>
-                    <div data-slot="timeline-detail-expansion">
-                      {category === "shell" || category === "edit" || category === "thinking" ? (
-                        <>
-                          <span data-slot="timeline-detail-field-label" aria-hidden="true">
-                            {language.t("settings.timeline.collapse")}
-                          </span>
-                          <Show
-                            when={props.value[category].placement !== "hidden"}
-                            fallback={<span data-slot="timeline-detail-unavailable" aria-hidden="true" />}
+                        return (
+                          <div
+                            data-slot="timeline-detail-category"
+                            data-category={category}
+                            data-hidden={props.value[category].placement === "hidden" ? "" : undefined}
+                            role="group"
+                            aria-labelledby={`${id}-${category}`}
                           >
-                            <Switch
-                              data-category={category}
-                              data-field="details"
-                              hideLabel
-                              checked={props.value[category].details === "collapsed"}
-                              onChange={(checked) =>
-                                props.onChange({
-                                  ...props.value,
-                                  [category]: { ...props.value[category], details: checked ? "collapsed" : "expanded" },
-                                })
-                              }
-                            >
-                              {language.t("settings.timeline.collapsed.label", {
-                                activity: language.t(`settings.timeline.category.${category}`),
-                              })}
-                            </Switch>
-                          </Show>
-                        </>
-                      ) : null}
-                    </div>
+                            <div data-slot="timeline-detail-activity">
+                              <Tooltip
+                                placement="top"
+                                value={language.t(
+                                  props.value[category].placement === "hidden"
+                                    ? "settings.timeline.visibility.show"
+                                    : "settings.timeline.visibility.hide",
+                                )}
+                              >
+                                <IconButton
+                                  id={`${id}-${category}-visibility`}
+                                  type="button"
+                                  size="small"
+                                  data-action="timeline-detail-visibility"
+                                  aria-label={language.t("settings.timeline.visibility.label", {
+                                    activity: language.t(`settings.timeline.category.${category}`),
+                                  })}
+                                  aria-pressed={props.value[category].placement !== "hidden"}
+                                  onClick={() => {
+                                    const placement = props.value[category].placement
+
+                                    if (placement !== "hidden") setVisiblePlacements(category, placement)
+                                    props.onChange({
+                                      ...props.value,
+                                      [category]: {
+                                        ...props.value[category],
+                                        placement:
+                                          placement === "hidden"
+                                            ? (visiblePlacements[category] ?? "grouped")
+                                            : "hidden",
+                                      },
+                                    })
+                                  }}
+                                  icon={
+                                    <Icon
+                                      name={props.value[category].placement === "hidden" ? "outline-eye-slash" : "eye"}
+                                    />
+                                  }
+                                />
+                              </Tooltip>
+                              <label id={`${id}-${category}`} for={`${id}-${category}-visibility`}>
+                                <Icon name={entry.icon} size="small" data-slot="timeline-detail-activity-icon" />
+                                <span>{language.t(`settings.timeline.category.${category}`)}</span>
+                              </label>
+                            </div>
+                            <div data-slot="timeline-detail-placement">
+                              <span data-slot="timeline-detail-field-label" aria-hidden="true">
+                                {language.t("settings.timeline.group")}
+                              </span>
+                              <Show
+                                when={props.value[category].placement !== "hidden"}
+                                fallback={<span data-slot="timeline-detail-unavailable" aria-hidden="true" />}
+                              >
+                                <Switch
+                                  data-category={category}
+                                  data-field="placement"
+                                  hideLabel
+                                  checked={props.value[category].placement === "grouped"}
+                                  onChange={(checked) =>
+                                    props.onChange({
+                                      ...props.value,
+                                      [category]: {
+                                        ...props.value[category],
+                                        placement: checked ? "grouped" : "separate",
+                                      },
+                                    })
+                                  }
+                                >
+                                  {language.t("settings.timeline.grouped.label", {
+                                    activity: language.t(`settings.timeline.category.${category}`),
+                                  })}
+                                </Switch>
+                              </Show>
+                            </div>
+                            <div data-slot="timeline-detail-expansion">
+                              {category === "shell" || category === "edit" || category === "thinking" ? (
+                                <>
+                                  <span data-slot="timeline-detail-field-label" aria-hidden="true">
+                                    {language.t("settings.timeline.collapse")}
+                                  </span>
+                                  <Show
+                                    when={props.value[category].placement !== "hidden"}
+                                    fallback={<span data-slot="timeline-detail-unavailable" aria-hidden="true" />}
+                                  >
+                                    <Switch
+                                      data-category={category}
+                                      data-field="details"
+                                      hideLabel
+                                      checked={props.value[category].details === "collapsed"}
+                                      onChange={(checked) =>
+                                        props.onChange({
+                                          ...props.value,
+                                          [category]: {
+                                            ...props.value[category],
+                                            details: checked ? "collapsed" : "expanded",
+                                          },
+                                        })
+                                      }
+                                    >
+                                      {language.t("settings.timeline.collapsed.label", {
+                                        activity: language.t(`settings.timeline.category.${category}`),
+                                      })}
+                                    </Switch>
+                                  </Show>
+                                </>
+                              ) : null}
+                            </div>
+                          </div>
+                        )
+                      }}
+                    </For>
                   </div>
                 )}
               </For>
             </div>
+            <p data-slot="timeline-detail-note">{language.t("settings.timeline.note")}</p>
           </div>
         </Collapsible.Content>
       </Collapsible>
