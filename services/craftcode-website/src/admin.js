@@ -60,6 +60,7 @@ let accounts = []
 let accountQuery = ""
 let accountPlanFilterValue = ""
 let promotionStatusFilter = ""
+let supportsAnnouncementHistory = null
 let accountTimer
 
 let token = sessionStorage.getItem(TOKEN_KEY) || localStorage.getItem("craftcode_token")
@@ -169,8 +170,11 @@ async function loadStats() {
   statsHost.innerHTML = '<p class="admin-muted">Cargando contadores…</p>'
   try {
     const stats = await api("/admin/stats")
+    supportsAnnouncementHistory = stats?.announcements_total !== undefined
+    const hasValue = (value) => value !== undefined && value !== null
     const downloadSeries = stats?.downloads?.series ?? []
-    const usageRaw = stats?.usage?.series ?? []
+    const hasUsageSeries = !!stats?.usage && Array.isArray(stats.usage.series)
+    const usageRaw = hasUsageSeries ? stats.usage.series : []
     const downloads14 = downloadSeries.reduce((sum, item) => sum + Number(item.count ?? 0), 0)
     const usage14 = usageRaw.reduce((sum, item) => sum + Number(item.seconds ?? 0), 0)
     const cards = [
@@ -180,23 +184,27 @@ async function loadStats() {
       ["Descargas totales", formatNumber(stats?.downloads?.total), "blue"],
       ["Descargas (14 días)", formatNumber(downloads14), "violet"],
       ["Descargas hoy", formatNumber(stats?.downloads?.today), "violet"],
-      ["Uso total (14 días)", formatHours(usage14), "violet"],
+      ["Uso total (14 días)", hasUsageSeries ? formatHours(usage14) : "—", "violet"],
       ["Uso hoy", formatHours(stats?.usage_seconds_today), "blue"],
       ["Cuentas Pro", formatNumber(stats?.premium_accounts), "amber"],
-      ["Promociones pendientes", formatNumber(stats?.promotions?.pending), "amber"],
-      ["Sesiones activas", formatNumber(stats?.active_sessions), "green"],
-      ["Dispositivos", formatNumber(stats?.devices_total), "blue"],
-      ["Avisos enviados", formatNumber(stats?.announcements_total), "pink"],
+      ["Promociones pendientes", hasValue(stats?.promotions?.pending) ? formatNumber(stats.promotions.pending) : "—", "amber"],
+      ["Sesiones activas", hasValue(stats?.active_sessions) ? formatNumber(stats.active_sessions) : "—", "green"],
+      ["Dispositivos", hasValue(stats?.devices_total) ? formatNumber(stats.devices_total) : "—", "blue"],
+      ["Avisos enviados", hasValue(stats?.announcements_total) ? formatNumber(stats.announcements_total) : "—", "pink"],
     ]
     statsHost.innerHTML = cards
       .map(([label, value, tone]) => `<div class="admin-stat" data-tone="${esc(tone)}"><span>${esc(label)}</span><strong>${esc(value)}</strong></div>`)
       .join("")
     renderSeries(downloadSeries)
-    const usage = (stats?.usage?.series ?? []).map((item) => ({
-      day: item.day,
-      count: Math.round((Number(item.seconds ?? 0) / 3600) * 10) / 10,
-    }))
-    renderSeries(usage, usageSeriesHost, "h de uso")
+    if (!hasUsageSeries) {
+      if (usageSeriesHost) usageSeriesHost.innerHTML = '<p class="admin-muted">La API conectada todavía no envía el desglose diario de uso.</p>'
+    } else {
+      const usage = stats.usage.series.map((item) => ({
+        day: item.day,
+        count: Math.round((Number(item.seconds ?? 0) / 3600) * 10) / 10,
+      }))
+      renderSeries(usage, usageSeriesHost, "h de uso")
+    }
   } catch (error) {
     if (handleSessionError(error)) return
     statsHost.innerHTML = `<p class="admin-muted">No se pudieron cargar los contadores: ${esc(error.message)}</p>`
@@ -426,6 +434,10 @@ function renderAccountPlanFilter() {
 
 async function loadAnnouncements() {
   if (!announcementsHost) return
+  if (supportsAnnouncementHistory === false) {
+    announcementsHost.innerHTML = '<p class="admin-muted">La API conectada todavía no ofrece el historial de avisos.</p>'
+    return
+  }
   announcementsHost.innerHTML = '<p class="admin-muted">Cargando historial…</p>'
   try {
     const data = await api("/admin/announcements")
@@ -445,6 +457,11 @@ async function loadAnnouncements() {
     if (announcementsStatus) announcementsStatus.textContent = ""
   } catch (error) {
     if (handleSessionError(error)) return
+    if (error.status === 404) {
+      supportsAnnouncementHistory = false
+      announcementsHost.innerHTML = '<p class="admin-muted">La API conectada todavía no ofrece el historial de avisos.</p>'
+      return
+    }
     announcementsHost.innerHTML = `<p class="admin-muted">No se pudo cargar el historial: ${esc(error.message)}</p>`
   }
 }
@@ -641,6 +658,7 @@ announceButton?.addEventListener("click", async () => {
     const announcement = data?.announcement
     const when = announcement?.created_at ? new Date(announcement.created_at).toLocaleTimeString("es-ES") : "ahora"
     announceInput.value = ""
+    supportsAnnouncementHistory = null
     announceStatus.textContent = `Mensaje enviado a todos los usuarios: «${announcement?.message ?? message}» (${when}).`
     announceLast.textContent = announcement
       ? `Último mensaje enviado: «${announcement.message}» (${new Date(announcement.created_at).toLocaleString("es-ES")}).`

@@ -1,4 +1,5 @@
 import { homedir } from "node:os"
+import path from "node:path"
 import { scheduler } from "node:timers/promises"
 import { navigationTurn, replacementNavigation } from "./navigation-turn"
 import { accessibilitySnapshot } from "./snapshot"
@@ -573,7 +574,9 @@ export function createBrowserPage(
   })
   const documents = new Map<string, string>()
   const sourceURLs = () => [...new Set([state().url, ...documents.values()])].sort()
-  const files = createBrowserFiles(sourceURLs)
+  // Keep captures and uploads under the app's own data folder: on some Windows setups the
+  // system temp folder rejects directory creation with EPERM, which would stop every tab from opening.
+  const files = createBrowserFiles(sourceURLs, path.join(electron.app.getPath("userData"), "browser-files"))
   constructing.defer(() => void files.dispose().catch(() => undefined))
 
   const diagnostics = createDiagnostics(cdp, displayURL, (id, sessionID) =>

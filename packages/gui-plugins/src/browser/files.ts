@@ -6,8 +6,8 @@ import path from "node:path"
 
 export type BrowserFiles = ReturnType<typeof createBrowserFiles>
 
-export function createBrowserFiles(source: () => readonly string[]) {
-  const directory = path.join(tmpdir(), `opencode-browser-client-${crypto.randomUUID()}`)
+export function createBrowserFiles(source: () => readonly string[], base = tmpdir()) {
+  const directory = path.join(base, `opencode-browser-client-${crypto.randomUUID()}`)
 
   const files = new Map<
     Browser.FileID,
