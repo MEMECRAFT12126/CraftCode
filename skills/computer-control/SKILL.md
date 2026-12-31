@@ -11,6 +11,42 @@ Controla el equipo del usuario como lo haría una persona: mira la pantalla con 
 
 **Mira antes de actuar y comprueba después.** Haz siempre una captura al empezar para saber dónde está todo, y otra al terminar para confirmar que la acción salió bien. Si una acción no cambió la pantalla, corrige el rumbo.
 
+## Modo rápido (importante)
+
+El tiempo se va en cada respuesta del modelo, no en el ratón. Cada llamada al tool `computer` cuesta una respuesta del modelo. Por eso:
+
+1. **Agrupa pasos con `batch`.** Una sola llamada al tool `computer` con `action: "batch"` ejecuta varios pasos seguidos y devuelve **una sola captura** al final. Así haces en 1 llamada lo que antes eran 6: enfocar, escribir, pulsar Enter, esperar y capturar.
+2. **No captures de más.** Haz una captura al empezar y otra al final de cada grupo de pasos. No captures entre paso y paso si no necesitas ver el resultado.
+3. **Usa atajos y URLs directas.** En el navegador, `ctrl+l` enfoca la barra de direcciones: escribe la URL directamente en vez de buscar en Google. En Gmail puedes abrir búsquedas con `https://mail.google.com/mail/u/0/#search/<consulta>` (por ejemplo `is:unread`, `is:important`, `category:updates`, `from:alguien`).
+4. **No recorras listas largas.** No pases página por página un buzón de cientos de correos: usa búsquedas de Gmail y limita la revisión a lo que el usuario pidió. Con 10–20 llamadas al tool debe bastar para revisar y responder el correo.
+5. **Si el usuario ya pidió responder o enviar, hazlo.** Su petición explícita («responde los importantes», «envía esto») es la autorización. No termines solo con borradores o capturas sin enviar: responde y comprueba con una captura que el correo salió. No respondas a remitentes automáticos (`noreply`, `notifications@github.com`), alertas de seguridad ni correos sospechosos de phishing; solo informa de ellos.
+
+Ejemplo de `batch` en el tool `computer` (una llamada):
+
+```json
+{
+  "action": "batch",
+  "steps": [
+    { "action": "key", "keys": "ctrl+l" },
+    { "action": "type", "text": "https://mail.google.com/mail/u/0/#search/is:important" },
+    { "action": "key", "keys": "enter" },
+    { "action": "wait", "ms": 2500 },
+    { "action": "screenshot" }
+  ]
+}
+```
+
+Pasos de `batch`: `move`, `click`, `drag`, `scroll`, `type`, `key`, `wait` (con `ms`) y `screenshot` (una sola captura al final del lote).
+
+### Responder un correo en Gmail (flujo corto)
+
+1. Búsqueda directa: `batch` con `ctrl+l` + URL `#search/<consulta>` + `enter` + `wait 2500` + `screenshot`.
+2. Abrir el hilo: `click` en la fila + `wait 1200` + `screenshot`.
+3. Leer, y si hay que responder: `batch` con `key r`, `wait 1200`, `type "<respuesta>"`, `wait 400`, `screenshot`.
+4. Enviar: `batch` con `key ctrl+enter` (o clic en Enviar), `wait 1500`, `screenshot` para confirmar que aparece «Enviado» o el mensaje en el hilo.
+
+Si un cuadro de diálogo tapa la pantalla, ciérralo una vez (Esc o clic en Cancelar) y sigue; no repitas el clic a ciegas.
+
 ## Script
 
 `scripts/computer_control.py` (Python 3, sin dependencias obligatorias; usa `Pillow` si está instalado para capturas y, si no, PowerShell).

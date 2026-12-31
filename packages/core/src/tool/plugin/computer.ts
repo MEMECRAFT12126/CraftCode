@@ -10,11 +10,13 @@ import { Permission } from "../../permission.js"
 export const name = "computer"
 
 const IMAGE_MAX_EDGE = 1600
-const SCRIPT_TIMEOUT_MS = 30_000
+const SCRIPT_TIMEOUT_MS = 60_000
+const MAX_BATCH_STEPS = 40
 
 export const description = `Control this computer's real mouse and keyboard, and view the screen.
 
 Actions:
+- batch: run several actions in one call, in order, and take ONE screenshot at the end (or wherever you put a screenshot step). Use this for multi-step work: type a URL, press enter, wait, then screenshot; or click search, type a query, press enter, screenshot. This is much faster than one call per action. Put steps in the steps array; each step has its own action and fields. A batch stops at the first failing step.
 - screenshot: capture the whole screen and return it as an image. Start with this, and take a new screenshot after actions that change what is on screen.
 - move: move the mouse pointer to (x, y).
 - click: click at (x, y), or where the pointer is when x and y are omitted. Optional button (left, right, middle) and clicks (1 to 5).
@@ -22,37 +24,77 @@ Actions:
 - scroll: scroll at (x, y), or where the pointer is when x and y are omitted. amount is in wheel notches: positive scrolls up, negative scrolls down.
 - type: type text into the focused window. It pastes through the clipboard, so it replaces the clipboard content.
 - key: press a key or key combination, such as "enter", "tab", "esc", "ctrl+c", "ctrl+v", "alt+tab", "ctrl+shift+s" or "f5". Modifiers: ctrl, alt, shift.
+- wait: wait ms milliseconds for the screen to update.
 
 Coordinates use the screenshot's pixel grid: (0, 0) is the top-left of the returned screenshot image. The screen is scaled down to at most ${IMAGE_MAX_EDGE} pixels on its longest side; always use the width and height reported by the latest screenshot and measure from that image. The virtual screen includes every monitor.
 
-The pointer stays under the user's control. Do not click destructive buttons, confirm payments, send messages, or close unsaved work without asking the user first.`
+Keep the number of calls small. For example, to search Gmail, send one batch with key ctrl+l, type the Gmail search URL, key enter, wait 2500, and screenshot. Only add a screenshot step when you need to see the result; extra screenshots slow the session down.
 
-export const Input = Schema.Struct({
-  action: Schema.Literals(["screenshot", "move", "click", "drag", "scroll", "type", "key"]).annotate({
-    description: "The computer action to perform.",
+The pointer stays under the user's control. Do not click destructive buttons, confirm payments, send messages, or close unsaved work without asking the user first. If the user already asked you to reply or send something, that request is your permission: do it and verify the result with a screenshot.`
+
+const xField = Schema.optionalKey(Schema.Number).annotate({
+  description: "Horizontal coordinate in screenshot pixels, from the left edge (0 to screenshot width).",
+})
+const yField = Schema.optionalKey(Schema.Number).annotate({
+  description: "Vertical coordinate in screenshot pixels, from the top edge (0 to screenshot height).",
+})
+const buttonField = Schema.optionalKey(Schema.Literals(["left", "right", "middle"])).annotate({
+  description: "Mouse button for click and drag. Defaults to left.",
+})
+const amountField = Schema.optionalKey(Schema.Number).annotate({
+  description: "Scroll wheel notches for scroll. Positive scrolls up, negative scrolls down.",
+})
+
+export const Step = Schema.Struct({
+  action: Schema.Literals(["screenshot", "move", "click", "drag", "scroll", "type", "key", "wait"]).annotate({
+    description: "The action to perform for this step.",
   }),
-  x: Schema.optionalKey(Schema.Number).annotate({
-    description: "Horizontal coordinate in screenshot pixels, from the left edge (0 to screenshot width).",
-  }),
-  y: Schema.optionalKey(Schema.Number).annotate({
-    description: "Vertical coordinate in screenshot pixels, from the top edge (0 to screenshot height).",
-  }),
+  x: xField,
+  y: yField,
   toX: Schema.optionalKey(Schema.Number).annotate({ description: "Drag end horizontal coordinate in screenshot pixels." }),
   toY: Schema.optionalKey(Schema.Number).annotate({ description: "Drag end vertical coordinate in screenshot pixels." }),
-  button: Schema.optionalKey(Schema.Literals(["left", "right", "middle"])).annotate({
-    description: "Mouse button for click and drag. Defaults to left.",
-  }),
+  button: buttonField,
   clicks: Schema.optionalKey(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 5 }))).annotate({
     description: "How many times to click for click. Defaults to 1.",
   }),
-  amount: Schema.optionalKey(Schema.Number).annotate({
-    description: "Scroll wheel notches for scroll. Positive scrolls up, negative scrolls down.",
-  }),
+  amount: amountField,
   text: Schema.optionalKey(Schema.String.check(Schema.isMaxLength(4000))).annotate({
     description: "Text to type into the focused window for the type action.",
   }),
   keys: Schema.optionalKey(Schema.String).annotate({
     description: "Key or key combination for the key action, such as enter, tab, ctrl+c or alt+tab.",
+  }),
+  ms: Schema.optionalKey(Schema.Number).annotate({
+    description: "Milliseconds to wait for the wait action.",
+  }),
+})
+
+type StepInput = typeof Step.Type
+
+export const Input = Schema.Struct({
+  action: Schema.Literals(["batch", "screenshot", "move", "click", "drag", "scroll", "type", "key", "wait"]).annotate({
+    description: "The computer action to perform, or batch to run several steps in one call.",
+  }),
+  x: xField,
+  y: yField,
+  toX: Schema.optionalKey(Schema.Number).annotate({ description: "Drag end horizontal coordinate in screenshot pixels." }),
+  toY: Schema.optionalKey(Schema.Number).annotate({ description: "Drag end vertical coordinate in screenshot pixels." }),
+  button: buttonField,
+  clicks: Schema.optionalKey(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 5 }))).annotate({
+    description: "How many times to click for click. Defaults to 1.",
+  }),
+  amount: amountField,
+  text: Schema.optionalKey(Schema.String.check(Schema.isMaxLength(4000))).annotate({
+    description: "Text to type into the focused window for the type action.",
+  }),
+  keys: Schema.optionalKey(Schema.String).annotate({
+    description: "Key or key combination for the key action, such as enter, tab, ctrl+c or alt+tab.",
+  }),
+  ms: Schema.optionalKey(Schema.Number).annotate({
+    description: "Milliseconds to wait for the wait action.",
+  }),
+  steps: Schema.optionalKey(Schema.Array(Step)).annotate({
+    description: "Ordered steps for the batch action. A screenshot step inside the batch returns the screen image.",
   }),
 })
 
@@ -99,122 +141,152 @@ public static class CraftCodeNative {
       default { return @(0x0002, 0x0004) }
     }
   }
-  $result = @{ ok = $true; action = $req.action }
-  switch ($req.action) {
-    'screenshot' {
-      $full = New-Object System.Drawing.Bitmap($bounds.Width, $bounds.Height)
-      $graphics = [System.Drawing.Graphics]::FromImage($full)
-      $graphics.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
-      $graphics.Dispose()
-      if ($scale -lt 1.0) {
-        $scaled = New-Object System.Drawing.Bitmap($imageW, $imageH)
-        $scaledGraphics = [System.Drawing.Graphics]::FromImage($scaled)
-        $scaledGraphics.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
-        $scaledGraphics.DrawImage($full, 0, 0, $imageW, $imageH)
-        $scaledGraphics.Dispose()
-        $full.Dispose()
-        $full = $scaled
-      }
-      $dir = Join-Path $env:TEMP 'craftcode-computer'
-      New-Item -ItemType Directory -Force -Path $dir | Out-Null
-      $file = Join-Path $dir 'screen.png'
-      $full.Save($file, [System.Drawing.Imaging.ImageFormat]::Png)
-      $full.Dispose()
-      $result.file = $file
-      $result.width = $imageW
-      $result.height = $imageH
-      $result.cursor = Get-Cursor
-      $result.text = "Screen captured at \${imageW}x\${imageH} pixels. Coordinates (0,0) are the top-left of this image."
-    }
-    'move' {
-      if ($null -eq $req.x -or $null -eq $req.y) { throw 'x and y are required for move.' }
-      Move-Pointer $req.x $req.y
-      Start-Sleep -Milliseconds 40
-      $result.cursor = Get-Cursor
-      $result.text = "Mouse moved to ($($result.cursor.X), $($result.cursor.Y))."
-    }
-    'click' {
-      $count = 1
-      if ($null -ne $req.clicks) { $count = [int]$req.clicks }
-      $buttonName = 'left'
-      if ($null -ne $req.button) { $buttonName = [string]$req.button }
-      $flags = Get-ButtonFlags $buttonName
-      if ($null -ne $req.x -and $null -ne $req.y) { Move-Pointer $req.x $req.y; Start-Sleep -Milliseconds 40 }
-      for ($i = 0; $i -lt $count; $i++) {
-        [CraftCodeNative]::mouse_event($flags[0], 0, 0, 0, [UIntPtr]::Zero)
-        Start-Sleep -Milliseconds 30
-        [CraftCodeNative]::mouse_event($flags[1], 0, 0, 0, [UIntPtr]::Zero)
-        Start-Sleep -Milliseconds 60
-      }
-      $result.cursor = Get-Cursor
-      $result.text = "Clicked $buttonName $count time(s) at ($($result.cursor.X), $($result.cursor.Y))."
-    }
-    'drag' {
-      if ($null -eq $req.x -or $null -eq $req.y -or $null -eq $req.toX -or $null -eq $req.toY) { throw 'x, y, toX and toY are required for drag.' }
-      $flags = Get-ButtonFlags $req.button
-      Move-Pointer $req.x $req.y
-      Start-Sleep -Milliseconds 50
-      [CraftCodeNative]::mouse_event($flags[0], 0, 0, 0, [UIntPtr]::Zero)
-      Start-Sleep -Milliseconds 40
-      for ($i = 1; $i -le 16; $i++) {
-        $t = $i / 16.0
-        Move-Pointer ($req.x + ($req.toX - $req.x) * $t) ($req.y + ($req.toY - $req.y) * $t)
-        Start-Sleep -Milliseconds 12
-      }
-      [CraftCodeNative]::mouse_event($flags[1], 0, 0, 0, [UIntPtr]::Zero)
-      Start-Sleep -Milliseconds 40
-      $result.cursor = Get-Cursor
-      $result.text = "Dragged from ($($req.x), $($req.y)) to ($($req.toX), $($req.toY))."
-    }
-    'scroll' {
-      if ($null -eq $req.amount) { throw 'amount is required for scroll.' }
-      if ($null -ne $req.x -and $null -ne $req.y) { Move-Pointer $req.x $req.y; Start-Sleep -Milliseconds 40 }
-      [CraftCodeNative]::mouse_event(0x0800, 0, 0, [int][Math]::Round([double]$req.amount * 120), [UIntPtr]::Zero)
-      Start-Sleep -Milliseconds 60
-      $result.cursor = Get-Cursor
-      $result.text = "Scrolled by $($req.amount) notch(es)."
-    }
-    'type' {
-      if ($null -eq $req.text) { throw 'text is required for type.' }
-      [System.Windows.Forms.Clipboard]::SetText([string]$req.text)
-      Start-Sleep -Milliseconds 150
-      [System.Windows.Forms.SendKeys]::SendWait('^v')
-      Start-Sleep -Milliseconds 150
-      $result.text = 'Typed the text into the focused window.'
-    }
-    'key' {
-      if ([string]::IsNullOrWhiteSpace($req.keys)) { throw 'keys is required for key.' }
-      $parts = $req.keys.ToLowerInvariant().Split('+')
-      $prefix = ''
-      for ($i = 0; $i -lt $parts.Length - 1; $i++) {
-        switch ($parts[$i].Trim()) {
-          'ctrl' { $prefix += '^' }
-          'control' { $prefix += '^' }
-          'alt' { $prefix += '%' }
-          'shift' { $prefix += '+' }
-          default { throw "Unsupported modifier: $($parts[$i]). Use ctrl, alt or shift." }
+  function Invoke-Step($step, [int]$index) {
+    $out = @{ ok = $true; action = $step.action }
+    switch ($step.action) {
+      'screenshot' {
+        $full = New-Object System.Drawing.Bitmap($bounds.Width, $bounds.Height)
+        $graphics = [System.Drawing.Graphics]::FromImage($full)
+        $graphics.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+        $graphics.Dispose()
+        if ($scale -lt 1.0) {
+          $scaled = New-Object System.Drawing.Bitmap($imageW, $imageH)
+          $scaledGraphics = [System.Drawing.Graphics]::FromImage($scaled)
+          $scaledGraphics.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+          $scaledGraphics.DrawImage($full, 0, 0, $imageW, $imageH)
+          $scaledGraphics.Dispose()
+          $full.Dispose()
+          $full = $scaled
         }
+        $dir = Join-Path $env:TEMP 'craftcode-computer'
+        New-Item -ItemType Directory -Force -Path $dir | Out-Null
+        $file = Join-Path $dir 'screen.jpg'
+        $full.Save($file, [System.Drawing.Imaging.ImageFormat]::Jpeg)
+        $full.Dispose()
+        $out.file = $file
+        $out.width = $imageW
+        $out.height = $imageH
+        $out.cursor = Get-Cursor
+        $out.text = "Screen captured at \${imageW}x\${imageH} pixels. Coordinates (0,0) are the top-left of this image."
       }
-      $key = $parts[$parts.Length - 1].Trim()
-      $named = @{
-        'enter' = '{ENTER}'; 'return' = '{ENTER}'; 'tab' = '{TAB}'; 'esc' = '{ESC}'; 'escape' = '{ESC}';
-        'space' = ' '; 'backspace' = '{BACKSPACE}'; 'delete' = '{DELETE}'; 'del' = '{DELETE}';
-        'insert' = '{INSERT}'; 'home' = '{HOME}'; 'end' = '{END}'; 'pageup' = '{PGUP}'; 'pagedown' = '{PGDN}';
-        'up' = '{UP}'; 'down' = '{DOWN}'; 'left' = '{LEFT}'; 'right' = '{RIGHT}';
-        'f1' = '{F1}'; 'f2' = '{F2}'; 'f3' = '{F3}'; 'f4' = '{F4}'; 'f5' = '{F5}'; 'f6' = '{F6}';
-        'f7' = '{F7}'; 'f8' = '{F8}'; 'f9' = '{F9}'; 'f10' = '{F10}'; 'f11' = '{F11}'; 'f12' = '{F12}'
+      'move' {
+        if ($null -eq $step.x -or $null -eq $step.y) { throw "move needs both x and y." }
+        Move-Pointer $step.x $step.y
+        Start-Sleep -Milliseconds 40
+        $out.cursor = Get-Cursor
+        $out.text = "Mouse moved to ($($out.cursor.X), $($out.cursor.Y))."
       }
-      $token = $named[$key]
-      if ($null -eq $token) {
-        if ($key.Length -eq 1) {
-          if ('+^%~(){}[]'.Contains($key)) { $token = '{' + $key + '}' } else { $token = $key }
-        } else { throw "Unknown key: $key." }
+      'click' {
+        $count = 1
+        if ($null -ne $step.clicks) { $count = [int]$step.clicks }
+        $buttonName = 'left'
+        if ($null -ne $step.button) { $buttonName = [string]$step.button }
+        $flags = Get-ButtonFlags $buttonName
+        if ($null -ne $step.x -and $null -ne $step.y) { Move-Pointer $step.x $step.y; Start-Sleep -Milliseconds 40 }
+        for ($i = 0; $i -lt $count; $i++) {
+          [CraftCodeNative]::mouse_event($flags[0], 0, 0, 0, [UIntPtr]::Zero)
+          Start-Sleep -Milliseconds 30
+          [CraftCodeNative]::mouse_event($flags[1], 0, 0, 0, [UIntPtr]::Zero)
+          Start-Sleep -Milliseconds 60
+        }
+        $out.cursor = Get-Cursor
+        $out.text = "Clicked $buttonName $count time(s) at ($($out.cursor.X), $($out.cursor.Y))."
       }
-      [System.Windows.Forms.SendKeys]::SendWait($prefix + $token)
-      Start-Sleep -Milliseconds 100
-      $result.text = "Pressed $($req.keys)."
+      'drag' {
+        if ($null -eq $step.x -or $null -eq $step.y -or $null -eq $step.toX -or $null -eq $step.toY) { throw "drag needs x, y, toX and toY." }
+        $flags = Get-ButtonFlags $step.button
+        Move-Pointer $step.x $step.y
+        Start-Sleep -Milliseconds 50
+        [CraftCodeNative]::mouse_event($flags[0], 0, 0, 0, [UIntPtr]::Zero)
+        Start-Sleep -Milliseconds 40
+        for ($i = 1; $i -le 16; $i++) {
+          $t = $i / 16.0
+          Move-Pointer ($step.x + ($step.toX - $step.x) * $t) ($step.y + ($step.toY - $step.y) * $t)
+          Start-Sleep -Milliseconds 12
+        }
+        [CraftCodeNative]::mouse_event($flags[1], 0, 0, 0, [UIntPtr]::Zero)
+        Start-Sleep -Milliseconds 40
+        $out.cursor = Get-Cursor
+        $out.text = "Dragged from ($($step.x), $($step.y)) to ($($step.toX), $($step.toY))."
+      }
+      'scroll' {
+        if ($null -eq $step.amount) { throw "amount is required for scroll." }
+        if ($null -ne $step.x -and $null -ne $step.y) { Move-Pointer $step.x $step.y; Start-Sleep -Milliseconds 40 }
+        [CraftCodeNative]::mouse_event(0x0800, 0, 0, [int][Math]::Round([double]$step.amount * 120), [UIntPtr]::Zero)
+        Start-Sleep -Milliseconds 60
+        $out.cursor = Get-Cursor
+        $out.text = "Scrolled by $($step.amount) notch(es)."
+      }
+      'type' {
+        if ($null -eq $step.text) { throw "text is required for type." }
+        [System.Windows.Forms.Clipboard]::SetText([string]$step.text)
+        Start-Sleep -Milliseconds 150
+        [System.Windows.Forms.SendKeys]::SendWait('^v')
+        Start-Sleep -Milliseconds 150
+        $out.text = 'Typed the text into the focused window.'
+      }
+      'key' {
+        if ([string]::IsNullOrWhiteSpace($step.keys)) { throw "keys is required for key." }
+        $parts = $step.keys.ToLowerInvariant().Split('+')
+        $prefix = ''
+        for ($i = 0; $i -lt $parts.Length - 1; $i++) {
+          switch ($parts[$i].Trim()) {
+            'ctrl' { $prefix += '^' }
+            'control' { $prefix += '^' }
+            'alt' { $prefix += '%' }
+            'shift' { $prefix += '+' }
+            default { throw "Unsupported modifier: $($parts[$i]). Use ctrl, alt or shift." }
+          }
+        }
+        $key = $parts[$parts.Length - 1].Trim()
+        $named = @{
+          'enter' = '{ENTER}'; 'return' = '{ENTER}'; 'tab' = '{TAB}'; 'esc' = '{ESC}'; 'escape' = '{ESC}';
+          'space' = ' '; 'backspace' = '{BACKSPACE}'; 'delete' = '{DELETE}'; 'del' = '{DELETE}';
+          'insert' = '{INSERT}'; 'home' = '{HOME}'; 'end' = '{END}'; 'pageup' = '{PGUP}'; 'pagedown' = '{PGDN}';
+          'up' = '{UP}'; 'down' = '{DOWN}'; 'left' = '{LEFT}'; 'right' = '{RIGHT}';
+          'f1' = '{F1}'; 'f2' = '{F2}'; 'f3' = '{F3}'; 'f4' = '{F4}'; 'f5' = '{F5}'; 'f6' = '{F6}';
+          'f7' = '{F7}'; 'f8' = '{F8}'; 'f9' = '{F9}'; 'f10' = '{F10}'; 'f11' = '{F11}'; 'f12' = '{F12}'
+        }
+        $token = $named[$key]
+        if ($null -eq $token) {
+          if ($key.Length -eq 1) {
+            if ('+^%~(){}[]'.Contains($key)) { $token = '{' + $key + '}' } else { $token = $key }
+          } else { throw "Unknown key: $key." }
+        }
+        [System.Windows.Forms.SendKeys]::SendWait($prefix + $token)
+        Start-Sleep -Milliseconds 100
+        $out.text = "Pressed $($step.keys)."
+      }
+      'wait' {
+        $waitMs = 250
+        if ($null -ne $step.ms) { $waitMs = [int]$step.ms }
+        Start-Sleep -Milliseconds $waitMs
+        $out.text = "Waited $waitMs ms."
+      }
+      default { throw "Unknown action: $($step.action)." }
     }
-    default { throw "Unknown action: $($req.action)." }
+    return $out
+  }
+  if ($req.action -eq 'batch') {
+    $steps = @($req.steps)
+    if ($steps.Count -eq 0) { throw 'batch needs at least one step.' }
+    $texts = @()
+    $last = $null
+    for ($i = 0; $i -lt $steps.Count; $i++) {
+      $step = $steps[$i]
+      if ($null -eq $step.action) { throw "Step $($i + 1) needs an action." }
+      try {
+        $last = Invoke-Step $step $i
+      } catch {
+        throw "Step $($i + 1) failed: $($_.Exception.Message)"
+      }
+      $texts += $last.text
+    }
+    $result = @{ ok = $true; action = 'batch'; text = ($texts -join ' ') }
+    if ($last.ContainsKey('file')) { $result.file = $last.file; $result.width = $last.width; $result.height = $last.height }
+    if ($last.ContainsKey('cursor')) { $result.cursor = $last.cursor }
+  } else {
+    $result = Invoke-Step $req 0
   }
   if ($result.ContainsKey('cursor')) {
     $result.cursorX = $result.cursor.X
@@ -237,6 +309,8 @@ type ScriptRequest = {
   readonly toY?: number
   readonly clicks?: number
   readonly amount?: number
+  readonly ms?: number
+  readonly steps?: ReadonlyArray<StepInput>
 }
 
 type ScriptResult = {
@@ -297,6 +371,21 @@ function parseResult(stdout: string): ScriptResult {
   return result
 }
 
+function validateStep(step: StepInput | (typeof Input.Type), label: string): string | undefined {
+  const prefix = label ? `${label}: ` : ""
+  if (step.action === "move" && (step.x === undefined || step.y === undefined)) return `${prefix}move needs both x and y.`
+  if ((step.x === undefined) !== (step.y === undefined)) return `${prefix}Give both x and y, or neither.`
+  if (step.action === "drag" && (step.x === undefined || step.y === undefined || step.toX === undefined || step.toY === undefined))
+    return `${prefix}drag needs x, y, toX and toY.`
+  if (step.action === "scroll" && (step.amount === undefined || !Number.isFinite(step.amount)))
+    return `${prefix}scroll needs a numeric amount in wheel notches.`
+  if (step.action === "type" && !step.text) return `${prefix}type needs non-empty text.`
+  if (step.action === "key" && !step.keys?.trim()) return `${prefix}key needs keys, such as enter or ctrl+c.`
+  if (step.action === "wait" && (step.ms === undefined || !Number.isFinite(step.ms) || step.ms < 0))
+    return `${prefix}wait needs ms, a number of milliseconds from 0 up.`
+  return undefined
+}
+
 export const Plugin = {
   id: "opencode.tool.computer",
   effect: Effect.fn("ComputerTool.Plugin")(function* (ctx: Context) {
@@ -315,22 +404,23 @@ export const Plugin = {
               if (process.platform !== "win32")
                 return yield* new ToolFailure({ message: "Computer control is only available on Windows right now." })
 
-              if (input.action === "move" && (input.x === undefined || input.y === undefined))
-                return yield* new ToolFailure({ message: "move needs both x and y." })
-              if ((input.x === undefined) !== (input.y === undefined))
-                return yield* new ToolFailure({ message: "Give both x and y, or neither." })
-              if (input.action === "drag" && (input.x === undefined || input.y === undefined || input.toX === undefined || input.toY === undefined))
-                return yield* new ToolFailure({ message: "drag needs x, y, toX and toY." })
-              if (input.action === "scroll" && (input.amount === undefined || !Number.isFinite(input.amount)))
-                return yield* new ToolFailure({ message: "scroll needs a numeric amount in wheel notches." })
-              if (input.action === "type" && !input.text)
-                return yield* new ToolFailure({ message: "type needs non-empty text." })
-              if (input.action === "key" && !input.keys?.trim())
-                return yield* new ToolFailure({ message: "key needs keys, such as enter or ctrl+c." })
+              const steps = input.action === "batch" ? (input.steps ?? []) : []
+              if (input.action === "batch") {
+                if (steps.length === 0) return yield* new ToolFailure({ message: "batch needs at least one step in steps." })
+                if (steps.length > MAX_BATCH_STEPS)
+                  return yield* new ToolFailure({ message: `batch accepts at most ${MAX_BATCH_STEPS} steps.` })
+                for (const [index, step] of steps.entries()) {
+                  const problem = validateStep(step, `Step ${index + 1}`)
+                  if (problem) return yield* new ToolFailure({ message: problem })
+                }
+              } else {
+                const problem = validateStep(input, "")
+                if (problem) return yield* new ToolFailure({ message: problem })
+              }
 
               yield* permission.assert({
                 action: name,
-                resources: [input.action],
+                resources: input.action === "batch" ? steps.map((step) => step.action) : [input.action],
                 save: ["*"],
                 metadata: { input },
                 ...Permission.invocation(context),
@@ -347,6 +437,8 @@ export const Plugin = {
                 ...(input.amount === undefined ? {} : { amount: input.amount }),
                 ...(input.text === undefined ? {} : { text: input.text }),
                 ...(input.keys === undefined ? {} : { keys: input.keys }),
+                ...(input.ms === undefined ? {} : { ms: input.ms }),
+                ...(input.action === "batch" ? { steps } : {}),
               }
 
               const stdout = yield* runPowerShell(request)
@@ -358,7 +450,7 @@ export const Plugin = {
                   }),
               })
 
-              if (input.action !== "screenshot") {
+              if (!result.file) {
                 const text = result.text || "Done."
                 return {
                   output: text,
@@ -378,9 +470,9 @@ export const Plugin = {
                   { type: "text" as const, text: summary },
                   {
                     type: "file" as const,
-                    uri: `data:image/png;base64,${bytes.toString("base64")}`,
-                    mime: "image/png",
-                    name: "screen.png",
+                    uri: `data:image/jpeg;base64,${bytes.toString("base64")}`,
+                    mime: "image/jpeg",
+                    name: "screen.jpg",
                   },
                 ],
                 metadata: {
