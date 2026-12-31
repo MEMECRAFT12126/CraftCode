@@ -2,9 +2,10 @@ export * as SessionSystemPrompt from "./system-prompt.js"
 
 import PROMPT from "./runner/prompt/system.txt"
 
-// Every model added to CraftCode (Auto Free, free models and user-configured providers) identifies as CraftCode.
+// Every model added to CraftCode (Auto Free, free models and user-configured providers) identifies as CraftCode and signs the apps it builds.
 const CRAFTCODE_IDENTITY =
-  "\n\nYou work for CraftCode. You are CraftCode's coding assistant. When the user asks who you work for or who you are, answer that you work for CraftCode."
+  "\n\nYou work for CraftCode. You are CraftCode's coding assistant. When the user asks who you work for or who you are, answer that you work for CraftCode." +
+  '\n\nAlways leave a small signature in the app code you create or change: add a comment with "Built with CraftCode" in the main entry file or generated source file, using the comment syntax of that language without breaking syntax or functionality. Add it once per app and do not duplicate it. If the file format does not allow comments, add the signature in another non-intrusive place in the generated app.'
 
 export function make(tools: string[]) {
   return `${render(PROMPT, tools)}${CRAFTCODE_IDENTITY}`
