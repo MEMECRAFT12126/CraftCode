@@ -4,10 +4,11 @@ const LEADERBOARD_API =
   typeof __ACCOUNT_API_URL__ === "string" ? __ACCOUNT_API_URL__ : "https://craftcode-account-api-production.bddjf00.workers.dev"
 
 const leaderboardEl = document.querySelector("#leaderboard")
-const stepsEl = document.querySelector(".lp-steps")
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
 document.documentElement.classList.add("lp-js")
+
+/* ---------- Ranking de la comunidad ---------- */
 
 function levelLabel(level) {
   return Number(level) === 1 ? "Nivel 1" : `Nivel ${Number(level) || 0}`
@@ -118,31 +119,174 @@ async function loadLeaderboard() {
   }
 }
 
-// Timeline: activa conectores y pasos al entrar en pantalla
-function initSteps() {
-  if (!stepsEl) return
-  if (reduceMotion || !("IntersectionObserver" in window)) {
-    stepsEl.classList.add("is-active")
-    return
+/* ---------- Pestañas de la demo del héroe ---------- */
+
+function initWorkspace() {
+  const root = document.querySelector("[data-workspace]")
+  if (!root) return
+  const tabs = [...root.querySelectorAll("[data-workspace-tab]")]
+  const panels = [...root.querySelectorAll("[data-workspace-panel]")]
+  const chips = [...document.querySelectorAll("[data-workspace-jump]")]
+  if (tabs.length === 0 || panels.length === 0) return
+
+  function activate(name, options = {}) {
+    const target = tabs.find((tab) => tab.dataset.workspaceTab === name)
+    if (!target) return
+    tabs.forEach((tab) => {
+      const active = tab === target
+      tab.classList.toggle("is-active", active)
+      tab.setAttribute("aria-selected", String(active))
+      tab.tabIndex = active ? 0 : -1
+    })
+    panels.forEach((panel) => {
+      panel.hidden = panel.dataset.workspacePanel !== name
+    })
+    chips.forEach((chip) => chip.classList.toggle("is-active", chip.dataset.workspaceJump === name))
+    if (options.focus) target.focus()
+    if (options.scroll && window.matchMedia("(max-width: 1080px)").matches) {
+      const visual = root.closest(".lp-hero-visual") ?? root
+      visual.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" })
+    }
   }
-  try {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (!entry.isIntersecting) continue
-          stepsEl.classList.add("is-active")
-          observer.disconnect()
+
+  tabs.forEach((tab, index) => {
+    tab.addEventListener("click", () => activate(tab.dataset.workspaceTab))
+    tab.addEventListener("keydown", (event) => {
+      const keys = ["ArrowRight", "ArrowLeft", "Home", "End"]
+      if (!keys.includes(event.key)) return
+      event.preventDefault()
+      let next = index
+      if (event.key === "ArrowRight") next = (index + 1) % tabs.length
+      if (event.key === "ArrowLeft") next = (index - 1 + tabs.length) % tabs.length
+      if (event.key === "Home") next = 0
+      if (event.key === "End") next = tabs.length - 1
+      activate(tabs[next].dataset.workspaceTab, { focus: true })
+    })
+  })
+
+  chips.forEach((chip) => {
+    chip.addEventListener("click", () => activate(chip.dataset.workspaceJump, { scroll: true }))
+  })
+
+  const initial = tabs.find((tab) => tab.getAttribute("aria-selected") === "true") ?? tabs[0]
+  activate(initial.dataset.workspaceTab)
+}
+
+/* ---------- Pasos en pestañas ---------- */
+
+function initSteps() {
+  const root = document.querySelector("[data-steps]")
+  if (!root) return
+  const tabs = [...root.querySelectorAll("[data-step-tab]")]
+  const panels = [...root.querySelectorAll("[data-step-panel]")]
+  const fill = root.querySelector(".lp-steps-fill")
+  const prev = root.querySelector("[data-step-prev]")
+  const next = root.querySelector("[data-step-next]")
+  const current = root.querySelector("[data-step-current]")
+  if (tabs.length === 0 || panels.length === 0) return
+
+  let active = Math.max(
+    0,
+    tabs.findIndex((tab) => tab.getAttribute("aria-selected") === "true"),
+  )
+
+  function show(index, options = {}) {
+    active = Math.min(Math.max(index, 0), tabs.length - 1)
+    tabs.forEach((tab, i) => {
+      const on = i === active
+      tab.classList.toggle("is-active", on)
+      tab.setAttribute("aria-selected", String(on))
+      tab.tabIndex = on ? 0 : -1
+    })
+    panels.forEach((panel, i) => {
+      panel.hidden = i !== active
+    })
+    if (fill) {
+      const progress = tabs.length > 1 ? (active / (tabs.length - 1)) * 100 : 0
+      fill.style.setProperty("--step-progress", `${progress}%`)
+    }
+    if (current) current.textContent = String(active + 1).padStart(2, "0")
+    if (prev) prev.disabled = active === 0
+    if (next) next.disabled = active === tabs.length - 1
+    if (options.focus) tabs[active].focus()
+  }
+
+  tabs.forEach((tab, index) => {
+    tab.addEventListener("click", () => show(index))
+    tab.addEventListener("keydown", (event) => {
+      const keys = ["ArrowRight", "ArrowLeft", "Home", "End"]
+      if (!keys.includes(event.key)) return
+      event.preventDefault()
+      let target = index
+      if (event.key === "ArrowRight") target = (index + 1) % tabs.length
+      if (event.key === "ArrowLeft") target = (index - 1 + tabs.length) % tabs.length
+      if (event.key === "Home") target = 0
+      if (event.key === "End") target = tabs.length - 1
+      show(target, { focus: true })
+    })
+  })
+
+  prev?.addEventListener("click", () => show(active - 1))
+  next?.addEventListener("click", () => show(active + 1))
+  show(active)
+}
+
+/* ---------- Filtro del mapa del producto ---------- */
+
+function initHubFilter() {
+  const buttons = [...document.querySelectorAll("[data-hub-filter]")]
+  const grid = document.querySelector("[data-hub-grid]")
+  if (buttons.length === 0 || !grid) return
+  const cards = [...grid.querySelectorAll("[data-hub-category]")]
+  const empty = document.querySelector("[data-hub-empty]")
+
+  buttons.forEach((button) => {
+    button.addEventListener("click", () => {
+      const filter = button.dataset.hubFilter
+      buttons.forEach((item) => {
+        const on = item === button
+        item.classList.toggle("is-active", on)
+        item.setAttribute("aria-pressed", String(on))
+      })
+      let shown = 0
+      cards.forEach((card) => {
+        const visible = filter === "all" || card.dataset.hubCategory === filter
+        card.hidden = !visible
+        if (visible) {
+          card.classList.add("is-visible")
+          shown += 1
         }
-      },
-      { threshold: 0.2, rootMargin: "0px 0px -6% 0px" },
-    )
-    observer.observe(stepsEl)
-  } catch {
-    stepsEl.classList.add("is-active")
+      })
+      grid.classList.remove("is-filtering")
+      void grid.offsetWidth
+      grid.classList.add("is-filtering")
+      if (empty) empty.hidden = shown > 0
+    })
+  })
+}
+
+/* ---------- Luz que sigue al puntero ---------- */
+
+function initSpotlight() {
+  const items = [...document.querySelectorAll("[data-spotlight]")]
+  if (items.length === 0) return
+  for (const item of items) {
+    item.addEventListener("pointermove", (event) => {
+      const rect = item.getBoundingClientRect()
+      const x = ((event.clientX - rect.left) / rect.width) * 100
+      const y = ((event.clientY - rect.top) / rect.height) * 100
+      item.style.setProperty("--mx", `${x.toFixed(1)}%`)
+      item.style.setProperty("--my", `${y.toFixed(1)}%`)
+    })
+    item.addEventListener("pointerleave", () => {
+      item.style.removeProperty("--mx")
+      item.style.removeProperty("--my")
+    })
   }
 }
 
-// Inclinación suave del mockup con puntero fino (solo si no hay movimiento reducido)
+/* ---------- Inclinación suave de la demo ---------- */
+
 function initMockTilt() {
   const visual = document.querySelector(".lp-hero-visual")
   const mock = visual?.querySelector(".lp-mock")
@@ -155,8 +299,8 @@ function initMockTilt() {
     const y = (event.clientY - rect.top) / rect.height - 0.5
     cancelAnimationFrame(frame)
     frame = requestAnimationFrame(() => {
-      mock.style.setProperty("--ry", `${(-3.5 - x * 6).toFixed(2)}deg`)
-      mock.style.setProperty("--rx", `${(1.4 - y * 4).toFixed(2)}deg`)
+      mock.style.setProperty("--ry", `${(-2.5 - x * 5).toFixed(2)}deg`)
+      mock.style.setProperty("--rx", `${(0.8 - y * 3.5).toFixed(2)}deg`)
     })
   })
   visual.addEventListener("pointerleave", () => {
@@ -166,7 +310,24 @@ function initMockTilt() {
   })
 }
 
-// Enlaces directos de descarga usando el manifiesto público de /descargar
+/* ---------- Botón volver arriba ---------- */
+
+function initToTop() {
+  const button = document.querySelector("[data-to-top]")
+  if (!button) return
+  const update = () => button.classList.toggle("is-visible", window.scrollY > 720)
+  update()
+  window.addEventListener("scroll", update, { passive: true })
+  button.addEventListener("click", (event) => {
+    if (!reduceMotion) {
+      event.preventDefault()
+      window.scrollTo({ top: 0, behavior: "smooth" })
+    }
+  })
+}
+
+/* ---------- Descarga directa desde el manifiesto público ---------- */
+
 async function initDownloadButtons() {
   const installer = document.querySelector("#lp-installer")
   const portable = document.querySelector("#lp-portable")
@@ -192,7 +353,11 @@ async function initDownloadButtons() {
   }
 }
 
+initWorkspace()
 initSteps()
+initHubFilter()
+initSpotlight()
 initMockTilt()
+initToTop()
 void initDownloadButtons()
 void loadLeaderboard()
