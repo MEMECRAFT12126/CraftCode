@@ -5,228 +5,313 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#05090d" />
     <meta name="robots" content="noindex, nofollow" />
-    <meta name="description" content="Panel de administración de CraftCode: mantenimiento, avisos, actualizaciones, planes, cuentas premium y contadores." />
+    <meta name="description" content="Panel de administración de CraftCode: mantenimiento, avisos, actualizaciones, planes, cuentas premium y estadísticas." />
     <link rel="icon" type="image/svg+xml" href="/brand.svg" />
     <link rel="stylesheet" href="/src/style.css" />
     <link rel="stylesheet" href="/src/dashboard.css" />
+    <link rel="stylesheet" href="/src/admin.css" />
     <title>CraftCode — Administración</title>
   </head>
   <body class="dashboard admin-body">
-    <main id="admin-app" class="admin-shell">
-      <section id="admin-login" class="admin-card" aria-label="Acceso de administrador">
-        <a class="brand auth-brand" href="/" aria-label="CraftCode, inicio">
-          <img src="/brand.svg" width="36" height="36" alt="" />
-          <span>Craft<span class="brand-accent">Code</span></span>
-        </a>
-        <p class="eyebrow"><span class="status-dot"></span> Administración</p>
-        <h1>Panel de control</h1>
-        <p class="auth-description">Entra con tu cuenta de administrador para gestionar CraftCode.</p>
-        <form id="admin-login-form" autocomplete="on">
-          <div class="field">
-            <label for="admin-email">Correo o usuario</label>
-            <input id="admin-email" type="text" name="email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="tu@correo.com o tu usuario" required />
-          </div>
-          <div class="field">
-            <label for="admin-password">Contraseña</label>
-            <input id="admin-password" type="password" name="password" autocomplete="current-password" placeholder="Tu contraseña" required />
-          </div>
-          <div id="turnstile-container" class="turnstile-container" hidden></div>
-          <p id="admin-login-error" class="form-error" role="alert" hidden></p>
-          <button id="admin-login-submit" class="button button-primary button-large" type="submit">Entrar</button>
-        </form>
-        <div class="admin-oauth">
-          <p class="auth-divider"><span>o entra con</span></p>
-          <a class="button button-quiet oauth-button" href="/dashboard?provider=google&amp;next=/admin">
-            <span aria-hidden="true"><svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true" focusable="false"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.44c-.57 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.9 9.98.08 13.2.08 16.5s.82 6.52 2.48 9.09l7.97-6.09z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.29-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg></span>
-            <span>Continuar con Google</span>
+    <div class="adm-aurora" aria-hidden="true"><span></span><span></span><span></span></div>
+
+    <main id="admin-app" class="adm-shell">
+      <section id="admin-login" class="adm-login" aria-label="Acceso de administrador">
+        <div class="adm-login-showcase">
+          <a class="brand auth-brand" href="/" aria-label="CraftCode, inicio">
+            <img src="/brand.svg" width="38" height="38" alt="" />
+            <span>Craft<span class="brand-accent">Code</span></span>
           </a>
-          <a class="button button-quiet oauth-button" href="/dashboard?provider=discord&amp;next=/admin">
-            <span aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false" fill="#5865F2"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1728-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg></span>
-            <span>Continuar con Discord</span>
-          </a>
+          <p class="adm-kicker"><span class="status-dot"></span> Consola de administración</p>
+          <h2>Toda la operación de <em>CraftCode</em> en un solo lugar.</h2>
+          <p class="adm-showcase-lead">Controla el servicio, publica avisos, gestiona planes y cuentas y sigue el crecimiento en tiempo real.</p>
+          <ul class="adm-showcase-list">
+            <li><span>01</span> Mantenimiento y avisos globales</li>
+            <li><span>02</span> Actualizaciones para todas las apps</li>
+            <li><span>03</span> Planes, cuentas y promociones</li>
+            <li><span>04</span> Estadísticas de uso y descargas</li>
+          </ul>
+        </div>
+
+        <div class="adm-login-card">
+          <p class="eyebrow"><span class="status-dot"></span> Administración</p>
+          <h1>Panel de control</h1>
+          <p class="auth-description">Entra con tu cuenta de administrador para gestionar CraftCode.</p>
+          <form id="admin-login-form" autocomplete="on">
+            <div class="field">
+              <label for="admin-email">Correo o usuario</label>
+              <input id="admin-email" type="text" name="email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="tu@correo.com o tu usuario" required />
+            </div>
+            <div class="field">
+              <label for="admin-password">Contraseña</label>
+              <input id="admin-password" type="password" name="password" autocomplete="current-password" placeholder="Tu contraseña" required />
+            </div>
+            <div id="turnstile-container" class="turnstile-container" hidden></div>
+            <p id="admin-login-error" class="form-error" role="alert" hidden></p>
+            <button id="admin-login-submit" class="button button-primary button-large adm-login-submit" type="submit">Entrar al panel</button>
+          </form>
+          <div class="admin-oauth">
+            <p class="auth-divider"><span>o entra con</span></p>
+            <div class="adm-oauth-grid">
+              <a class="button button-quiet oauth-button" href="/dashboard?provider=google&amp;next=/admin">
+                <span aria-hidden="true"><svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true" focusable="false"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.44c-.57 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.9 9.98.08 13.2.08 16.5s.82 6.52 2.48 9.09l7.97-6.09z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.29-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg></span>
+                <span>Continuar con Google</span>
+              </a>
+              <a class="button button-quiet oauth-button" href="/dashboard?provider=discord&amp;next=/admin">
+                <span aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false" fill="#5865F2"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1728-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg></span>
+                <span>Continuar con Discord</span>
+              </a>
+            </div>
+          </div>
         </div>
       </section>
 
-      <section id="admin-panel" class="admin-card admin-card--wide" aria-label="Estado de CraftCode" hidden>
-        <header class="admin-head">
-          <div>
-            <a class="brand auth-brand" href="/" aria-label="CraftCode, inicio">
-              <img src="/brand.svg" width="32" height="32" alt="" />
-              <span>Craft<span class="brand-accent">Code</span></span>
-            </a>
-            <p class="eyebrow"><span class="status-dot"></span> Administración</p>
-            <h1>Panel de control</h1>
-            <p class="auth-description" id="admin-user"></p>
-          </div>
-          <button id="admin-logout" class="button button-quiet button-compact" type="button">Salir</button>
-        </header>
-
-        <div class="admin-state" id="admin-state">
-          <span class="admin-state-badge" id="admin-state-badge">Activo</span>
-          <p id="admin-state-text">CraftCode funciona con normalidad.</p>
-        </div>
-
-        <p id="admin-status" class="status-message" role="status"></p>
-
-        <nav class="admin-tabs" role="tablist" aria-label="Secciones del panel">
-          <button class="admin-tab-btn is-active" type="button" role="tab" aria-selected="true" data-admin-tab="overview">Resumen</button>
-          <button class="admin-tab-btn" type="button" role="tab" aria-selected="false" data-admin-tab="state">Mantenimiento y avisos</button>
-          <button class="admin-tab-btn" type="button" role="tab" aria-selected="false" data-admin-tab="update">Actualizar</button>
-          <button class="admin-tab-btn" type="button" role="tab" aria-selected="false" data-admin-tab="plans">Planes</button>
-          <button class="admin-tab-btn" type="button" role="tab" aria-selected="false" data-admin-tab="accounts">Cuentas</button>
-          <button class="admin-tab-btn" type="button" role="tab" aria-selected="false" data-admin-tab="promotions">Promociones</button>
-          <button class="admin-tab-btn" type="button" role="tab" aria-selected="false" data-admin-tab="leaderboard">Ranking</button>
-        </nav>
-
-        <div class="admin-tab" data-admin-panel="state">
-          <form id="admin-form">
-            <label class="admin-switch">
-              <input id="admin-maintenance" type="checkbox" />
-              <span>
-                <strong>Modo mantenimiento</strong>
-                <small>Pausa CraftCode para todas las versiones y todos los usuarios. La app muestra el aviso y no deja programar. Si hay una versión nueva, la pantalla de mantenimiento ofrece el botón de actualizar.</small>
-              </span>
-            </label>
-            <div class="field">
-              <label for="admin-message">Mensaje para los usuarios (opcional)</label>
-              <textarea id="admin-message" rows="3" maxlength="500" placeholder="Ejemplo: Estamos actualizando CraftCode. Volvemos en unos minutos."></textarea>
+      <section id="admin-panel" class="adm-panel" aria-label="Estado de CraftCode" hidden>
+        <aside class="adm-sidebar">
+          <a class="brand auth-brand adm-sidebar-brand" href="/" aria-label="CraftCode, inicio">
+            <img src="/brand.svg" width="32" height="32" alt="" />
+            <span>Craft<span class="brand-accent">Code</span></span>
+          </a>
+          <p class="adm-sidebar-label">Administración</p>
+          <nav class="adm-nav" role="tablist" aria-label="Secciones del panel">
+            <button class="admin-tab-btn is-active" type="button" role="tab" aria-selected="true" data-admin-tab="overview">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13h6V4H4v9Zm0 7h6v-5H4v5Zm10 0h6v-9h-6v9Zm0-16v5h6V4h-6Z"/></svg>
+              <span>Resumen</span>
+            </button>
+            <button class="admin-tab-btn" type="button" role="tab" aria-selected="false" data-admin-tab="state">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm1 15h-2v-2h2v2Zm0-4h-2V7h2v6Z"/></svg>
+              <span>Mantenimiento y avisos</span>
+            </button>
+            <button class="admin-tab-btn" type="button" role="tab" aria-selected="false" data-admin-tab="update">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 1 8.5 6H17a5 5 0 1 0 0 6h3.5A9 9 0 1 1 12 3Zm0 5 5 4-5 4V8Z"/></svg>
+              <span>Actualizar</span>
+            </button>
+            <button class="admin-tab-btn" type="button" role="tab" aria-selected="false" data-admin-tab="plans">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v3H3V6Zm0 5h18v3H3v-3Zm0 5h12v3H3v-3Z"/></svg>
+              <span>Planes</span>
+            </button>
+            <button class="admin-tab-btn" type="button" role="tab" aria-selected="false" data-admin-tab="accounts">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm0 2c-4 0-7 2-7 5v1h14v-1c0-3-3-5-7-5Z"/></svg>
+              <span>Cuentas</span>
+            </button>
+            <button class="admin-tab-btn" type="button" role="tab" aria-selected="false" data-admin-tab="promotions">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m20 7-9 4-9-4V5l9 4 9-4v2ZM3 11l9 4 9-4v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-6Z"/></svg>
+              <span>Promociones</span>
+            </button>
+            <button class="admin-tab-btn" type="button" role="tab" aria-selected="false" data-admin-tab="leaderboard">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v3a5 5 0 0 1-4 4.9V15h3v3H8v-3h3v-3.1A5 5 0 0 1 7 7V4Zm-3 2h2v2a3 3 0 0 1-2-2Zm14 0a3 3 0 0 1-2 2V6h2Z"/></svg>
+              <span>Ranking</span>
+            </button>
+          </nav>
+          <div class="adm-sidebar-foot">
+            <div class="adm-user">
+              <span class="adm-avatar" aria-hidden="true">A</span>
+              <p id="admin-user"></p>
             </div>
-            <button id="admin-save" class="button button-primary button-large" type="submit">Guardar</button>
-          </form>
-
-          <section class="admin-update" aria-labelledby="admin-announce-title">
-            <h2 id="admin-announce-title">Enviar mensaje a todos los usuarios</h2>
-            <p class="auth-description">
-              El mensaje aparece como aviso en las apps CraftCode abiertas. Las apps lo reciben en la siguiente
-              consulta (cada 20 segundos) y lo muestran arriba de la ventana.
-            </p>
-            <div class="field">
-              <label for="admin-announce-message">Mensaje</label>
-              <textarea id="admin-announce-message" rows="2" maxlength="500" placeholder="Ejemplo: hola"></textarea>
-            </div>
-            <button id="admin-announce-button" class="button button-primary button-large" type="button">Enviar a todos</button>
-            <p id="admin-announce-last" class="auth-description"></p>
-            <p id="admin-announce-status" class="status-message" role="status"></p>
-          </section>
-
-          <section class="admin-update" aria-labelledby="admin-history-title">
-            <div class="admin-section-head">
-              <h2 id="admin-history-title">Historial de mensajes</h2>
-              <button id="admin-announce-refresh" class="button button-quiet button-compact" type="button">Actualizar</button>
-            </div>
-            <p class="auth-description">Mensajes enviados antes. Si borras el último, las apps dejarán de mostrarlo y verán el anterior.</p>
-            <div id="admin-announcements-list" class="admin-feed"><p class="admin-muted">Cargando historial…</p></div>
-            <p id="admin-announcements-status" class="status-message" role="status"></p>
-          </section>
-        </div>
-
-        <div class="admin-tab" data-admin-panel="update">
-          <section class="admin-update" aria-labelledby="admin-update-title">
-            <h2 id="admin-update-title">Actualizar CraftCode</h2>
-            <p class="auth-description">
-              Envía la actualización a todas las computadoras que tienen CraftCode instalado. Las apps abiertas buscan
-              la nueva versión en menos de un minuto, la descargan y la instalan al cerrarse.
-            </p>
-            <button id="admin-update-button" class="button button-primary button-large" type="button">Actualizar</button>
-            <p id="admin-update-status" class="status-message" role="status"></p>
-          </section>
-        </div>
-
-        <div class="admin-tab" data-admin-panel="overview">
-          <div class="admin-section-head">
-            <h2>Contadores</h2>
-            <button id="admin-stats-refresh" class="button button-quiet button-compact" type="button">Actualizar</button>
+            <button id="admin-logout" class="button button-quiet button-compact adm-logout" type="button">Cerrar sesión</button>
           </div>
-          <p class="auth-description">Solo visible para administradores. Se actualiza al entrar y cuando lo pides con el botón.</p>
-          <div class="admin-stats" id="admin-stats">
-            <p class="admin-muted">Cargando contadores…</p>
-          </div>
-          <h3 class="admin-subtitle">Descargas de los últimos 14 días</h3>
-          <div class="admin-series" id="admin-series"></div>
-          <h3 class="admin-subtitle">Uso de los últimos 14 días</h3>
-          <div class="admin-series" id="admin-usage-series"></div>
-        </div>
+        </aside>
 
-        <div class="admin-tab" data-admin-panel="plans">
-          <section aria-labelledby="admin-plans-title">
-            <h2 id="admin-plans-title">Planes</h2>
-            <p class="auth-description">
-              Define los planes que ven los usuarios en CraftCode y en la web. «Horas al día» en 0 significa sin límite
-              con los modelos incluidos. El plan Básico no se puede borrar.
-            </p>
-            <div class="admin-table-wrap" id="admin-plans-list"><p class="admin-muted">Cargando planes…</p></div>
-            <form id="admin-plan-form" class="admin-plan-form" autocomplete="off">
-              <h3 class="admin-subtitle" id="admin-plan-form-title">Nuevo plan</h3>
-              <input type="hidden" name="original_id" />
-              <div class="admin-plan-grid">
-                <label>Identificador<input name="id" type="text" maxlength="40" placeholder="ejemplo: studio" /></label>
-                <label>Nombre<input name="name" type="text" maxlength="60" placeholder="Studio" required /></label>
-                <label>Precio (céntimos al mes)<input name="price_cents" type="number" min="0" step="1" value="0" /></label>
-                <label>Horas al día (0 = sin límite)<input name="hours" type="number" min="0" max="168" step="0.5" value="0" /></label>
-                <label class="admin-plan-desc">Descripción<input name="description" type="text" maxlength="300" placeholder="Qué incluye el plan" /></label>
-                <label class="admin-plan-check"><input name="active" type="checkbox" checked /> Visible en CraftCode y en la web</label>
+        <div class="adm-main">
+          <header class="adm-topbar">
+            <div>
+              <p class="eyebrow"><span class="status-dot"></span> Panel de control</p>
+              <h1>Administración de CraftCode</h1>
+            </div>
+            <div class="admin-state" id="admin-state">
+              <span class="admin-state-badge" id="admin-state-badge">Activo</span>
+              <p id="admin-state-text">CraftCode funciona con normalidad.</p>
+            </div>
+          </header>
+
+          <p id="admin-status" class="status-message adm-status" role="status"></p>
+
+          <div class="adm-content">
+            <div class="admin-tab" data-admin-panel="overview">
+              <div class="adm-section-head">
+                <div>
+                  <h2>Estadísticas</h2>
+                  <p class="auth-description">Solo visible para administradores. Se actualizan al entrar y cuando pulses Actualizar.</p>
+                </div>
+                <button id="admin-stats-refresh" class="button button-quiet button-compact" type="button">Actualizar</button>
               </div>
-              <p id="admin-plan-error" class="form-error" role="alert" hidden></p>
-              <div class="admin-plan-actions">
-                <button class="button button-primary" type="submit">Guardar plan</button>
-                <button class="button button-quiet" type="button" id="admin-plan-cancel" hidden>Cancelar edición</button>
+              <div class="admin-stats" id="admin-stats">
+                <p class="admin-muted">Cargando contadores…</p>
               </div>
-            </form>
-          </section>
-        </div>
+              <div class="adm-charts">
+                <section class="adm-chart-card">
+                  <div class="adm-chart-head">
+                    <h3>Descargas de los últimos 14 días</h3>
+                    <span class="adm-chip">Descargas</span>
+                  </div>
+                  <div class="admin-series" id="admin-series"></div>
+                </section>
+                <section class="adm-chart-card">
+                  <div class="adm-chart-head">
+                    <h3>Uso de los últimos 14 días</h3>
+                    <span class="adm-chip">Horas</span>
+                  </div>
+                  <div class="admin-series" id="admin-usage-series"></div>
+                </section>
+              </div>
+            </div>
 
-        <div class="admin-tab" data-admin-panel="accounts">
-          <section aria-labelledby="admin-accounts-title">
-            <h2 id="admin-accounts-title">Cuentas y planes premium</h2>
-            <p class="auth-description">
-              Asigna un plan a cualquier cuenta. Los administradores nunca tienen límite. Para quitar un plan premium,
-              elige Básico.
-            </p>
-            <div class="admin-accounts-bar">
-              <input id="admin-account-search" class="admin-search" type="search" placeholder="Buscar por correo…" aria-label="Buscar cuentas" />
-              <select id="admin-account-plan-filter" class="admin-search" aria-label="Filtrar cuentas por plan">
-                <option value="">Todos los planes</option>
-              </select>
-            </div>
-            <p id="admin-accounts-summary" class="admin-muted"></p>
-            <p id="admin-accounts-status" class="status-message" role="status"></p>
-            <div class="admin-table-wrap" id="admin-accounts-list"><p class="admin-muted">Cargando cuentas…</p></div>
-          </section>
-        </div>
+            <div class="admin-tab" data-admin-panel="state" hidden>
+              <div class="adm-section-head">
+                <div>
+                  <h2>Mantenimiento y avisos</h2>
+                  <p class="auth-description">Pausa el servicio o comunica algo a todos los usuarios ahora mismo.</p>
+                </div>
+              </div>
 
-        <div class="admin-tab" data-admin-panel="promotions">
-          <section aria-labelledby="admin-promotions-title">
-            <div class="admin-section-head">
-              <h2 id="admin-promotions-title">Promociones</h2>
-              <button id="admin-promotions-refresh" class="button button-quiet button-compact" type="button">Actualizar</button>
-            </div>
-            <p class="auth-description">
-              Solicitudes de publicidad enviadas desde la web. Aprobar una promoción la muestra en la web o en la app según
-              su posición; rechazarla la oculta. Puedes volver a dejarla pendiente cuando quieras.
-            </p>
-            <div class="admin-accounts-bar">
-              <select id="admin-promotions-filter" class="admin-search" aria-label="Filtrar promociones por estado">
-                <option value="">Todas</option>
-                <option value="pending">Pendientes</option>
-                <option value="approved">Aprobadas</option>
-                <option value="rejected">Rechazadas</option>
-              </select>
-            </div>
-            <p id="admin-promotions-status" class="status-message" role="status"></p>
-            <div class="admin-table-wrap" id="admin-promotions-list"><p class="admin-muted">Cargando promociones…</p></div>
-          </section>
-        </div>
+              <div class="adm-two-col">
+                <section class="adm-card-block">
+                  <h3>Estado del servicio</h3>
+                  <form id="admin-form" class="adm-form">
+                    <label class="admin-switch">
+                      <input id="admin-maintenance" type="checkbox" />
+                      <span>
+                        <strong>Modo mantenimiento</strong>
+                        <small>Pausa CraftCode para todas las versiones y todos los usuarios. La app muestra el aviso y no deja programar. Si hay una versión nueva, la pantalla de mantenimiento ofrece el botón de actualizar.</small>
+                      </span>
+                    </label>
+                    <div class="field">
+                      <label for="admin-message">Mensaje para los usuarios (opcional)</label>
+                      <textarea id="admin-message" rows="3" maxlength="500" placeholder="Ejemplo: Estamos actualizando CraftCode. Volvemos en unos minutos."></textarea>
+                    </div>
+                    <button id="admin-save" class="button button-primary button-large" type="submit">Guardar cambios</button>
+                  </form>
+                </section>
 
-        <div class="admin-tab" data-admin-panel="leaderboard">
-          <section aria-labelledby="admin-leaderboard-title">
-            <div class="admin-section-head">
-              <h2 id="admin-leaderboard-title">Ranking de la comunidad</h2>
-              <button id="admin-leaderboard-refresh" class="button button-quiet button-compact" type="button">Actualizar</button>
+                <section class="adm-card-block">
+                  <h3>Enviar mensaje a todos los usuarios</h3>
+                  <p class="auth-description">El mensaje aparece como aviso en las apps CraftCode abiertas. Las apps lo reciben en la siguiente consulta (cada 20 segundos) y lo muestran arriba de la ventana.</p>
+                  <div class="field">
+                    <label for="admin-announce-message">Mensaje</label>
+                    <textarea id="admin-announce-message" rows="3" maxlength="500" placeholder="Ejemplo: hola"></textarea>
+                  </div>
+                  <button id="admin-announce-button" class="button button-primary button-large" type="button">Enviar a todos</button>
+                  <p id="admin-announce-last" class="auth-description"></p>
+                  <p id="admin-announce-status" class="status-message" role="status"></p>
+                </section>
+              </div>
+
+              <section class="adm-card-block admin-update">
+                <div class="admin-section-head">
+                  <h2>Historial de mensajes</h2>
+                  <button id="admin-announce-refresh" class="button button-quiet button-compact" type="button">Actualizar</button>
+                </div>
+                <p class="auth-description">Mensajes enviados antes. Si borras el último, las apps dejarán de mostrarlo y verán el anterior.</p>
+                <div id="admin-announcements-list" class="admin-feed"><p class="admin-muted">Cargando historial…</p></div>
+                <p id="admin-announcements-status" class="status-message" role="status"></p>
+              </section>
             </div>
-            <p class="auth-description">Top 50 del Discord según la actividad registrada por el bot. Solo muestra nombres de Discord.</p>
-            <p id="admin-leaderboard-status" class="status-message" role="status"></p>
-            <div class="admin-table-wrap" id="admin-leaderboard-list"><p class="admin-muted">Cargando ranking…</p></div>
-          </section>
+
+            <div class="admin-tab" data-admin-panel="update" hidden>
+              <div class="adm-section-head">
+                <div>
+                  <h2>Actualizar CraftCode</h2>
+                  <p class="auth-description">Envía la actualización a todas las computadoras que tienen CraftCode instalado. Las apps abiertas buscan la nueva versión en menos de un minuto, la descargan y la instalan al cerrarse.</p>
+                </div>
+              </div>
+              <section class="adm-card-block adm-update-card">
+                <span class="adm-update-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 1 8.5 6H17a5 5 0 1 0 0 6h3.5A9 9 0 1 1 12 3Zm0 5 5 4-5 4V8Z"/></svg>
+                </span>
+                <div>
+                  <h3>Publicar actualización</h3>
+                  <p class="auth-description">Se notifica a todas las instalaciones activas. Comprueba antes que la versión nueva ya esté publicada.</p>
+                  <button id="admin-update-button" class="button button-primary button-large" type="button">Enviar actualización</button>
+                  <p id="admin-update-status" class="status-message" role="status"></p>
+                </div>
+              </section>
+            </div>
+
+            <div class="admin-tab" data-admin-panel="plans" hidden>
+              <div class="adm-section-head">
+                <div>
+                  <h2>Planes</h2>
+                  <p class="auth-description">Define los planes que ven los usuarios en CraftCode y en la web. «Horas al día» en 0 significa sin límite con los modelos incluidos. El plan Básico no se puede borrar.</p>
+                </div>
+              </div>
+              <section class="adm-card-block">
+                <div class="admin-table-wrap" id="admin-plans-list"><p class="admin-muted">Cargando planes…</p></div>
+              </section>
+              <form id="admin-plan-form" class="adm-card-block admin-plan-form" autocomplete="off">
+                <h3 class="admin-subtitle" id="admin-plan-form-title">Nuevo plan</h3>
+                <input type="hidden" name="original_id" />
+                <div class="admin-plan-grid">
+                  <label>Identificador<input name="id" type="text" maxlength="40" placeholder="ejemplo: studio" /></label>
+                  <label>Nombre<input name="name" type="text" maxlength="60" placeholder="Studio" required /></label>
+                  <label>Precio (céntimos al mes)<input name="price_cents" type="number" min="0" step="1" value="0" /></label>
+                  <label>Horas al día (0 = sin límite)<input name="hours" type="number" min="0" max="168" step="0.5" value="0" /></label>
+                  <label class="admin-plan-desc">Descripción<input name="description" type="text" maxlength="300" placeholder="Qué incluye el plan" /></label>
+                  <label class="admin-plan-check"><input name="active" type="checkbox" checked /> Visible en CraftCode y en la web</label>
+                </div>
+                <p id="admin-plan-error" class="form-error" role="alert" hidden></p>
+                <div class="admin-plan-actions">
+                  <button class="button button-primary" type="submit">Guardar plan</button>
+                  <button class="button button-quiet" type="button" id="admin-plan-cancel" hidden>Cancelar edición</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="admin-tab" data-admin-panel="accounts" hidden>
+              <div class="adm-section-head">
+                <div>
+                  <h2>Cuentas y planes premium</h2>
+                  <p class="auth-description">Asigna un plan a cualquier cuenta. Los administradores nunca tienen límite. Para quitar un plan premium, elige Básico.</p>
+                </div>
+              </div>
+              <section class="adm-card-block">
+                <div class="admin-accounts-bar">
+                  <input id="admin-account-search" class="admin-search" type="search" placeholder="Buscar por correo…" aria-label="Buscar cuentas" />
+                  <select id="admin-account-plan-filter" class="admin-search" aria-label="Filtrar cuentas por plan">
+                    <option value="">Todos los planes</option>
+                  </select>
+                </div>
+                <p id="admin-accounts-summary" class="admin-muted"></p>
+                <p id="admin-accounts-status" class="status-message" role="status"></p>
+                <div class="admin-table-wrap" id="admin-accounts-list"><p class="admin-muted">Cargando cuentas…</p></div>
+              </section>
+            </div>
+
+            <div class="admin-tab" data-admin-panel="promotions" hidden>
+              <div class="adm-section-head">
+                <div>
+                  <h2>Promociones</h2>
+                  <p class="auth-description">Solicitudes de publicidad enviadas desde la web. Aprobar una promoción la muestra en la web o en la app según su posición; rechazarla la oculta. Puedes volver a dejarla pendiente cuando quieras.</p>
+                </div>
+                <button id="admin-promotions-refresh" class="button button-quiet button-compact" type="button">Actualizar</button>
+              </div>
+              <section class="adm-card-block">
+                <div class="admin-accounts-bar">
+                  <select id="admin-promotions-filter" class="admin-search" aria-label="Filtrar promociones por estado">
+                    <option value="">Todas</option>
+                    <option value="pending">Pendientes</option>
+                    <option value="approved">Aprobadas</option>
+                    <option value="rejected">Rechazadas</option>
+                  </select>
+                </div>
+                <p id="admin-promotions-status" class="status-message" role="status"></p>
+                <div class="admin-table-wrap" id="admin-promotions-list"><p class="admin-muted">Cargando promociones…</p></div>
+              </section>
+            </div>
+
+            <div class="admin-tab" data-admin-panel="leaderboard" hidden>
+              <div class="adm-section-head">
+                <div>
+                  <h2>Ranking de la comunidad</h2>
+                  <p class="auth-description">Top 50 del Discord según la actividad registrada por el bot. Solo muestra nombres de Discord.</p>
+                </div>
+                <button id="admin-leaderboard-refresh" class="button button-quiet button-compact" type="button">Actualizar</button>
+              </div>
+              <section class="adm-card-block">
+                <p id="admin-leaderboard-status" class="status-message" role="status"></p>
+                <div class="admin-table-wrap" id="admin-leaderboard-list"><p class="admin-muted">Cargando ranking…</p></div>
+              </section>
+            </div>
+          </div>
         </div>
       </section>
     </main>

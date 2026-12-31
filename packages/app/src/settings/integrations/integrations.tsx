@@ -1,7 +1,7 @@
 import { Badge } from "@opencode/ui/badge"
 import { Button } from "@opencode/ui/button"
 import { useDialog } from "@opencode/ui/context/dialog"
-import { For, Show, type Component } from "solid-js"
+import { ErrorBoundary, For, Show, type Component } from "solid-js"
 import { useLanguage } from "@/runtime/i18n/language"
 import { useIntegrations } from "@/providers/catalog/integrations"
 import { useProviders } from "@/providers/catalog/providers"
@@ -87,11 +87,20 @@ export const SettingsIntegrations: Component = () => {
     providerConnect.select(id)
     void dialog.show(
       () => (
-        <DialogConnectProvider
-          defaultLocation
-          controller={providerConnect}
-          onConnected={() => void accountActions.refresh().catch(() => undefined)}
-        />
+        <ErrorBoundary
+          fallback={(error) => (
+            <div class="settings-integration-error" role="alert">
+              <strong>No se pudo abrir la conexión.</strong>
+              <span>{error instanceof Error ? error.message : String(error)}</span>
+            </div>
+          )}
+        >
+          <DialogConnectProvider
+            defaultLocation
+            controller={providerConnect}
+            onConnected={() => void accountActions.refresh().catch(() => undefined)}
+          />
+        </ErrorBoundary>
       ),
       () => void accountActions.refresh().catch(() => undefined),
     )

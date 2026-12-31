@@ -95,3 +95,24 @@ Si algo no se pudo hacer, dilo con el error real y lo que sí quedó listo.
 - [ ] Si se pidió transparencia, el archivo tiene canal alfa (PNG/WebM/MOV/ProRes).
 - [ ] El peso y la duración son razonables para el destino (web, redes, archivo).
 - [ ] La respuesta final incluye la ruta real y no solo una descripción.
+
+## Mejoras CraftCode 2026
+
+### Ruta rápida por tipo de archivo
+
+| Pedido | Skill |
+| --- | --- |
+| Vídeo, voz, subtítulos, recortar, unir, GIF | `video-editor` |
+| Audio, podcast, normalizar, quitar silencios | `audio-editor` |
+| Imagen por lotes, formato, redimensionar | `image-editor` |
+| Foto visual con editor HTML | `photo-editor` |
+| Título o animación simple a MP4/GIF | `animation-maker` |
+| Motion graphics HTML/CSS/GSAP | `hyperframes` |
+| Película de motion design con guion | `cinetic-studio` / `cinetic` |
+
+### Verificación obligatoria
+
+- Inspecciona la entrada con `ffprobe` o `identify` antes de editar.
+- Al terminar, comprueba el archivo final (existe, duración/tamaño/forma, audio si aplica) y extrae un frame o captura para revisarlo.
+- Conserva los originales; guarda la salida con un nombre claro.
+- Entrega una lista breve de archivos y qué se hizo.

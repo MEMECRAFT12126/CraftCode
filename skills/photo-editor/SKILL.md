@@ -97,3 +97,10 @@ Requisitos: Python 3.9+ y Pillow (`py -3 -m pip install Pillow`). El navegador s
 - [ ] Servidor cerrado al terminar (no dejar procesos abiertos).
 - [ ] Archivo de salida verificado con Pillow (formato, dimensiones, tamaño).
 - [ ] Ruta absoluta entregada al usuario.
+
+## Mejoras CraftCode 2026
+
+- Si el usuario quiere ajustes visuales, usa el editor HTML autocontenido; si es un lote o solo formato, usa image-editor.
+- No sobrescribas la foto original: exporta una copia con sufijo claro.
+- Verifica que el archivo exportado se abre y conserva la resolución esperada.
+- Explica en una línea los ajustes aplicados.

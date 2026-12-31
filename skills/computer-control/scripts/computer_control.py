@@ -182,30 +182,66 @@ def press_keys(combo: str, repeat: int = 1) -> None:
             time.sleep(0.02)
 
 
-def clipboard_set(text: str) -> None:
+class _KEYBDINPUT(ctypes.Structure):
+    _fields_ = [
+        ("wVk", ctypes.c_ushort),
+        ("wScan", ctypes.c_ushort),
+        ("dwFlags", ctypes.c_uint),
+        ("time", ctypes.c_uint),
+        ("dwExtraInfo", ctypes.c_void_p),
+    ]
+
+
+class _MOUSEINPUT(ctypes.Structure):
+    _fields_ = [
+        ("dx", ctypes.c_long),
+        ("dy", ctypes.c_long),
+        ("mouseData", ctypes.c_uint),
+        ("dwFlags", ctypes.c_uint),
+        ("time", ctypes.c_uint),
+        ("dwExtraInfo", ctypes.c_void_p),
+    ]
+
+
+class _INPUTUNION(ctypes.Union):
+    _fields_ = [("mi", _MOUSEINPUT), ("ki", _KEYBDINPUT)]
+
+
+class _INPUT(ctypes.Structure):
+    _fields_ = [("type", ctypes.c_uint), ("u", _INPUTUNION)]
+
+
+def _send_inputs(inputs: list[_INPUT]) -> None:
     require_windows()
-    encoded = base64.b64encode(text.encode("utf-8")).decode("ascii")
-    script = (
-        "$t=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('"
-        + encoded
-        + "')); Set-Clipboard -Value $t"
-    )
-    subprocess.run(
-        ["powershell", "-NoProfile", "-STA", "-Command", script],
-        check=True,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
+    array = (_INPUT * len(inputs))(*inputs)
+    user32.SendInput(len(inputs), array, ctypes.sizeof(_INPUT))
 
 
-def type_text(text: str) -> None:
+def _type_key(vk: int) -> None:
+    down = _INPUT(u=_INPUTUNION(ki=_KEYBDINPUT(wVk=vk, wScan=0, dwFlags=0, time=0, dwExtraInfo=None)), type=1)
+    up = _INPUT(u=_INPUTUNION(ki=_KEYBDINPUT(wVk=vk, wScan=0, dwFlags=KEYEVENTF_KEYUP, time=0, dwExtraInfo=None)), type=1)
+    _send_inputs([down, up])
+
+
+def type_text(text: str, interval: float = 0.004) -> None:
+    """Escribe letra por letra con SendInput Unicode, sin tocar el portapapeles."""
     require_windows()
     if text == "":
         return
-    clipboard_set(text)
-    time.sleep(0.08)
-    press_keys("ctrl+v")
-    time.sleep(0.08)
+    for char in text:
+        if char == "\r":
+            continue
+        if char == "\n":
+            _type_key(0x0D)
+        elif char == "\t":
+            _type_key(0x09)
+        else:
+            code = ord(char)
+            down = _INPUT(u=_INPUTUNION(ki=_KEYBDINPUT(wVk=0, wScan=code, dwFlags=0x0004, time=0, dwExtraInfo=None)), type=1)
+            up = _INPUT(u=_INPUTUNION(ki=_KEYBDINPUT(wVk=0, wScan=code, dwFlags=0x0004 | KEYEVENTF_KEYUP, time=0, dwExtraInfo=None)), type=1)
+            _send_inputs([down, up])
+        if interval > 0:
+            time.sleep(interval)
 
 
 def screenshot(path: str | None = None) -> str:
@@ -310,6 +346,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("type")
     p.add_argument("text", nargs="+")
+    p.add_argument("--interval", type=float, default=0.004)
 
     p = sub.add_parser("key")
     p.add_argument("combo")
@@ -348,7 +385,7 @@ def main() -> int:
             x, y = click(args.x, args.y, args.button, args.double, args.duration)
             print(json.dumps({"ok": True, "x": x, "y": y}))
         elif args.command == "type":
-            type_text(" ".join(args.text))
+            type_text(" ".join(args.text), args.interval)
             print(json.dumps({"ok": True}))
         elif args.command == "key":
             press_keys(args.combo, args.repeat)

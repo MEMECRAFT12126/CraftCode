@@ -74,7 +74,15 @@ export const DialogConnectProvider: Component<{
   const external = props.controller ?? fallback
   const language = useLanguage()
   const dialog = useDialog()
-  const params = useParams()
+  // The dialog renders through the app-level DialogProvider, which can sit outside the router. Reading
+  // the route params must never throw there, or opening any connect dialog closes the whole app.
+  const params = (() => {
+    try {
+      return useParams()
+    } catch {
+      return undefined
+    }
+  })()
 
   const [welcome, setWelcome, , welcomeReady] = persisted(
     Persist.global("chatgpt-plan-welcome.v1"),
@@ -84,7 +92,7 @@ export const DialogConnectProvider: Component<{
 
   const controller = createProviderDialogController({
     // A sign-in belongs to the Location where it began, even if the route changes underneath it.
-    directory: props.defaultLocation ? undefined : (props.directory ?? decode64(params.dir)),
+    directory: props.defaultLocation ? undefined : (props.directory ?? decode64(params?.dir)),
     standalone: !!props.standalone,
     accounts: !!props.accounts,
     selected: external.selected,

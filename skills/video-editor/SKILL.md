@@ -178,3 +178,15 @@ Comprueba duración, resolución, tamaño y que `audio=si` cuando se pidió voz 
 - `hyperframes`: animaciones HTML/GSAP a vídeo.
 - `cinetic-studio`: películas de lanzamiento y motion design con guion y sonido.
 - `cinetic`: kit Remotion para películas en proyectos React.
+
+## Mejoras CraftCode 2026
+
+- **Inspecciona siempre antes de tocar:** `video_tool.py info` y, si el archivo es raro, `ffprobe -v error -show_streams -show_format`. Decide con esos datos (duración, fps, audio, resolución).
+- **Una pasada:** encadena todos los filtros en una sola ejecución de `edit`. Para cortes sin recodificar usa `-c copy`; si el frame inicial sale negro, recodifica.
+- **Prueba rápido, entrega bien:** `--quality fast` para validar y `balanced`/`best` para el archivo final. En 4K baja a 1080p con `--max-height 1080` para ahorrar tiempo.
+- **Voz y música:** genera la voz con `voice` y revisa que dure lo suficiente; mezcla con `mix` o `--voiceover`/`--music`. Comprueba que el resultado tenga `audio=si`.
+- **Subtítulos:** revisa el SRT antes de quemarlo si hay nombres propios; si ffmpeg no trae libass, entrega el SRT aparte.
+- **Verifica la salida:** `info` (duración, resolución, audio, tamaño) y extrae un fotograma (`ffmpeg -ss 2 -i salida.mp4 -frames:v 1 frame.jpg`) para mirarlo.
+- **No sobrescribas originales:** escribe en `output/` o con sufijo `-editado`.
+- **Proyecto `F:\Editor de Videos`:** contiene renders (`craftcode-promo.mp4`, `craftcode.mp4`, etc.), scripts (`film_short.py`, `short_overlay.py`) y un subproyecto `cinetic`. Reutiliza los renders existentes como material, guarda los nuevos en `output/` y no modifiques los MP4 originales. Si la pieza es Remotion/Cinetic usa la skill `cinetic` en esa carpeta; si es edición con ffmpeg usa esta skill con rutas absolutas.
+- **Entrega:** ruta final, resumen de cambios (formato, duración, voz/música/subtítulos) y un fotograma o enlace para revisarlo.

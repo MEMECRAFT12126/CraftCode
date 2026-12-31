@@ -141,3 +141,11 @@ Comprueba resolución, formato, modo (RGB/RGBA) y que el archivo no esté vacío
 - [ ] Transparencia real si se pidió.
 - [ ] Lote completo: todos los archivos esperados existen.
 - [ ] Ruta final entregada en la respuesta.
+
+## Mejoras CraftCode 2026
+
+- Inspecciona tamaño, formato y canales de la imagen antes de tocarla.
+- Trabaja por lotes con un script claro; evita abrir y guardar decenas de veces.
+- Conserva el original salvo que el usuario pida sobrescribir; escribe el resultado en un archivo nuevo.
+- Verifica dimensiones, formato y peso final, y revisa visualmente una muestra.
+- Entrega los archivos y un resumen de los cambios.

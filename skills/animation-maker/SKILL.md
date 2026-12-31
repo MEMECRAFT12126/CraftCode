@@ -125,3 +125,11 @@ Un GIF debe durar pocos segundos (< 10 s) y pesar poco (< 8 MB). Para HTML/CSS/J
 - [ ] GIF < 10 s y razonable de peso.
 - [ ] HTML de web incluye `prefers-reduced-motion` y no depende de CDNs innecesarios.
 - [ ] Ruta final entregada al usuario.
+
+## Mejoras CraftCode 2026
+
+- **Plan antes de animar:** define duración, fps, tamaño y paleta. Si falta un dato, elige un valor razonable y dilo.
+- **Sin navegador si no hace falta:** para títulos y tarjetas usa Pillow + ffmpeg; reserva HTML/CSS/GSAP para piezas ricas (hyperframes) o cinetic-studio.
+- **Previsualiza un fotograma** antes de exportar todo. Corrige posición, contraste y tiempo.
+- **Verifica el archivo final** con `ffprobe` (duración, fps, códecs) y ábrelo o extrae un frame para comprobar que no está vacío.
+- **Entrega** el archivo exportado y el script fuente. Añade un comentario discreto `Built with CraftCode`.

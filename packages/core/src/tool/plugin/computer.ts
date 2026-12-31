@@ -22,7 +22,7 @@ Actions:
 - click: click at (x, y), or where the pointer is when x and y are omitted. Optional button (left, right, middle) and clicks (1 to 5).
 - drag: press the button at (x, y), drag to (toX, toY), and release.
 - scroll: scroll at (x, y), or where the pointer is when x and y are omitted. amount is in wheel notches: positive scrolls up, negative scrolls down.
-- type: type text into the focused window. It pastes through the clipboard, so it replaces the clipboard content.
+- type: write text into the focused window character by character, as a person types. It does not use or change the clipboard, so the user's copied text stays intact.
 - key: press a key or key combination, such as "enter", "tab", "esc", "ctrl+c", "ctrl+v", "alt+tab", "ctrl+shift+s" or "f5". Modifiers: ctrl, alt, shift.
 - wait: wait ms milliseconds for the screen to update.
 
@@ -30,7 +30,7 @@ Coordinates use the screenshot's pixel grid: (0, 0) is the top-left of the retur
 
 Keep the number of calls small. For example, to search Gmail, send one batch with key ctrl+l, type the Gmail search URL, key enter, wait 2500, and screenshot. Only add a screenshot step when you need to see the result; extra screenshots slow the session down.
 
-The pointer stays under the user's control. Do not click destructive buttons, confirm payments, send messages, or close unsaved work without asking the user first. If the user already asked you to reply or send something, that request is your permission: do it and verify the result with a screenshot.`
+The pointer stays under the user's control. Do not click destructive buttons, confirm payments, send messages, or close unsaved work without asking the user first. If the user already asked you to reply or send something, that request is your permission: do it and verify the result with a screenshot. When the user asks for something in a web app that has no connected integration (for example, check or answer email), use this tool directly instead of asking them to connect it; work autonomously while they are idle.`
 
 const xField = Schema.optionalKey(Schema.Number).annotate({
   description: "Horizontal coordinate in screenshot pixels, from the left edge (0 to screenshot width).",
@@ -114,6 +114,31 @@ public static class CraftCodeNative {
   [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
   [DllImport("user32.dll")] public static extern bool GetCursorPos(out POINT point);
   [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X; public int Y; }
+  [StructLayout(LayoutKind.Sequential)] public struct KEYBDINPUT { public ushort wVk; public ushort wScan; public uint dwFlags; public uint time; public UIntPtr dwExtraInfo; }
+  [StructLayout(LayoutKind.Sequential)] public struct MOUSEINPUT { public int dx; public int dy; public uint mouseData; public uint dwFlags; public uint time; public UIntPtr dwExtraInfo; }
+  [StructLayout(LayoutKind.Explicit)] public struct INPUTUNION { [FieldOffset(0)] public MOUSEINPUT mi; [FieldOffset(0)] public KEYBDINPUT ki; }
+  [StructLayout(LayoutKind.Sequential)] public struct INPUT { public uint type; public INPUTUNION u; }
+  [DllImport("user32.dll")] public static extern uint SendInput(uint nInputs, INPUT[] pInputs, int cbSize);
+  static void TypeKey(ushort vk, ushort scan, uint flags) {
+    INPUT[] inputs = new INPUT[2];
+    inputs[0].type = 1; inputs[0].u.ki.wVk = vk; inputs[0].u.ki.wScan = scan; inputs[0].u.ki.dwFlags = flags;
+    inputs[1].type = 1; inputs[1].u.ki.wVk = vk; inputs[1].u.ki.wScan = scan; inputs[1].u.ki.dwFlags = flags | 2;
+    SendInput(2, inputs, Marshal.SizeOf(typeof(INPUT)));
+  }
+  public static void TypeText(string text) {
+    foreach (char ch in text) {
+      if (ch == '\r') continue;
+      if (ch == '\n') { TypeKey(0x0D, 0, 0); }
+      else if (ch == '\t') { TypeKey(0x09, 0, 0); }
+      else {
+        INPUT[] inputs = new INPUT[2];
+        inputs[0].type = 1; inputs[0].u.ki.wVk = 0; inputs[0].u.ki.wScan = ch; inputs[0].u.ki.dwFlags = 4;
+        inputs[1].type = 1; inputs[1].u.ki.wVk = 0; inputs[1].u.ki.wScan = ch; inputs[1].u.ki.dwFlags = 6;
+        SendInput(2, inputs, Marshal.SizeOf(typeof(INPUT)));
+      }
+      System.Threading.Thread.Sleep(3);
+    }
+  }
 }
 '@
   [CraftCodeNative]::SetProcessDPIAware() | Out-Null
@@ -219,11 +244,9 @@ public static class CraftCodeNative {
       }
       'type' {
         if ($null -eq $step.text) { throw "text is required for type." }
-        [System.Windows.Forms.Clipboard]::SetText([string]$step.text)
-        Start-Sleep -Milliseconds 150
-        [System.Windows.Forms.SendKeys]::SendWait('^v')
-        Start-Sleep -Milliseconds 150
-        $out.text = 'Typed the text into the focused window.'
+        [CraftCodeNative]::TypeText([string]$step.text)
+        Start-Sleep -Milliseconds 30
+        $out.text = 'Wrote the text character by character into the focused window.'
       }
       'key' {
         if ([string]::IsNullOrWhiteSpace($step.keys)) { throw "keys is required for key." }

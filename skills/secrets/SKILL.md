@@ -28,3 +28,11 @@ Los secretos que el usuario guarda en **Configuración → Secretos** se escribe
 3. La salida del comando se muestra con los valores sustituidos por `[REDACTED]`; aun así, no pidas al usuario que pegue el valor en el chat.
 4. Si falta un secreto o el archivo no existe, pide al usuario que lo guarde en **Configuración → Secretos** para ese proyecto. No inventes valores ni los busques en otros sitios.
 5. En Windows, `--shell` usa sintaxis de bash (`$NOMBRE`); el script elige `bash` si está instalado. Sin `--shell`, el comando se ejecuta directamente con las variables ya puestas en el entorno.
+
+## Mejoras CraftCode 2026
+
+- **Nunca muestres el valor** de un secreto en el chat ni en la salida de un comando. Pásalo como variable de entorno y redacta la salida.
+- Si falta un secreto, pide al usuario que lo guarde en **Configuración → Secretos** para el proyecto correcto.
+- El archivo `.craftcode/secrets.json` no debe subirse a git; comprueba que `.craftcode/.gitignore` lo incluye.
+- No escribas secretos en archivos del proyecto ni en logs.
+- La pantalla de Secretos ahora agrupa los secretos en tarjetas con proyecto, estado y acciones de mostrar, copiar y eliminar.

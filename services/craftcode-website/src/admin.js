@@ -169,23 +169,29 @@ async function loadStats() {
   statsHost.innerHTML = '<p class="admin-muted">Cargando contadores…</p>'
   try {
     const stats = await api("/admin/stats")
+    const downloadSeries = stats?.downloads?.series ?? []
+    const usageRaw = stats?.usage?.series ?? []
+    const downloads14 = downloadSeries.reduce((sum, item) => sum + Number(item.count ?? 0), 0)
+    const usage14 = usageRaw.reduce((sum, item) => sum + Number(item.seconds ?? 0), 0)
     const cards = [
-      ["Usuarios totales", formatNumber(stats?.users?.total)],
-      ["Nuevos hoy", formatNumber(stats?.users?.today)],
-      ["Activos hoy", formatNumber(stats?.active_today)],
-      ["Descargas totales", formatNumber(stats?.downloads?.total)],
-      ["Descargas hoy", formatNumber(stats?.downloads?.today)],
-      ["Uso hoy", formatHours(stats?.usage_seconds_today)],
-      ["Cuentas Pro", formatNumber(stats?.premium_accounts)],
-      ["Promociones pendientes", formatNumber(stats?.promotions?.pending)],
-      ["Sesiones activas", formatNumber(stats?.active_sessions)],
-      ["Dispositivos", formatNumber(stats?.devices_total)],
-      ["Avisos enviados", formatNumber(stats?.announcements_total)],
+      ["Usuarios totales", formatNumber(stats?.users?.total), "blue"],
+      ["Nuevos hoy", formatNumber(stats?.users?.today), "green"],
+      ["Activos hoy", formatNumber(stats?.active_today), "green"],
+      ["Descargas totales", formatNumber(stats?.downloads?.total), "blue"],
+      ["Descargas (14 días)", formatNumber(downloads14), "violet"],
+      ["Descargas hoy", formatNumber(stats?.downloads?.today), "violet"],
+      ["Uso total (14 días)", formatHours(usage14), "violet"],
+      ["Uso hoy", formatHours(stats?.usage_seconds_today), "blue"],
+      ["Cuentas Pro", formatNumber(stats?.premium_accounts), "amber"],
+      ["Promociones pendientes", formatNumber(stats?.promotions?.pending), "amber"],
+      ["Sesiones activas", formatNumber(stats?.active_sessions), "green"],
+      ["Dispositivos", formatNumber(stats?.devices_total), "blue"],
+      ["Avisos enviados", formatNumber(stats?.announcements_total), "pink"],
     ]
     statsHost.innerHTML = cards
-      .map(([label, value]) => `<div class="admin-stat"><span>${esc(label)}</span><strong>${esc(value)}</strong></div>`)
+      .map(([label, value, tone]) => `<div class="admin-stat" data-tone="${esc(tone)}"><span>${esc(label)}</span><strong>${esc(value)}</strong></div>`)
       .join("")
-    renderSeries(stats?.downloads?.series ?? [])
+    renderSeries(downloadSeries)
     const usage = (stats?.usage?.series ?? []).map((item) => ({
       day: item.day,
       count: Math.round((Number(item.seconds ?? 0) / 3600) * 10) / 10,

@@ -138,3 +138,11 @@ ffmpeg -i out.mp3 -af volumedetect -f null - 2>&1 | grep -E "mean_volume|max_vol
 - [ ] Volumen razonable (sin clipping) si se normalizó o mezcló.
 - [ ] Si se pidió TTS, el audio de voz está presente y se entiende.
 - [ ] Se indica la ruta final en la respuesta.
+
+## Mejoras CraftCode 2026
+
+- **Inspecciona primero** con `ffprobe`: formato, duración, canales y frecuencia de muestreo.
+- **Una sola pasada de ffmpeg** cuando sea posible: encadena filtros (`atrim`, `loudnorm`, `afade`, `silenceremove`, `acrossfade`) en vez de re-codificar varias veces.
+- **Normaliza con cuidado:** usa `loudnorm=I=-16:TP=-1.5:LRA=11` para voz/podcast y comprueba que no recorta.
+- **Verifica la salida** con `ffprobe` y revisa el volumen (`volumedetect`). Conserva el original salvo que el usuario pida sobrescribir.
+- **Entrega** el archivo final con su duración, formato y qué se hizo.

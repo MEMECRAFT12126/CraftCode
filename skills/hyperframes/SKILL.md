@@ -167,3 +167,11 @@ Usa subcomposiciones: `data-composition-src="compositions/otra.html"` o timeline
 - [ ] MP4/WebM/GIF final existe y `ffprobe` confirma duración, resolución, fps y audio si aplica.
 - [ ] Si es overlay, transparencia verificada.
 - [ ] Ruta final entregada y proyecto editable conservado.
+
+## Mejoras CraftCode 2026
+
+- Ejecuta `check` antes de renderizar y corrige cualquier error.
+- Usa `snapshot` para revisar 2–3 momentos clave antes del render completo.
+- Renderiza con la resolución y fps pedidos; verifica el MP4 con `ffprobe`.
+- Si la pieza se integra en una edición mayor, exporta con fondo transparente (WebM/ProRes) si la plantilla lo permite.
+- Entrega el vídeo y el proyecto fuente.

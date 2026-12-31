@@ -37,7 +37,6 @@ import { makeEventListener } from "@solid-primitives/event-listener"
 import { createMediaQuery } from "@solid-primitives/media"
 import { readSessionTabsRemovedDetail, SESSION_TABS_REMOVED_EVENT } from "@/shell/titlebar/session-events"
 import { useGlobal } from "@/runtime/server/runtime"
-import { useNewChat } from "@/chat/start"
 import { ServerConnection, useServers } from "@/runtime/server/registry"
 import { tabKey, useTabs, type Tab } from "@/shell/tabs/tabs"
 import type { ComposerState } from "@/composer/persistence"
@@ -517,42 +516,6 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
               </Show>
             )
 
-            const newChat = useNewChat()
-
-            const chatButton = (vertical = false) => {
-              const label = language.t("chat.title")
-              // Chat always starts a fresh conversation in its own /chat screen and menu.
-              const openChat = () => newChat()
-
-              return (
-                <Show
-                  when={vertical}
-                  fallback={
-                    <Tooltip placement="bottom" value={label} class="shrink-0">
-                      <button
-                        type="button"
-                        data-action="titlebar-chat"
-                        aria-label={label}
-                        class="flex h-7 shrink-0 items-center gap-1.5 rounded-[6px] px-2 text-[12px] leading-4 font-[500] text-v2-text-text-muted hover:bg-v2-background-bg-layer-02 hover:text-v2-text-text-base focus-visible:-outline-offset-2"
-                        onClick={openChat}
-                      >
-                        <Icon name="comment" />
-                        <span>{label}</span>
-                      </button>
-                    </Tooltip>
-                  }
-                >
-                  <SidebarAction
-                    action="vertical-tabs-chat"
-                    icon="comment"
-                    label={label}
-                    keybind={[]}
-                    onClick={openChat}
-                  />
-                </Show>
-              )
-            }
-
             command.register("titlebar-home", () => [
               {
                 id: "home.toggle",
@@ -870,7 +833,6 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
                             {homeButton()}
                             <Show when={!settings.appearance.navigationPrototype()}>{searchButton()}</Show>
                             {automationsButton()}
-                            {chatButton()}
                             <Show when={platform.version}>
                               <span
                                 data-slot="titlebar-version"
@@ -1123,7 +1085,6 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
                                             <>
                                               {searchButton(true)}
                                               {automationsButton(true)}
-                                              {chatButton(true)}
                                               <Show when={projectNavigation()} fallback={newSessionButton()}>
                                                 {settingsButton()}
                                               </Show>
@@ -1132,7 +1093,6 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
                                         >
                                           {homeButton(true)}
                                           {automationsButton(true)}
-                                              {chatButton(true)}
                                           {settingsButton()}
                                         </Show>
                                       </div>
@@ -1155,7 +1115,6 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
                                                 <>
                                                   {homeButton(true)}
                                                   {automationsButton(true)}
-                                              {chatButton(true)}
                                                   {settingsButton()}
                                                 </>
                                               }
