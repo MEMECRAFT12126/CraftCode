@@ -74,6 +74,7 @@ export const DialogConnectProvider: Component<{
   const external = props.controller ?? fallback
   const language = useLanguage()
   const dialog = useDialog()
+
   // The dialog renders through the app-level DialogProvider, which can sit outside the router. Reading
   // the route params must never throw there, or opening any connect dialog closes the whole app.
   const params = (() => {

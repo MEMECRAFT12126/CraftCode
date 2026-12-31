@@ -10,7 +10,7 @@ import { extensionResource } from "./profile/extension-api/resource"
 import { Browser } from "@opencode/plugin-browser/rpc"
 import electron, { type BrowserWindow, type WebContents } from "electron"
 import type { Protocol } from "devtools-protocol"
-import { Schema } from "effect"
+import { Match, Schema } from "effect"
 import type { Embeds } from "@opencode/plugin/gui/main"
 import { captureCoordinator, captureScale, cropPixels, FULL_PAGE_DEADLINE_MS, jpegFits, pngFits, undrawable, undrawableMessage } from "./capture"
 import { createCdp, abortError, waitFor } from "./cdp"
@@ -370,12 +370,13 @@ export function createBrowserPage(
   // not be secure"). Present a standard desktop Chrome user agent so Google and similar services accept the
   // in-app browser. The session override also covers pop-ups and child windows opened during sign-in.
   const chromeMajor = process.versions.chrome?.split(".")[0] ?? "131"
-  const chromePlatform =
-    process.platform === "darwin"
-      ? "Macintosh; Intel Mac OS X 10_15_7"
-      : process.platform === "win32"
-        ? "Windows NT 10.0; Win64; x64"
-        : "X11; Linux x86_64"
+
+  const chromePlatform = Match.value(process.platform).pipe(
+    Match.when("darwin", () => "Macintosh; Intel Mac OS X 10_15_7"),
+    Match.when("win32", () => "Windows NT 10.0; Win64; x64"),
+    Match.orElse(() => "X11; Linux x86_64"),
+  )
+
   const userAgent = `Mozilla/5.0 (${chromePlatform}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${chromeMajor}.0.0.0 Safari/537.36`
   contents.setUserAgent(userAgent)
   contents.session.setUserAgent(userAgent)
