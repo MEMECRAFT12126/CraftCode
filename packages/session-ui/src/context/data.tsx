@@ -60,6 +60,9 @@ export type ReadMediaUrlFn = (uri: string, mime: string, signal?: AbortSignal) =
 
 export type PeekMediaUrlFn = (uri: string, mime: string) => string | undefined
 
+/** Reads an image or video saved on the host at a local path into a URL the chat can show. */
+export type ReadLocalMediaFn = (path: string, signal?: AbortSignal) => Promise<string | undefined>
+
 /** A file in the result of a call in a Session, by the call's ID and the file's position in the call's content. */
 export type ToolFileInput = { sessionID: string; callID: string; index: number; mime: string }
 
@@ -86,6 +89,7 @@ export const {
     turnDiff?: TurnDiffSource
     readMedia?: ReadMediaUrlFn
     peekMedia?: PeekMediaUrlFn
+    readLocalMedia?: ReadLocalMediaFn
     toolFile?: ToolFileSource
     onNavigateToSession?: NavigateToSessionFn
     onSessionHref?: SessionHrefFn
@@ -121,6 +125,7 @@ export const {
       },
       readMedia: props.readMedia,
       peekMedia: props.peekMedia,
+      readLocalMedia: props.readLocalMedia,
       toolFile: props.toolFile,
     }
   },

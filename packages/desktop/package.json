@@ -1,7 +1,7 @@
 {
   "name": "@opencode/desktop",
   "private": true,
-  "version": "2.6.12",
+  "version": "2.6.13",
   "type": "module",
   "description": "CraftCode desktop application",
   "license": "MIT",

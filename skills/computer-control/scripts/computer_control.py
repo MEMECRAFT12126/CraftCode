@@ -224,24 +224,30 @@ def _type_key(vk: int) -> None:
 
 
 def type_text(text: str, interval: float = 0.004) -> None:
-    """Escribe letra por letra con SendInput Unicode, sin tocar el portapapeles."""
+    """Escribe el texto con SendInput Unicode en lotes, sin tocar el portapapeles."""
     require_windows()
     if text == "":
         return
+    batch: list[_INPUT] = []
     for char in text:
         if char == "\r":
             continue
         if char == "\n":
-            _type_key(0x0D)
+            vk, flags = 0x0D, 0
         elif char == "\t":
-            _type_key(0x09)
+            vk, flags = 0x09, 0
         else:
-            code = ord(char)
-            down = _INPUT(u=_INPUTUNION(ki=_KEYBDINPUT(wVk=0, wScan=code, dwFlags=0x0004, time=0, dwExtraInfo=None)), type=1)
-            up = _INPUT(u=_INPUTUNION(ki=_KEYBDINPUT(wVk=0, wScan=code, dwFlags=0x0004 | KEYEVENTF_KEYUP, time=0, dwExtraInfo=None)), type=1)
-            _send_inputs([down, up])
-        if interval > 0:
-            time.sleep(interval)
+            vk, flags = 0, 0x0004
+        scan = 0 if vk else ord(char)
+        batch.append(_INPUT(u=_INPUTUNION(ki=_KEYBDINPUT(wVk=vk, wScan=scan, dwFlags=flags, time=0, dwExtraInfo=None)), type=1))
+        batch.append(_INPUT(u=_INPUTUNION(ki=_KEYBDINPUT(wVk=vk, wScan=scan, dwFlags=flags | KEYEVENTF_KEYUP, time=0, dwExtraInfo=None)), type=1))
+        if len(batch) >= 64:
+            _send_inputs(batch)
+            batch = []
+            if interval > 0:
+                time.sleep(interval)
+    if batch:
+        _send_inputs(batch)
 
 
 def screenshot(path: str | None = None) -> str:
@@ -346,7 +352,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("type")
     p.add_argument("text", nargs="+")
-    p.add_argument("--interval", type=float, default=0.004)
+    p.add_argument("--interval", type=float, default=0.001)
 
     p = sub.add_parser("key")
     p.add_argument("combo")

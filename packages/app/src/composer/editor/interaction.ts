@@ -707,7 +707,7 @@ export function createComposerEditor(input: {
     },
     /** The image an attachment shows, whether its bytes are in the draft store or in a file at its path. */
     previewAttachment(attachment: ComposerAttachment): Promise<string | undefined> {
-      if (!attachment.mime.startsWith("image/")) return Promise.resolve(undefined)
+      if (!attachment.mime.startsWith("image/") && !attachment.mime.startsWith("video/")) return Promise.resolve(undefined)
 
       if (attachment.type === "image") return resolveBlobUrl(attachment.blob)
 

@@ -16,7 +16,7 @@ const MAX_BATCH_STEPS = 40
 export const description = `Control this computer's real mouse and keyboard, and view the screen.
 
 Actions:
-- batch: run several actions in one call, in order, and take ONE screenshot at the end (or wherever you put a screenshot step). Use this for multi-step work: type a URL, press enter, wait, then screenshot; or click search, type a query, press enter, screenshot. This is much faster than one call per action. Put steps in the steps array; each step has its own action and fields. A batch stops at the first failing step.
+- batch: run several actions in one call, in order, and take ONE screenshot at the end (or wherever you put a screenshot step). Use this for multi-step work: type a URL, press enter, wait, then screenshot; or click search, type a query, press enter, screenshot. NEVER call the tool once per click, key or scroll: every action of a sequence belongs in one batch (up to 40 steps). One screenshot at the end is enough; each screenshot is sent to the model and is what makes a session slow. A batch stops at the first failing step.
 - screenshot: capture the whole screen and return it as an image. Start with this, and take a new screenshot after actions that change what is on screen.
 - move: move the mouse pointer to (x, y).
 - click: click at (x, y), or where the pointer is when x and y are omitted. Optional button (left, right, middle) and clicks (1 to 5).
@@ -126,17 +126,25 @@ public static class CraftCodeNative {
     SendInput(2, inputs, Marshal.SizeOf(typeof(INPUT)));
   }
   public static void TypeText(string text) {
+    int count = 0;
+    foreach (char ch in text) { if (ch != (char)13) count++; }
+    if (count == 0) return;
+    INPUT[] inputs = new INPUT[count * 2];
+    int n = 0;
     foreach (char ch in text) {
-      if (ch == '\\r') continue;
-      if (ch == '\\n') { TypeKey(0x0D, 0, 0); }
-      else if (ch == '\\t') { TypeKey(0x09, 0, 0); }
-      else {
-        INPUT[] inputs = new INPUT[2];
-        inputs[0].type = 1; inputs[0].u.ki.wVk = 0; inputs[0].u.ki.wScan = ch; inputs[0].u.ki.dwFlags = 4;
-        inputs[1].type = 1; inputs[1].u.ki.wVk = 0; inputs[1].u.ki.wScan = ch; inputs[1].u.ki.dwFlags = 6;
-        SendInput(2, inputs, Marshal.SizeOf(typeof(INPUT)));
-      }
-      System.Threading.Thread.Sleep(3);
+      if (ch == (char)13) continue;
+      ushort vk = ch == (char)10 ? (ushort)0x0D : (ch == (char)9 ? (ushort)0x09 : (ushort)0);
+      ushort scan = vk == 0 ? (ushort)ch : (ushort)0;
+      uint flags = vk == 0 ? 4u : 0u;
+      inputs[n].type = 1; inputs[n].u.ki.wVk = vk; inputs[n].u.ki.wScan = scan; inputs[n].u.ki.dwFlags = flags; n++;
+      inputs[n].type = 1; inputs[n].u.ki.wVk = vk; inputs[n].u.ki.wScan = scan; inputs[n].u.ki.dwFlags = flags | 2; n++;
+    }
+    for (int offset = 0; offset < n; offset += 48) {
+      int size = Math.Min(48, n - offset);
+      INPUT[] part = new INPUT[size];
+      Array.Copy(inputs, offset, part, 0, size);
+      SendInput((uint)size, part, Marshal.SizeOf(typeof(INPUT)));
+      System.Threading.Thread.Sleep(4);
     }
   }
 }

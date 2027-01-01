@@ -11,6 +11,12 @@ const types = new Map([
   ["avif", "image/avif"],
   ["bmp", "image/bmp"],
   ["ico", "image/x-icon"],
+  ["mp4", "video/mp4"],
+  ["m4v", "video/mp4"],
+  ["webm", "video/webm"],
+  ["mov", "video/quicktime"],
+  ["ogv", "video/ogg"],
+  ["mkv", "video/x-matroska"],
 ])
 
 export async function readLocalImage(

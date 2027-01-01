@@ -47,7 +47,8 @@
       cursor: pointer;
     }
 
-    &[data-type="image"] {
+    &[data-type="image"],
+    &[data-type="video"] {
       position: relative;
       height: 88px;
       aspect-ratio: 3 / 2;
@@ -71,10 +72,16 @@
     }
   }
 
-  [data-slot="user-message-attachment-image"] {
+  [data-slot="user-message-attachment-image"],
+  [data-slot="user-message-attachment-video"] {
     width: 100%;
     height: 100%;
     object-fit: cover;
+  }
+
+  [data-slot="user-message-attachment-video"] {
+    display: block;
+    background: var(--v2-background-bg-layer-02);
   }
 
   [data-slot="user-message-attachment-icon"] {

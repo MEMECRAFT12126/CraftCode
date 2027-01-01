@@ -11,7 +11,7 @@ Controla el equipo del usuario como lo haría una persona: mira la pantalla con 
 
 1. **Mira antes de actuar y comprueba después.** Una captura al empezar y otra al terminar. No captures entre cada paso.
 2. **Escribe letra por letra.** La acción `type` usa SendInput de Windows (Unicode) y escribe carácter a carácter. **No usa el portapapeles**, así que no pisa lo que el usuario tenía copiado. Lo mismo hace `scripts/computer_control.py type`.
-3. **Agrupa con `batch`.** Una llamada al tool `computer` con `action: "batch"` ejecuta varios pasos y devuelve una sola captura al final.
+3. **Agrupa con `batch`.** Una llamada al tool `computer` con `action: "batch"` ejecuta varios pasos y devuelve una sola captura al final. Nunca hagas una llamada por clic, tecla o scroll: mete toda la secuencia en un solo `batch` y toma como máximo una captura al final.
 4. **Sé rápido:** una URL directa en vez de buscar en Google, `wait` de 2–3 s tras navegar, y como máximo 10–20 llamadas para una tarea de correo.
 5. **Si la petición ya autoriza la acción, hazla.** «Responde al último correo» es autorización para escribir y enviar. Comprueba con una captura que el mensaje salió.
 

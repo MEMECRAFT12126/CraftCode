@@ -529,7 +529,8 @@ export function CurrentUserMessageDisplay(props: {
 
             const media = createAttachmentMedia(mediaTarget)
             const name = () => file().name ?? i18n.t("ui.message.attachment.alt")
-            const image = () => file().mime.startsWith("image/")
+            const video = () => file().mime.startsWith("video/")
+            const image = () => file().mime.startsWith("image/") || video()
 
             const width = () => {
               const current = file()
@@ -549,12 +550,13 @@ export function CurrentUserMessageDisplay(props: {
                 fallback={
                   <div
                     data-slot="user-message-attachment"
-                    data-type="image"
-                    data-clickable={media.view().clickable ? "true" : undefined}
+                    data-type={video() ? "video" : "image"}
+                    data-clickable={media.view().clickable && !video() ? "true" : undefined}
                     data-placeholder={media.view().placeholder ? "true" : undefined}
                     data-width={width()}
                     data-height={height()}
                     onClick={(event) => {
+                      if (video()) return
                       const src = media.view().src
                       const origin = event.currentTarget
 
@@ -566,13 +568,29 @@ export function CurrentUserMessageDisplay(props: {
                     <Switch>
                       <Match when={media.view().src}>
                         {(src) => (
-                          <img
-                            data-slot="user-message-attachment-image"
-                            src={src()}
-                            width={width()}
-                            height={height()}
-                            alt={name()}
-                          />
+                          <Show
+                            when={!video()}
+                            fallback={
+                              <video
+                                data-slot="user-message-attachment-video"
+                                src={src()}
+                                width={width()}
+                                height={height()}
+                                controls
+                                muted
+                                playsinline
+                                preload="metadata"
+                              />
+                            }
+                          >
+                            <img
+                              data-slot="user-message-attachment-image"
+                              src={src()}
+                              width={width()}
+                              height={height()}
+                              alt={name()}
+                            />
+                          </Show>
                         )}
                       </Match>
                       <Match when={media.view().status === "failed"}>

@@ -52,6 +52,31 @@ export function SessionUIProvider(
     return (path, signal) => readLocalImage(serverSDK.api, dir, path, signal)
   })
 
+  const localMediaUrls = new Map<string, string>()
+
+  const readLocalMedia = (path: string, signal?: AbortSignal) => {
+    const controller = signal ?? new AbortController().signal
+
+    return readLocalImage(serverSDK.api, directory(), path, controller).then((blob) => {
+      if (!blob) return undefined
+
+      const key = `${blob.type}:${blob.size}:${path}`
+      const existing = localMediaUrls.get(key)
+
+      if (existing) return existing
+
+      const url = URL.createObjectURL(blob)
+      localMediaUrls.set(key, url)
+
+      return url
+    })
+  }
+
+  onCleanup(() => {
+    localMediaUrls.forEach((url) => URL.revokeObjectURL(url))
+    localMediaUrls.clear()
+  })
+
   const href = (sessionID: string) => sessionHref(props.server, sessionID)
 
   // The store keeps tool-result files without their bytes (`omitToolFileData`), so a tile reads its file again from
@@ -268,6 +293,7 @@ export function SessionUIProvider(
         shellOutput={(input) => serverSDK.api.shell.output(input)}
         readMedia={(uri, mime, signal) => serverSDK.media.load(uri, mime, signal)}
         peekMedia={(uri, mime) => serverSDK.media.peek(uri, mime)}
+        readLocalMedia={readLocalMedia}
         toolFile={toolFile}
         turnDiff={turnDiff()}
         onNavigateToSession={navigateToSession}

@@ -375,6 +375,15 @@ const imageExtensions = new Map([
   ["webp", "image/webp"],
 ])
 
+const videoExtensions = new Map([
+  ["mp4", "video/mp4"],
+  ["m4v", "video/mp4"],
+  ["webm", "video/webm"],
+  ["mov", "video/quicktime"],
+  ["ogv", "video/ogg"],
+  ["mkv", "video/x-matroska"],
+])
+
 const textMimes = new Set([
   "application/json",
   "application/ld+json",
@@ -393,7 +402,9 @@ async function attachmentMime(file: File) {
   if (imageMimes.has(type) || type === "application/pdf") return type
   const index = file.name.lastIndexOf(".")
   const suffix = index === -1 ? "" : file.name.slice(index + 1).toLowerCase()
-  const fallback = imageExtensions.get(suffix) ?? (suffix === "pdf" ? "application/pdf" : undefined)
+
+  const fallback =
+    imageExtensions.get(suffix) ?? videoExtensions.get(suffix) ?? (suffix === "pdf" ? "application/pdf" : undefined)
 
   if ((!type || type === "application/octet-stream") && fallback) return fallback
 

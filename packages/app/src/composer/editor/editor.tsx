@@ -1823,7 +1823,8 @@ function ComposerAttachments(props: {
           </For>
           <For each={props.attachments}>
             {(attachment) => {
-              const image = attachment.mime.startsWith("image/")
+              const video = attachment.mime.startsWith("video/")
+              const image = attachment.mime.startsWith("image/") || video
               // Restored drafts and history carry image ids only, and path attachments carry no bytes; both load when shown.
               const [url] = createResource(() => image && attachment, props.preview)
               // Read state rather than the resource so loading never suspends; the route boundary would detach the screen and drop editor focus.
@@ -1874,24 +1875,37 @@ function ComposerAttachments(props: {
                     >
                       <Show when={src()} fallback={<div class="w-[78px] h-[52px]" />}>
                         {(value) => (
-                          <img
-                            src={value()}
-                            alt={attachment.filename}
-                            class="w-[78px] h-[52px] rounded-[6px] object-cover"
-                            onMouseDown={(event) => {
-                              if (event.altKey) event.preventDefault()
-                            }}
-                            onClick={(event) => {
-                              if (event.altKey && !event.metaKey && !event.ctrlKey && !event.shiftKey) {
-                                event.preventDefault()
-                                props.onAttachmentMention?.(attachment)
+                          <Show
+                            when={!video}
+                            fallback={
+                              <video
+                                src={`${value()}#t=0.1`}
+                                muted
+                                playsinline
+                                preload="metadata"
+                                class="w-[78px] h-[52px] rounded-[6px] object-cover pointer-events-none"
+                              />
+                            }
+                          >
+                            <img
+                              src={value()}
+                              alt={attachment.filename}
+                              class="w-[78px] h-[52px] rounded-[6px] object-cover"
+                              onMouseDown={(event) => {
+                                if (event.altKey) event.preventDefault()
+                              }}
+                              onClick={(event) => {
+                                if (event.altKey && !event.metaKey && !event.ctrlKey && !event.shiftKey) {
+                                  event.preventDefault()
+                                  props.onAttachmentMention?.(attachment)
 
-                                return
-                              }
+                                  return
+                                }
 
-                              props.onAttachmentClick?.(attachment, event.currentTarget)
-                            }}
-                          />
+                                props.onAttachmentClick?.(attachment, event.currentTarget)
+                              }}
+                            />
+                          </Show>
                         )}
                       </Show>
                       <div

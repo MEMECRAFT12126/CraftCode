@@ -524,6 +524,7 @@ export function createComposerModel(adapter: ComposerAdapter, options?: { queue?
       if (item.type === "file" && item.commentID) comments.remove(item.path, item.commentID)
     },
     openAttachment(attachment, origin) {
+      if (attachment.mime.startsWith("video/")) return
       void controller.previewAttachment(attachment).then((src) => {
         if (src) dialog.show(() => createComponent(ImagePreview, { src, alt: attachment.filename, origin }))
       })

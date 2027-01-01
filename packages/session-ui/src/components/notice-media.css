@@ -1,0 +1,25 @@
+[data-component="notice-media"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 0 2px;
+}
+
+[data-component="notice-media"] img,
+[data-component="notice-media"] video {
+  display: block;
+  max-width: min(100%, 420px);
+  max-height: 320px;
+  border-radius: 8px;
+  background: var(--v2-background-bg-layer-02);
+  box-shadow: inset 0 0 0 0.5px var(--v2-border-border-base);
+}
+
+[data-component="notice-media"] img {
+  object-fit: contain;
+}
+
+[data-component="notice-media"] video {
+  object-fit: contain;
+  cursor: pointer;
+}

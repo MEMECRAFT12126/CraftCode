@@ -28,6 +28,7 @@ import { springStyle } from "@opencode/ui/motion/solid"
 import { Dynamic } from "solid-js/web"
 import type { SessionUserActions, SessionUserAttachmentReference, SessionUserComment } from "../actions"
 import { useData } from "../context"
+import { NoticeMedia } from "../components/notice-media"
 import { useSources } from "../context/sources"
 import { turnSources } from "../sources/sources"
 import { TimelineSeparator } from "../components/timeline-separator"
@@ -950,7 +951,8 @@ export function createSessionTimelineRowRenderer(input: {
                     <Show
                       when={content().items?.length}
                       fallback={
-                        <Dynamic
+                        <>
+                          <Dynamic
                           component={href() ? "a" : "div"}
                           data-slot="session-timeline-notice"
                           data-outcome={content().outcome}
@@ -986,7 +988,9 @@ export function createSessionTimelineRowRenderer(input: {
                               </span>
                             )}
                           </Show>
-                        </Dynamic>
+                          </Dynamic>
+                          <NoticeMedia message={message()} />
+                        </>
                       }
                     >
                       <div data-slot="session-timeline-notice" class={`w-full py-1 ${inset()}`}>
