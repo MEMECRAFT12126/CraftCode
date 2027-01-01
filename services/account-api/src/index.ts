@@ -3,6 +3,23 @@ import { hashPassword, passwordProblem, verifyPassword } from "./password"
 import { generateToken, hashToken } from "./token"
 import { handleOAuthStart, handleOAuthCallback, handleOAuthConfirm, listProviders, oauthLinkUrl } from "./oauth"
 import { computeStreak, todayIn, type Streak } from "./streak"
+import {
+  adminCreateReseller,
+  adminDeactivateReseller,
+  adminListResellers,
+  adminUpdateReseller,
+  redeemLicense,
+  resellerCreateLicenses,
+  resellerCreateUser,
+  resellerDeleteOwnedLicense,
+  resellerListLicenses,
+  resellerListUsers,
+  resellerLogin,
+  resellerLogout,
+  resellerMe,
+  resellerUpdateLicense,
+  resellerUpdateUser,
+} from "./reseller"
 
 export interface Env {
   readonly DB: D1Database
@@ -290,7 +307,9 @@ function maintenanceExempt(path: string): boolean {
     path === "/downloads" ||
     path.startsWith("/auth/") ||
     path.startsWith("/admin/") ||
-    path.startsWith("/bot/")
+    path.startsWith("/bot/") ||
+    path.startsWith("/reseller/") ||
+    path.startsWith("/licenses/")
   )
 }
 
@@ -1654,6 +1673,57 @@ async function route(request: Request, url: URL, env: Env): Promise<Response> {
     const user = await sessionUser(env, request)
     if (user === null) return fail(401, "unauthorized")
     return await adminSetAccountPlan(env, user, decodeURIComponent(adminAccountMatch[1] ?? ""), request)
+  }
+
+  if (path === "/admin/resellers" && method === "GET") {
+    const user = await sessionUser(env, request)
+    if (user === null) return fail(401, "unauthorized")
+    return await adminListResellers(env, isAdmin(user, env))
+  }
+  if (path === "/admin/resellers" && method === "POST") {
+    const user = await sessionUser(env, request)
+    if (user === null) return fail(401, "unauthorized")
+    return await adminCreateReseller(env, isAdmin(user, env), user.id, request)
+  }
+  const adminResellerMatch = /^\/admin\/resellers\/([^/]+)$/.exec(path)
+  if (adminResellerMatch !== null && (method === "PATCH" || method === "DELETE")) {
+    const user = await sessionUser(env, request)
+    if (user === null) return fail(401, "unauthorized")
+    const resellerId = decodeURIComponent(adminResellerMatch[1] ?? "")
+    if (method === "PATCH") return await adminUpdateReseller(env, isAdmin(user, env), resellerId, request)
+    return await adminDeactivateReseller(env, isAdmin(user, env), resellerId)
+  }
+
+  if (path === "/reseller/login" && method === "POST") return await resellerLogin(env, request)
+  if (path === "/reseller/logout" && method === "POST") return await resellerLogout(env, request)
+  if (path === "/reseller/me" && method === "GET") return await resellerMe(env, request)
+  if (path === "/reseller/licenses" && method === "GET") return await resellerListLicenses(env, request)
+  if (path === "/reseller/licenses" && method === "POST") {
+    await ensureAccountTables(env)
+    return await resellerCreateLicenses(env, request)
+  }
+  const resellerLicenseMatch = /^\/reseller\/licenses\/([^/]+)$/.exec(path)
+  if (resellerLicenseMatch !== null && method === "PATCH") {
+    return await resellerUpdateLicense(env, decodeURIComponent(resellerLicenseMatch[1] ?? ""), request)
+  }
+  if (resellerLicenseMatch !== null && method === "DELETE") {
+    return await resellerDeleteOwnedLicense(env, request, decodeURIComponent(resellerLicenseMatch[1] ?? ""))
+  }
+  if (path === "/reseller/users" && method === "GET") return await resellerListUsers(env, request)
+  if (path === "/reseller/users" && method === "POST") {
+    await ensureAccountTables(env)
+    return await resellerCreateUser(env, request)
+  }
+  const resellerUserMatch = /^\/reseller\/users\/([^/]+)$/.exec(path)
+  if (resellerUserMatch !== null && method === "PATCH") {
+    await ensureAccountTables(env)
+    return await resellerUpdateUser(env, request, decodeURIComponent(resellerUserMatch[1] ?? ""))
+  }
+  if (path === "/licenses/redeem" && method === "POST") {
+    const user = await sessionUser(env, request)
+    if (user === null) return fail(401, "unauthorized")
+    await ensureAccountTables(env)
+    return await redeemLicense(env, user, request)
   }
 
   if (path === "/leaderboard" && method === "GET") return await readLeaderboard(env)

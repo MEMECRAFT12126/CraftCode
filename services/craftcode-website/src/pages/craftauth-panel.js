@@ -1,6 +1,8 @@
 // CraftAuth Panel: web propia del panel de CraftAuth. Usa la API real de CraftAuth
 // y comparte la sesión (localStorage "craftauth_session") con la web de SDKs.
 
+import "../site.js"
+
 const API = (
   typeof __CRAFTAUTH_API_URL__ === "string" ? __CRAFTAUTH_API_URL__ : "https://craftauth-api-production.bddjf00.workers.dev"
 ).replace(/\/+$/, "")
@@ -29,6 +31,7 @@ const ERROR_MESSAGES = {
   invalid_api_key: "La clave del proyecto no es válida.",
   project_not_found: "El proyecto ya no existe.",
   license_not_found: "La licencia no existe.",
+  invalid_category: "La clasificación de licencia no es válida.",
   user_not_found: "El usuario no existe.",
   user_banned: "El usuario está bloqueado.",
   activation_limit: "La licencia alcanzó su límite de activaciones.",
@@ -46,11 +49,28 @@ const state = {
   route: "resumen",
   authMode: "login",
   licenseFilter: "todas",
+  licenseCategory: "todas",
   licenseSearch: "",
   userSearch: "",
   snippet: "curl",
   ping: null,
   notice: null,
+}
+
+const LICENSE_CATEGORY_LABELS = {
+  standard: "Estándar",
+  trial: "Prueba",
+  pro: "Pro",
+  enterprise: "Empresa",
+  lifetime: "De por vida",
+  subscription: "Suscripción",
+  education: "Educación",
+  internal: "Interno",
+  beta: "Beta",
+}
+
+function categoryLabel(category) {
+  return LICENSE_CATEGORY_LABELS[category] ?? category ?? "Estándar"
 }
 
 function $(selector) {
@@ -679,6 +699,7 @@ function initDialogs() {
     if (!state.project) return
     setFormError("license-error", "")
     const plan = String(licenseForm.elements.plan.value || "standard")
+    const category = String(licenseForm.elements.category.value || "standard")
     const maxActivations = Number(licenseForm.elements.max_activations.value)
     const count = Number(licenseForm.elements.count.value)
     const expiresRaw = String(licenseForm.elements.expires_at.value ?? "").trim()
@@ -691,7 +712,7 @@ function initDialogs() {
       setFormError("license-error", ERROR_MESSAGES.invalid_count)
       return
     }
-    const payload = { plan, max_activations: maxActivations, count }
+    const payload = { plan, category, max_activations: maxActivations, count }
     if (expiresRaw) {
       const expiresMs = new Date(`${expiresRaw}T23:59:59`).getTime()
       if (!Number.isFinite(expiresMs)) {
@@ -708,6 +729,7 @@ function initDialogs() {
       $("#dlg-license")?.close()
       state.notice = { type: "licenses", keys }
       state.licenseFilter = "todas"
+      state.licenseCategory = "todas"
       state.licenseSearch = ""
       await refreshData()
       toast(keys.length === 1 ? "Licencia creada" : `${keys.length} licencias creadas`)
@@ -1093,8 +1115,17 @@ function filteredLicenses() {
   const query = state.licenseSearch.trim().toLowerCase()
   return state.licenses.filter((license) => {
     if (state.licenseFilter !== "todas" && licenseState(license) !== state.licenseFilter) return false
+    if (state.licenseCategory !== "todas" && (license.category ?? "standard") !== state.licenseCategory) return false
     if (!query) return true
-    return [license.key, license.plan, planLabel(license.plan), license.note ?? "", licenseStateLabel(license)]
+    return [
+      license.key,
+      license.plan,
+      planLabel(license.plan),
+      license.category ?? "standard",
+      categoryLabel(license.category),
+      license.note ?? "",
+      licenseStateLabel(license),
+    ]
       .join(" ")
       .toLowerCase()
       .includes(query)
@@ -1105,7 +1136,7 @@ function licenseRowsHtml() {
   const rows = filteredLicenses()
   if (rows.length === 0) {
     const message = state.licenses.length === 0 ? "Este proyecto todavía no tiene licencias. Crea la primera." : "No hay licencias con ese filtro o búsqueda."
-    return `<tr><td colspan="7" class="cp-muted">${message}</td></tr>`
+    return `<tr><td colspan="8" class="cp-muted">${message}</td></tr>`
   }
   return rows
     .map((license) => {
@@ -1115,6 +1146,7 @@ function licenseRowsHtml() {
       return `<tr>
         <td><code class="cp-code">${esc(license.key)}</code></td>
         <td><span class="cp-pill" style="--s:var(--v)">${esc(planLabel(license.plan))}</span></td>
+        <td><span class="cp-pill" style="--s:var(--ok)">${esc(categoryLabel(license.category))}</span></td>
         <td><span class="cp-pill" style="--s:${licenseStatusColor(license)}">${licenseStateLabel(license)}</span></td>
         <td>${license.activations} / ${max}<div class="cp-bar"><i style="width:${width}%"></i></div></td>
         <td>${license.expires_at ? esc(formatDate(license.expires_at)) : "Nunca"}</td>
@@ -1173,7 +1205,13 @@ function renderLicenciasView() {
     <span id="lic-visible-count" class="cp-muted">${filteredLicenses().length} de ${plural(all.length, "licencia", "licencias")}</span>
   </div>
   <div class="cp-toolbar">
-    <input id="lic-search" class="cp-search" type="search" placeholder="Buscar clave, plan o nota…" aria-label="Buscar licencias" value="${esc(state.licenseSearch)}" />
+    <input id="lic-search" class="cp-search" type="search" placeholder="Buscar clave, plan, categoría o nota…" aria-label="Buscar licencias" value="${esc(state.licenseSearch)}" />
+    <select id="lic-category-filter" class="cp-search" aria-label="Filtrar licencias por categoría">
+      <option value="todas" ${state.licenseCategory === "todas" ? "selected" : ""}>Todas las categorías</option>
+      ${Object.entries(LICENSE_CATEGORY_LABELS)
+        .map(([value, label]) => `<option value="${value}" ${state.licenseCategory === value ? "selected" : ""}>${label}</option>`)
+        .join("")}
+    </select>
     <div class="cp-chips" role="group" aria-label="Filtrar licencias por estado">
       ${[["todas", "Todas"], ["activa", "Activas"], ["caducada", "Caducadas"], ["revocada", "Revocadas"]]
         .map(([value, label]) => `<button class="cp-chip ${state.licenseFilter === value ? "is-active" : ""}" type="button" data-license-filter="${value}">${label}</button>`)
@@ -1183,7 +1221,7 @@ function renderLicenciasView() {
   <div class="cp-card cp-table-wrap cp-card--scroll">
     <div class="cp-table-scroll">
       <table class="cp-table">
-        <thead><tr><th>Clave</th><th>Plan</th><th>Estado</th><th>Activaciones</th><th>Caduca</th><th>Nota</th><th>Acciones</th></tr></thead>
+        <thead><tr><th>Clave</th><th>Plan</th><th>Categoría</th><th>Estado</th><th>Activaciones</th><th>Caduca</th><th>Nota</th><th>Acciones</th></tr></thead>
         <tbody id="lic-rows">${licenseRowsHtml()}</tbody>
       </table>
     </div>
@@ -1464,10 +1502,50 @@ function renderSdkView() {
       add: "Copia craftauth.py a tu proyecto e impórtalo con from craftauth import CraftAuth.",
       snippet: `from craftauth import CraftAuth\n\nauth = CraftAuth(\n  api_key="${key}",\n)`,
     },
+    {
+      lang: "PHP",
+      color: "#8993be",
+      name: "CraftAuth.php",
+      file: "/sdk/craftauth/php/CraftAuth.php",
+      example: "/sdk/craftauth/php/example.php",
+      desc: "PHP 8.0 o posterior con la extensión curl. Un solo archivo, sin Composer.",
+      add: "Copia CraftAuth.php a tu proyecto, inclúyelo con require_once y usa use CraftAuth\\CraftAuth;.",
+      snippet: `require_once "CraftAuth.php";\n\n$auth = new \\CraftAuth\\CraftAuth(\n  "${key}");`,
+    },
+    {
+      lang: "Go",
+      color: "#00add8",
+      name: "craftauth.go",
+      file: "/sdk/craftauth/go/craftauth.go",
+      example: "/sdk/craftauth/go/example.go",
+      desc: "Go 1.18 o posterior. Solo biblioteca estándar, sin dependencias.",
+      add: "Copia craftauth.go a la carpeta del paquete craftauth y usa craftauth.New(\"${key}\").",
+      snippet: `import craftauth "craftauth"\n\nauth := craftauth.New(\n  "${key}")`,
+    },
+    {
+      lang: "Java",
+      color: "#f89820",
+      name: "CraftAuth.java",
+      file: "/sdk/craftauth/java/CraftAuth.java",
+      example: "/sdk/craftauth/java/Example.java",
+      desc: "Java 11 o posterior con java.net.http. Sin librerías externas.",
+      add: "Copia CraftAuth.java a tu proyecto y crea new CraftAuth(\"${key}\").",
+      snippet: `CraftAuth auth = new CraftAuth(\n  "${key}");`,
+    },
+    {
+      lang: "Ruby",
+      color: "#cc342d",
+      name: "craftauth.rb",
+      file: "/sdk/craftauth/ruby/craftauth.rb",
+      example: "/sdk/craftauth/ruby/example.rb",
+      desc: "Ruby 2.7 o posterior. Solo librería estándar, sin gemas.",
+      add: "Copia craftauth.rb a tu proyecto, usa require_relative y crea CraftAuth::Client.new.",
+      snippet: `require_relative "craftauth"\n\nauth = CraftAuth::Client.new(\n  api_key: "${key}")`,
+    },
   ]
   return `<div class="cp-card">
     <div class="cp-head-row">
-      <div><h2>SDKs oficiales de CraftAuth</h2><p class="cp-muted">JavaScript, C#, C++ y Python. Todos incluyen ejemplo y guía de instalación.</p></div>
+      <div><h2>SDKs oficiales de CraftAuth</h2><p class="cp-muted">JavaScript, C#, C++, Python, PHP, Go, Java y Ruby. Todos incluyen ejemplo y guía de instalación.</p></div>
       <a class="cp-btn go" href="/craftauth-sdk" target="_blank" rel="noopener">Abrir CraftAuth SDKs ↗</a>
     </div>
     <p class="cp-muted">La web de SDKs es otro menú independiente con tus credenciales, descargas, guía y repositorio.</p>
@@ -1570,6 +1648,14 @@ viewRoot?.addEventListener("input", (event) => {
   } else if (target.id === "user-search") {
     state.userSearch = target.value
     refreshUserRows()
+  }
+})
+
+viewRoot?.addEventListener("change", (event) => {
+  const target = event.target
+  if (target.id === "lic-category-filter") {
+    state.licenseCategory = target.value
+    refreshLicenseRows()
   }
 })
 

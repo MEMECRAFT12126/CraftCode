@@ -53,10 +53,18 @@ const promotionsRefresh = document.querySelector("#admin-promotions-refresh")
 const leaderboardHost = document.querySelector("#admin-leaderboard-list")
 const leaderboardStatus = document.querySelector("#admin-leaderboard-status")
 const leaderboardRefresh = document.querySelector("#admin-leaderboard-refresh")
+const resellersHost = document.querySelector("#admin-resellers-list")
+const resellersStatus = document.querySelector("#admin-resellers-status")
+const resellerForm = document.querySelector("#admin-reseller-form")
+const resellerFormTitle = document.querySelector("#admin-reseller-form-title")
+const resellerCancel = document.querySelector("#admin-reseller-cancel")
+const resellerError = document.querySelector("#admin-reseller-error")
+const resellersRefresh = document.querySelector("#admin-resellers-refresh")
 let resetTurnstile = () => {}
 let turnstileToken = ""
 let plans = []
 let accounts = []
+let resellers = []
 let accountQuery = ""
 let accountPlanFilterValue = ""
 let promotionStatusFilter = ""
@@ -389,6 +397,109 @@ async function saveAccount(row, button) {
   }
 }
 
+function resellerErrorMessage(error) {
+  const messages = {
+    reseller_taken: "Ese usuario o correo ya está en uso.",
+    invalid_username: "El usuario debe tener 3 a 32 caracteres: letras, números, puntos, guiones o guiones bajos.",
+    invalid_email: "El correo no parece válido.",
+    invalid_name: "Escribe un nombre para el reseller.",
+    password_too_short: "La contraseña debe tener al menos 8 caracteres.",
+    password_too_long: "La contraseña es demasiado larga.",
+    password_weak: "La contraseña debe incluir al menos una letra y un número.",
+    password_required: "Escribe una contraseña para el reseller.",
+  }
+  return messages[error.code] ?? error.message
+}
+
+function showResellerError(message) {
+  if (!resellerError) return
+  resellerError.textContent = message ?? ""
+  resellerError.hidden = !message
+}
+
+async function loadResellers() {
+  if (!resellersHost) return
+  if (resellersStatus) resellersStatus.textContent = "Cargando equipo…"
+  try {
+    const data = await api("/admin/resellers")
+    resellers = data?.resellers ?? []
+    if (resellers.length === 0) {
+      resellersHost.innerHTML = '<p class="admin-muted">Todavía no hay resellers. Crea el primero con el formulario de abajo.</p>'
+      if (resellersStatus) resellersStatus.textContent = ""
+      return
+    }
+    resellersHost.innerHTML = `<table class="admin-table">
+      <thead><tr><th>Reseller</th><th>Estado</th><th>Licencias</th><th>Usuarios</th><th>Último acceso</th><th>Acciones</th></tr></thead>
+      <tbody>${resellers
+        .map(
+          (item) => `<tr>
+            <td><strong>${esc(item.name)}</strong><br /><small>@${esc(item.username)} · ${esc(item.email)}</small></td>
+            <td><span class="admin-pill is-${item.active ? "approved" : "rejected"}">${item.active ? "Activo" : "Inactivo"}</span></td>
+            <td>${formatNumber(item.licenses_count)}</td>
+            <td>${formatNumber(item.users_count)}</td>
+            <td>${item.last_login_at ? esc(new Date(item.last_login_at).toLocaleString("es-ES")) : "Nunca"}</td>
+            <td class="admin-actions">
+              <button class="button button-quiet button-compact" type="button" data-reseller-edit="${esc(item.id)}">Editar</button>
+              <button class="button button-quiet button-compact ${item.active ? "admin-danger" : ""}" type="button" data-reseller-toggle="${item.active ? "off" : "on"}" data-reseller-id="${esc(item.id)}">${item.active ? "Desactivar" : "Reactivar"}</button>
+            </td>
+          </tr>`,
+        )
+        .join("")}</tbody></table>`
+    if (resellersStatus) resellersStatus.textContent = `${resellers.length} ${resellers.length === 1 ? "reseller" : "resellers"}.`
+  } catch (error) {
+    if (handleSessionError(error)) return
+    resellersHost.innerHTML = `<p class="admin-muted">No se pudo cargar el equipo: ${esc(resellerErrorMessage(error))}</p>`
+  }
+}
+
+function resetResellerForm() {
+  if (!resellerForm) return
+  resellerForm.reset()
+  resellerForm.elements.original_id.value = ""
+  resellerForm.elements.active.checked = true
+  resellerForm.elements.password.placeholder = "Mínimo 8, letra y número"
+  if (resellerFormTitle) resellerFormTitle.textContent = "Nuevo reseller"
+  if (resellerCancel) resellerCancel.hidden = true
+  showResellerError("")
+}
+
+function editReseller(id) {
+  const item = resellers.find((reseller) => reseller.id === id)
+  if (!item || !resellerForm) return
+  resellerForm.elements.original_id.value = item.id
+  resellerForm.elements.name.value = item.name
+  resellerForm.elements.username.value = item.username
+  resellerForm.elements.email.value = item.email
+  resellerForm.elements.password.value = ""
+  resellerForm.elements.password.placeholder = "Dejar vacío para no cambiar"
+  resellerForm.elements.active.checked = Boolean(item.active)
+  if (resellerFormTitle) resellerFormTitle.textContent = `Editar reseller: ${item.name}`
+  if (resellerCancel) resellerCancel.hidden = false
+  showResellerError("")
+  resellerForm.scrollIntoView({ behavior: "smooth", block: "nearest" })
+}
+
+async function toggleReseller(id, activate, button) {
+  if (!id) return
+  button.disabled = true
+  try {
+    if (activate) {
+      await api(`/admin/resellers/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ active: true }) })
+      setStatus("Reseller reactivado.")
+    } else {
+      if (!confirm("¿Desactivar este reseller? Se cerrarán sus sesiones y no podrá entrar al panel.")) return
+      await api(`/admin/resellers/${encodeURIComponent(id)}`, { method: "DELETE" })
+      setStatus("Reseller desactivado.")
+    }
+    await loadResellers()
+  } catch (error) {
+    if (handleSessionError(error)) return
+    setStatus(`No se pudo actualizar el reseller: ${resellerErrorMessage(error)}`)
+  } finally {
+    button.disabled = false
+  }
+}
+
 function setTab(name) {
   tabButtons.forEach((button) => {
     const on = button.dataset.adminTab === name
@@ -407,6 +518,7 @@ function setTab(name) {
   }
   if (name === "promotions") void loadPromotions()
   if (name === "leaderboard") void loadLeaderboard()
+  if (name === "team") void loadResellers()
 }
 
 async function enterPanel(email) {
@@ -748,6 +860,67 @@ function showPlanError(message) {
 }
 
 planCancel?.addEventListener("click", resetPlanForm)
+
+resellersHost?.addEventListener("click", (event) => {
+  const edit = event.target.closest("[data-reseller-edit]")
+  if (edit) {
+    editReseller(edit.dataset.resellerEdit)
+    return
+  }
+  const toggle = event.target.closest("[data-reseller-toggle]")
+  if (toggle) void toggleReseller(toggle.dataset.resellerId, toggle.dataset.resellerToggle === "on", toggle)
+})
+
+resellerForm?.addEventListener("submit", async (event) => {
+  event.preventDefault()
+  showResellerError("")
+  const original = String(resellerForm.elements.original_id.value ?? "")
+  const name = String(resellerForm.elements.name.value ?? "").trim()
+  const username = String(resellerForm.elements.username.value ?? "").trim().toLowerCase()
+  const email = String(resellerForm.elements.email.value ?? "").trim().toLowerCase()
+  const password = String(resellerForm.elements.password.value ?? "")
+  if (!name) {
+    showResellerError("Escribe un nombre para el reseller.")
+    return
+  }
+  if (!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(username)) {
+    showResellerError("El usuario debe tener 3 a 32 caracteres: letras, números, puntos, guiones o guiones bajos.")
+    return
+  }
+  if (!email) {
+    showResellerError("Escribe un correo para el reseller.")
+    return
+  }
+  if (!original && !password) {
+    showResellerError("Escribe una contraseña para el reseller.")
+    return
+  }
+  if (password && (password.length < 8 || !/[A-Za-z]/.test(password) || !/[0-9]/.test(password))) {
+    showResellerError("La contraseña debe tener al menos 8 caracteres e incluir una letra y un número.")
+    return
+  }
+  const payload = { name, username, email, active: resellerForm.elements.active.checked }
+  if (password) payload.password = password
+  const submit = resellerForm.querySelector('button[type="submit"]')
+  if (submit) submit.disabled = true
+  try {
+    await api(original ? `/admin/resellers/${encodeURIComponent(original)}` : "/admin/resellers", {
+      method: original ? "PATCH" : "POST",
+      body: JSON.stringify(payload),
+    })
+    setStatus(original ? `Reseller ${name} actualizado.` : `Reseller ${name} creado.`)
+    resetResellerForm()
+    await loadResellers()
+  } catch (error) {
+    if (handleSessionError(error)) return
+    showResellerError(resellerErrorMessage(error))
+  } finally {
+    if (submit) submit.disabled = false
+  }
+})
+
+resellerCancel?.addEventListener("click", resetResellerForm)
+resellersRefresh?.addEventListener("click", () => void loadResellers())
 
 accountsHost?.addEventListener("click", (event) => {
   const button = event.target.closest("[data-account-save]")

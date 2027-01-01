@@ -94,6 +94,10 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm0 2c-4 0-7 2-7 5v1h14v-1c0-3-3-5-7-5Z"/></svg>
               <span>Cuentas</span>
             </button>
+            <button class="admin-tab-btn" type="button" role="tab" aria-selected="false" data-admin-tab="team">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm0 2c-4 0-7 2-7 5v1h11v-1c0-2-1.5-3.7-4-5Zm8-1a3 3 0 1 0-3-3 3 3 0 0 0 3 3Zm0 2c-1 0-1.9.2-2.7.6A5.6 5.6 0 0 1 17 19h5v-1c0-2.5-2.2-4-5-4Z"/></svg>
+              <span>Equipo</span>
+            </button>
             <button class="admin-tab-btn" type="button" role="tab" aria-selected="false" data-admin-tab="promotions">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m20 7-9 4-9-4V5l9 4 9-4v2ZM3 11l9 4 9-4v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-6Z"/></svg>
               <span>Promociones</span>
@@ -274,6 +278,37 @@
                 <p id="admin-accounts-status" class="status-message" role="status"></p>
                 <div class="admin-table-wrap" id="admin-accounts-list"><p class="admin-muted">Cargando cuentas…</p></div>
               </section>
+            </div>
+
+            <div class="admin-tab" data-admin-panel="team" hidden>
+              <div class="adm-section-head">
+                <div>
+                  <h2>Equipo y resellers</h2>
+                  <p class="auth-description">Crea accesos para tu equipo. Cada reseller entra en su propio panel (<a href="/reseller" target="_blank" rel="noopener">/reseller</a>), crea licencias canjeables y crea usuarios de CraftCode. Tú puedes desactivar su acceso cuando quieras.</p>
+                </div>
+                <button id="admin-resellers-refresh" class="button button-quiet button-compact" type="button">Actualizar</button>
+              </div>
+              <section class="adm-card-block">
+                <h3 class="admin-subtitle">Resellers</h3>
+                <p id="admin-resellers-status" class="status-message" role="status"></p>
+                <div class="admin-table-wrap" id="admin-resellers-list"><p class="admin-muted">Cargando equipo…</p></div>
+              </section>
+              <form id="admin-reseller-form" class="adm-card-block admin-plan-form" autocomplete="off">
+                <h3 class="admin-subtitle" id="admin-reseller-form-title">Nuevo reseller</h3>
+                <input type="hidden" name="original_id" />
+                <div class="admin-plan-grid">
+                  <label>Nombre<input name="name" type="text" maxlength="80" placeholder="Ana García" required /></label>
+                  <label>Usuario<input name="username" type="text" maxlength="32" placeholder="ana" required /></label>
+                  <label>Correo<input name="email" type="email" maxlength="320" placeholder="ana@correo.com" required /></label>
+                  <label>Contraseña<input name="password" type="password" maxlength="128" autocomplete="new-password" placeholder="Mínimo 8, letra y número" /></label>
+                  <label class="admin-plan-check"><input name="active" type="checkbox" checked /> Acceso activo</label>
+                </div>
+                <p id="admin-reseller-error" class="form-error" role="alert" hidden></p>
+                <div class="admin-plan-actions">
+                  <button class="button button-primary" type="submit">Guardar reseller</button>
+                  <button class="button button-quiet" type="button" id="admin-reseller-cancel" hidden>Cancelar edición</button>
+                </div>
+              </form>
             </div>
 
             <div class="admin-tab" data-admin-panel="promotions" hidden>

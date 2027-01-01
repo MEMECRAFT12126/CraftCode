@@ -1,3 +1,4 @@
+import "./site.js"
 import { initTurnstile } from "./turnstile.js"
 
 const TOKEN_KEY = "craftcode_token"

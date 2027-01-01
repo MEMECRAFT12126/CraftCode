@@ -13,6 +13,12 @@ const PATTERNS: ReadonlyArray<{ kind: string; pattern: RegExp }> = [
   { kind: "Discord", pattern: /\b(?:mfa\.[A-Za-z0-9_-]{20,}|[A-Za-z0-9_-]{24,}\.[A-Za-z0-9_-]{6}\.[A-Za-z0-9_-]{25,})\b/ },
   { kind: "JWT", pattern: /\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/ },
   { kind: "Cloudflare", pattern: /\b(?:cf-|CF)[A-Za-z0-9_-]{0,2}[A-Za-z0-9_-]{37,}\b/ },
+  { kind: "GitLab", pattern: /\bglpat-[A-Za-z0-9_-]{20,}\b/ },
+  { kind: "npm", pattern: /\bnpm_[A-Za-z0-9]{30,}\b/ },
+  { kind: "Telegram", pattern: /\b\d{8,10}:[A-Za-z0-9_-]{35}\b/ },
+  { kind: "Hugging Face", pattern: /\bhf_[A-Za-z0-9]{20,}\b/ },
+  { kind: "Resend", pattern: /\bre_[A-Za-z0-9_-]{24,}\b/ },
+  { kind: "Supabase", pattern: /\bsbp_[A-Za-z0-9]{30,}\b/ },
   {
     kind: "token",
     pattern: /\b(?:api[_-]?key|api[_-]?token|access[_-]?token|auth[_-]?token|secret[_-]?key|client[_-]?secret|github[_-]?token|cloudflare[_-]?(?:api[_-]?)?token)\b\s*[:=]\s*["']?[A-Za-z0-9_./+-]{16,}/i,

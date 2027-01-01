@@ -9,11 +9,17 @@ const {
 // Self-assigned interest roles. Setup creates the matching server roles.
 const SELF_ROLES = [
   { name: "JavaScript", emoji: "🟨", color: 0xf7df1e },
+  { name: "TypeScript", emoji: "🔷", color: 0x3178c6 },
   { name: "Python", emoji: "🐍", color: 0x3776ab },
   { name: "Rust", emoji: "🦀", color: 0xdea584 },
   { name: "C#", emoji: "🎯", color: 0x68217a },
+  { name: "Java", emoji: "☕", color: 0xe76f00 },
+  { name: "Go", emoji: "🐹", color: 0x00add8 },
+  { name: "PHP", emoji: "🐘", color: 0x777bb4 },
+  { name: "Ruby", emoji: "💎", color: 0xcc342d },
   { name: "Web", emoji: "🌐", color: 0x62e3d0 },
   { name: "IA", emoji: "🤖", color: 0xff9d5c },
+  { name: "CraftAuth", emoji: "🔐", color: 0x7b3cff },
 ];
 
 const ROLES_FOOTER = "CraftCode · Roles";

@@ -10,6 +10,13 @@ const KEY_BY_CODE = new Map<string, string>([
   ["invalid_email", "settings.account.errorInvalidEmail"],
   ["invalid_current_password", "settings.account.errorInvalidCurrentPassword"],
   ["password_unchanged", "settings.account.errorPasswordUnchanged"],
+  ["invalid_code", "settings.account.errorLicenseInvalid"],
+  ["license_not_found", "settings.account.errorLicenseNotFound"],
+  ["license_revoked", "settings.account.errorLicenseRevoked"],
+  ["license_expired", "settings.account.errorLicenseExpired"],
+  ["license_redeemed", "settings.account.errorLicenseUsed"],
+  ["plan_inactive", "settings.account.errorLicensePlanInactive"],
+  ["plan_not_found", "settings.account.errorLicensePlanInactive"],
 ])
 
 export function accountErrorMessageKey(cause: unknown): string {

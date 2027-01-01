@@ -51,6 +51,13 @@ export type Announcement = {
   created_at: number
 }
 
+export type AccountLicenseRedeem = {
+  ok: boolean
+  plan?: { id: string; name: string }
+  expires_at: number | null
+  uses_left: number | null
+}
+
 export type SyncStatus = {
   running: boolean
   lastSyncAt?: number
@@ -138,6 +145,20 @@ const LinkResponseSchema = Schema.Struct({
 })
 
 const decodeLinkResponse = Schema.decodeUnknownOption(LinkResponseSchema)
+
+const RedeemResponseSchema = Schema.Struct({
+  ok: Schema.optional(Schema.Boolean),
+  plan: Schema.optional(
+    Schema.Struct({
+      id: Schema.String,
+      name: Schema.String,
+    }),
+  ),
+  expires_at: Schema.optional(Schema.NullOr(Schema.Number)),
+  uses_left: Schema.optional(Schema.NullOr(Schema.Number)),
+})
+
+const decodeRedeemResponse = Schema.decodeUnknownOption(RedeemResponseSchema)
 
 // The session persists on this device after the first sign-in, so reopening the
 // app does not ask for the email and password again. Signing out clears it.
@@ -494,6 +515,39 @@ export const account = {
       method: "POST",
       body: JSON.stringify({ currentPassword, newPassword }),
     })
+  },
+  async redeemLicense(code: string): Promise<AccountLicenseRedeem> {
+    const data = Option.getOrNull(
+      decodeRedeemResponse(
+        await request("/licenses/redeem", {
+          method: "POST",
+          body: JSON.stringify({ code }),
+        }),
+      ),
+    )
+
+    try {
+      const profile = await request("/auth/me")
+
+      if (profile?.user) {
+        localStorage.setItem(USER_CACHE_KEY, JSON.stringify(profile.user))
+        setState({ user: profile.user })
+      }
+    } catch {
+      // El plan ya se aplicó; el perfil se refresca en el siguiente arranque.
+    }
+
+    await loadUsage()
+
+    const result: AccountLicenseRedeem = {
+      ok: data?.ok === true,
+      expires_at: data?.expires_at ?? null,
+      uses_left: data?.uses_left ?? null,
+    }
+
+    if (data?.plan) result.plan = data.plan
+
+    return result
   },
   async oauthProviders() {
     try {

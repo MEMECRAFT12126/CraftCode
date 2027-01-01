@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#05090d" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="description" content="Panel de reseller de CraftCode: crea licencias canjeables y usuarios para tus clientes." />
+    <link rel="icon" type="image/svg+xml" href="/brand.svg" />
+    <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/src/dashboard.css" />
+    <link rel="stylesheet" href="/src/reseller.css" />
+    <title>CraftCode — Panel de equipo</title>
+  </head>
+  <body class="dashboard reseller-body">
+    <div class="rs-aurora" aria-hidden="true"><span></span><span></span><span></span></div>
+
+    <main id="reseller-app" class="rs-shell">
+      <section id="reseller-login" class="rs-login" aria-label="Acceso de reseller">
+        <div class="rs-login-showcase">
+          <a class="brand auth-brand" href="/" aria-label="CraftCode, inicio">
+            <img src="/brand.svg" width="38" height="38" alt="" />
+            <span>Craft<span class="brand-accent">Code</span></span>
+          </a>
+          <p class="rs-kicker"><span class="status-dot"></span> Panel de equipo</p>
+          <h2>Crea licencias y cuentas para <em>tus clientes</em>.</h2>
+          <p class="rs-showcase-lead">Entra con el acceso que te dio el administrador. Desde aquí puedes emitir códigos de licencia canjeables y crear cuentas de CraftCode con su plan.</p>
+          <ul class="rs-showcase-list">
+            <li><span>01</span> Licencias con plan, usos y duración</li>
+            <li><span>02</span> Códigos listos para copiar y compartir</li>
+            <li><span>03</span> Usuarios de CraftCode con plan asignado</li>
+            <li><span>04</span> Tus licencias y usuarios, separados de otros resellers</li>
+          </ul>
+        </div>
+
+        <div class="rs-login-card">
+          <p class="eyebrow"><span class="status-dot"></span> Acceso de equipo</p>
+          <h1>Entrar al panel</h1>
+          <p class="auth-description">Usa el usuario o correo y la contraseña que te dio el administrador de CraftCode.</p>
+          <form id="reseller-login-form" autocomplete="on">
+            <div class="field">
+              <label for="reseller-identifier">Usuario o correo</label>
+              <input id="reseller-identifier" type="text" name="identifier" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="tu usuario o correo" required />
+            </div>
+            <div class="field">
+              <label for="reseller-password">Contraseña</label>
+              <input id="reseller-password" type="password" name="password" autocomplete="current-password" placeholder="Tu contraseña" required />
+            </div>
+            <p id="reseller-login-error" class="form-error" role="alert" hidden></p>
+            <button id="reseller-login-submit" class="button button-primary button-large rs-submit" type="submit">Entrar al panel</button>
+          </form>
+          <p class="rs-login-foot"><a href="/">← Volver a CraftCode</a></p>
+        </div>
+      </section>
+
+      <section id="reseller-panel" class="rs-panel" hidden aria-label="Panel de reseller">
+        <header class="rs-topbar">
+          <a class="brand" href="/" aria-label="CraftCode, inicio">
+            <img src="/brand.svg" width="32" height="32" alt="" />
+            <span>Craft<span class="brand-accent">Code</span></span>
+          </a>
+          <div class="rs-topbar-right">
+            <span class="rs-user">
+              <b id="reseller-name">Reseller</b>
+              <small id="reseller-role">Panel de equipo</small>
+            </span>
+            <button id="reseller-logout" class="button button-quiet button-compact" type="button">Cerrar sesión</button>
+          </div>
+        </header>
+
+        <div class="rs-hero">
+          <div>
+            <p class="rs-kicker">Panel de equipo</p>
+            <h1>Hola, <span id="reseller-first-name">reseller</span>.</h1>
+            <p class="auth-description">Emite licencias canjeables y crea cuentas de CraftCode. Todo lo que crees aquí queda vinculado a tu acceso.</p>
+          </div>
+          <div class="rs-stats" aria-label="Resumen">
+            <div><strong id="reseller-stat-licenses">0</strong><span>Licencias</span></div>
+            <div><strong id="reseller-stat-available">0</strong><span>Disponibles</span></div>
+            <div><strong id="reseller-stat-users">0</strong><span>Usuarios</span></div>
+          </div>
+        </div>
+
+        <p id="reseller-status" class="status-message" role="status"></p>
+        <div id="reseller-notice" class="rs-notice" hidden></div>
+
+        <div class="rs-grid">
+          <form id="reseller-license-form" class="rs-card rs-form" autocomplete="off">
+            <div class="rs-card-head">
+              <div>
+                <h2>Crear licencia</h2>
+                <p>Genera uno o varios códigos <code>CC-…</code> que tus clientes canjean en Ajustes → Cuenta.</p>
+              </div>
+            </div>
+            <div class="rs-form-grid">
+              <label>Plan
+                <select name="plan_id" id="reseller-license-plan" required></select>
+              </label>
+              <label>Cantidad (1–50)
+                <input name="count" type="number" min="1" max="50" value="1" />
+              </label>
+              <label>Duración del plan (días)
+                <input name="duration_days" type="number" min="1" max="3650" value="30" required />
+              </label>
+              <label>Usos máximos
+                <input name="max_uses" type="number" min="1" max="1000" value="1" />
+              </label>
+              <label>Caduca el código (opcional)
+                <input name="expires_at" type="date" />
+              </label>
+              <label>Nota (opcional)
+                <input name="note" type="text" maxlength="200" placeholder="Cliente o pedido" />
+              </label>
+            </div>
+            <p id="reseller-license-error" class="form-error" role="alert" hidden></p>
+            <div class="rs-form-actions">
+              <button class="button button-primary" type="submit">Crear licencias</button>
+            </div>
+          </form>
+
+          <form id="reseller-user-form" class="rs-card rs-form" autocomplete="off">
+            <div class="rs-card-head">
+              <div>
+                <h2>Crear usuario</h2>
+                <p>Crea una cuenta real de CraftCode. El usuario podrá entrar en la app con este correo y contraseña.</p>
+              </div>
+            </div>
+            <div class="rs-form-grid">
+              <label>Correo
+                <input name="email" type="email" maxlength="320" placeholder="cliente@correo.com" required />
+              </label>
+              <label>Contraseña
+                <input name="password" type="password" maxlength="128" autocomplete="new-password" placeholder="Mínimo 8, letra y número" required />
+              </label>
+              <label>Plan
+                <select name="plan_id" id="reseller-user-plan" required></select>
+              </label>
+              <label>Caduca el plan (opcional)
+                <input name="expires_at" type="date" />
+              </label>
+            </div>
+            <p id="reseller-user-error" class="form-error" role="alert" hidden></p>
+            <div class="rs-form-actions">
+              <button class="button button-primary" type="submit">Crear usuario</button>
+            </div>
+          </form>
+        </div>
+
+        <section class="rs-card">
+          <div class="rs-card-head">
+            <div>
+              <h2>Licencias emitidas</h2>
+              <p>Comparte el código con tu cliente. Cada canje aplica el plan durante los días indicados.</p>
+            </div>
+            <button id="reseller-licenses-refresh" class="button button-quiet button-compact" type="button">Actualizar</button>
+          </div>
+          <div class="rs-table-wrap" id="reseller-licenses-list"><p class="rs-muted">Cargando licencias…</p></div>
+        </section>
+
+        <section class="rs-card">
+          <div class="rs-card-head">
+            <div>
+              <h2>Usuarios creados</h2>
+              <p>Cuentas de CraftCode creadas desde tu panel. Puedes cambiar su plan cuando quieras.</p>
+            </div>
+            <button id="reseller-users-refresh" class="button button-quiet button-compact" type="button">Actualizar</button>
+          </div>
+          <div class="rs-table-wrap" id="reseller-users-list"><p class="rs-muted">Cargando usuarios…</p></div>
+        </section>
+      </section>
+    </main>
+
+    <script type="module" src="/src/pages/reseller.js"></script>
+  </body>
+</html>

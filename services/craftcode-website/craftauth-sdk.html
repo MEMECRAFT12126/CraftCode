@@ -179,7 +179,7 @@
           <div class="co-section-head">
             <p class="eyebrow">SDKs oficiales</p>
             <h2>Elige tu lenguaje.</h2>
-            <p>Descarga el SDK, copia el archivo en tu proyecto y crea el cliente con tu clave pública. Todos tienen ejemplo y guía de instalación.</p>
+            <p>Ocho SDKs oficiales: descarga el de tu lenguaje, copia el archivo en tu proyecto y crea el cliente con tu clave pública. Todos tienen ejemplo y guía de instalación.</p>
           </div>
           <div class="co-sdk-grid">
             <article class="co-card co-sdk-card">
@@ -244,6 +244,64 @@ auth = CraftAuth(
                 <a class="co-link" href="https://github.com/MEMECRAFT12126/CraftAuth/tree/main/python" target="_blank" rel="noopener">GitHub ↗</a>
               </div>
             </article>
+            <article class="co-card co-sdk-card">
+              <span class="co-sdk-lang">PHP</span>
+              <h3>CraftAuth.php</h3>
+              <p class="co-muted">PHP 8.0 o posterior con la extensión <code>curl</code>. Un solo archivo, sin Composer.</p>
+              <pre class="co-code"><code>require_once "CraftAuth.php";
+
+$auth = new \CraftAuth\CraftAuth(
+  "pk_live_TU_CLAVE");</code></pre>
+              <p class="co-sdk-add"><strong>Cómo añadir:</strong> copia <code>CraftAuth.php</code> a tu proyecto y usa <code>require_once</code> con <code>use CraftAuth\CraftAuth;</code>.</p>
+              <div class="co-sdk-links">
+                <a class="button button-primary co-btn-small" href="/sdk/craftauth/php/CraftAuth.php" download>Descargar SDK</a>
+                <a class="co-link" href="/sdk/craftauth/php/example.php" download>Ver ejemplo</a>
+                <a class="co-link" href="https://github.com/MEMECRAFT12126/CraftAuth/tree/main/php" target="_blank" rel="noopener">GitHub ↗</a>
+              </div>
+            </article>
+            <article class="co-card co-sdk-card">
+              <span class="co-sdk-lang">Go</span>
+              <h3>craftauth.go</h3>
+              <p class="co-muted">Go 1.18 o posterior. Solo biblioteca estándar, sin dependencias.</p>
+              <pre class="co-code"><code>import craftauth "craftauth"
+
+auth := craftauth.New(
+  "pk_live_TU_CLAVE")</code></pre>
+              <p class="co-sdk-add"><strong>Cómo añadir:</strong> copia <code>craftauth.go</code> a la carpeta del paquete <code>craftauth</code> y usa <code>craftauth.New</code>.</p>
+              <div class="co-sdk-links">
+                <a class="button button-primary co-btn-small" href="/sdk/craftauth/go/craftauth.go" download>Descargar SDK</a>
+                <a class="co-link" href="/sdk/craftauth/go/example.go" download>Ver ejemplo</a>
+                <a class="co-link" href="https://github.com/MEMECRAFT12126/CraftAuth/tree/main/go" target="_blank" rel="noopener">GitHub ↗</a>
+              </div>
+            </article>
+            <article class="co-card co-sdk-card">
+              <span class="co-sdk-lang">Java</span>
+              <h3>CraftAuth.java</h3>
+              <p class="co-muted">Java 11 o posterior con <code>java.net.http</code>. Sin librerías externas.</p>
+              <pre class="co-code"><code>CraftAuth auth = new CraftAuth(
+  "pk_live_TU_CLAVE");</code></pre>
+              <p class="co-sdk-add"><strong>Cómo añadir:</strong> copia <code>CraftAuth.java</code> a tu proyecto y crea <code>new CraftAuth("pk_live_…")</code>.</p>
+              <div class="co-sdk-links">
+                <a class="button button-primary co-btn-small" href="/sdk/craftauth/java/CraftAuth.java" download>Descargar SDK</a>
+                <a class="co-link" href="/sdk/craftauth/java/Example.java" download>Ver ejemplo</a>
+                <a class="co-link" href="https://github.com/MEMECRAFT12126/CraftAuth/tree/main/java" target="_blank" rel="noopener">GitHub ↗</a>
+              </div>
+            </article>
+            <article class="co-card co-sdk-card">
+              <span class="co-sdk-lang">Ruby</span>
+              <h3>craftauth.rb</h3>
+              <p class="co-muted">Ruby 2.7 o posterior. Solo librería estándar, sin gemas.</p>
+              <pre class="co-code"><code>require_relative "craftauth"
+
+auth = CraftAuth::Client.new(
+  api_key: "pk_live_TU_CLAVE")</code></pre>
+              <p class="co-sdk-add"><strong>Cómo añadir:</strong> copia <code>craftauth.rb</code> a tu proyecto y usa <code>require_relative</code>.</p>
+              <div class="co-sdk-links">
+                <a class="button button-primary co-btn-small" href="/sdk/craftauth/ruby/craftauth.rb" download>Descargar SDK</a>
+                <a class="co-link" href="/sdk/craftauth/ruby/example.rb" download>Ver ejemplo</a>
+                <a class="co-link" href="https://github.com/MEMECRAFT12126/CraftAuth/tree/main/ruby" target="_blank" rel="noopener">GitHub ↗</a>
+              </div>
+            </article>
           </div>
         </section>
 
@@ -265,7 +323,7 @@ auth = CraftAuth(
               <span class="co-step-n">02</span>
               <div>
                 <h3>Impórtalo</h3>
-                <p>JavaScript: <code>import { CraftAuth } from "./craftauth.mjs"</code>. C#: <code>using CraftAuth;</code>. C++: <code>#include "craftauth.hpp"</code>. Python: <code>from craftauth import CraftAuth</code>.</p>
+                <p>JavaScript: <code>import { CraftAuth } from "./craftauth.mjs"</code>. C#: <code>using CraftAuth;</code>. C++: <code>#include "craftauth.hpp"</code>. Python: <code>from craftauth import CraftAuth</code>. PHP: <code>require_once "CraftAuth.php"; use CraftAuth\CraftAuth;</code>. Go: <code>import craftauth "craftauth"</code>. Java: <code>new CraftAuth("pk_live_…")</code>. Ruby: <code>CraftAuth::Client.new(api_key: "pk_live_…")</code>.</p>
               </div>
             </li>
             <li class="co-step">

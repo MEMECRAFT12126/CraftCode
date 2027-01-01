@@ -106,6 +106,36 @@ const sortModelGroups = (a: { category: string; items: ModelItem[] }, b: { categ
   return a.items[0].provider.name.localeCompare(b.items[0].provider.name)
 }
 
+type QuickFilter = "all" | "popular" | "free" | "reasoning" | "vision" | "fast"
+
+const QUICK_FILTERS: readonly QuickFilter[] = ["all", "popular", "free", "reasoning", "vision", "fast"]
+
+const FAST_MODEL = /(?:mini|nano|flash|haiku|instant|turbo|fast|small|lite|quick)/i
+
+function matchesQuickFilter(model: ModelItem, filter: QuickFilter) {
+  if (filter === "all") return true
+
+  if (filter === "free") return isFreeModel(model)
+
+  if (filter === "popular") return popularProviders.includes(model.provider.id)
+
+  if (filter === "reasoning") return model.capabilities?.reasoning === true
+
+  if (filter === "vision") return model.capabilities?.input?.image === true
+
+  return FAST_MODEL.test(`${model.id} ${model.name}`)
+}
+
+function filterModelGroups(groups: readonly { category: string; items: ModelItem[] }[], filter: QuickFilter) {
+  if (filter === "all") return groups.map((group) => ({ ...group }))
+
+  return groups.flatMap((group) => {
+    const items = group.items.filter((item) => matchesQuickFilter(item, filter))
+
+    return items.length > 0 ? [{ ...group, items }] : []
+  })
+}
+
 const ModelList: Component<{
   mobile?: boolean
   open?: boolean
@@ -132,8 +162,10 @@ const ModelList: Component<{
     collapsed: {},
   })
 
+  const [filter, setFilter] = createSignal<QuickFilter>("all")
+
   const models = createMemo(() => controller.models(store.search))
-  const modelGroups = createMemo(() => controller.groups(models()))
+  const modelGroups = createMemo(() => filterModelGroups(controller.groups(models()), filter()))
   const expanded = (provider: string) => store.search.length > 0 || !store.collapsed[provider]
 
   // Free models are available in the catalog (excluding the Auto Free sentinel).
@@ -145,7 +177,7 @@ const ModelList: Component<{
 
   // Auto Free modes lead the list while no search is active, and when the search names them.
   const autoFree = createMemo(() => {
-    if (!hasFreeModels()) return []
+    if (!hasFreeModels() || filter() !== "all") return []
     const search = store.search.trim()
 
     if (!search) return controller.autoFree()
@@ -181,11 +213,18 @@ const ModelList: Component<{
     setStore("active", first ? modelKey(first) : "")
   }
 
+  const setQuickFilter = (value: QuickFilter) => {
+    setFilter(value)
+    const first = visibleModels()[0]
+    setStore("active", first ? modelKey(first) : "")
+  }
+
   createEffect(
     on(
       () => props.open,
       (open) => {
         if (!open) return
+        setFilter("all")
         setSearch("")
         scrollRef?.scrollTo(0, 0)
       },
@@ -303,6 +342,26 @@ const ModelList: Component<{
           clearLabel={language.t("common.clear")}
           onClearClick={() => setSearch("")}
         />
+      </div>
+      <div
+        class="model-quick-filters"
+        classList={{ "px-4": !props.mobile }}
+        role="group"
+        aria-label={language.t("dialog.model.filter.label")}
+      >
+        <For each={QUICK_FILTERS}>
+          {(item) => (
+            <button
+              type="button"
+              class="model-filter-chip"
+              classList={{ "is-active": filter() === item }}
+              aria-pressed={filter() === item}
+              onClick={() => setQuickFilter(item)}
+            >
+              {language.t(`dialog.model.filter.${item}`)}
+            </button>
+          )}
+        </For>
       </div>
       <div class="relative min-h-0" classList={{ "flex-1": !props.mobile }}>
         <div
@@ -741,6 +800,11 @@ export function DialogSelectModel(props: { provider?: string; model?: ModelState
 
   // `navigated`: the arrows have moved through the results since the query last changed.
   const [query, setQuery] = createStore({ search: "", navigated: false })
+  const [quickFilter, setQuickFilter] = createSignal<QuickFilter>("all")
+
+  const filteredGroups = createMemo(() =>
+    filterModelGroups(controller.groups(controller.models(query.search)), quickFilter()),
+  )
 
   const hasFreeModels = createMemo(() => controller.models("").some(isFreeModel))
 
@@ -777,13 +841,13 @@ export function DialogSelectModel(props: { provider?: string; model?: ModelState
 
   const sections = createMemo(() => {
     const base = pickerSections({
-      groups: controller.groups(controller.models(query.search)),
+      groups: filteredGroups(),
       favorites: controller.favorites(),
       recent: controller.recent(),
-      searching: query.search.trim().length > 0,
+      searching: query.search.trim().length > 0 || quickFilter() !== "all",
     })
 
-    if (autoFree().length === 0) return base
+    if (quickFilter() !== "all" || autoFree().length === 0) return base
 
     return [{ key: AUTO_FREE_SECTION, list: "auto" as const, items: autoFree() }, ...base]
   })
@@ -1357,6 +1421,28 @@ export function DialogSelectModel(props: { provider?: string; model?: ModelState
             })
           }}
         >
+          <div class="model-picker-hero">
+            <div class="model-picker-hero-copy">
+              <span class="model-picker-hero-kicker">{language.t("dialog.model.hero.kicker")}</span>
+              <strong class="model-picker-hero-title">{language.t("dialog.model.hero.title")}</strong>
+              <span class="model-picker-hero-subtitle">{language.t("dialog.model.hero.subtitle")}</span>
+            </div>
+            <div class="model-quick-filters" role="group" aria-label={language.t("dialog.model.filter.label")}>
+              <For each={QUICK_FILTERS}>
+                {(item) => (
+                  <button
+                    type="button"
+                    class="model-filter-chip"
+                    classList={{ "is-active": quickFilter() === item }}
+                    aria-pressed={quickFilter() === item}
+                    onClick={() => setQuickFilter(item)}
+                  >
+                    {language.t(`dialog.model.filter.${item}`)}
+                  </button>
+                )}
+              </For>
+            </div>
+          </div>
           <SearchList
             ref={(handle) => (list = handle)}
             topFade={false}

@@ -22,6 +22,26 @@ const DEFAULT_USER_TTL_SECONDS = 30 * 24 * 60 * 60
 const OWNER_TOKEN_PREFIX = "ca"
 const USER_TOKEN_PREFIX = "cau"
 
+// Clasificaciones de licencia disponibles en el panel, la API y los SDK.
+const LICENSE_CATEGORIES = new Set([
+  "standard",
+  "trial",
+  "pro",
+  "enterprise",
+  "lifetime",
+  "subscription",
+  "education",
+  "internal",
+  "beta",
+])
+
+function parseCategory(value: unknown): string | null {
+  if (value === undefined || value === null || value === "") return "standard"
+  if (typeof value !== "string") return null
+  const normalized = value.trim().toLowerCase()
+  return LICENSE_CATEGORIES.has(normalized) ? normalized : null
+}
+
 interface Owner {
   readonly id: string
   readonly email: string
@@ -46,6 +66,7 @@ interface LicenseRow {
   readonly project_id: string
   readonly key: string
   readonly plan: string
+  readonly category: string
   readonly status: string
   readonly max_activations: number
   readonly expires_at: number | null
@@ -438,6 +459,7 @@ function licenseJson(row: LicenseRow, activations: number) {
     id: row.id,
     key: row.key,
     plan: row.plan,
+    category: row.category,
     status: row.status,
     max_activations: row.max_activations,
     expires_at: row.expires_at,
@@ -484,6 +506,7 @@ async function listLicenses(env: Env, project: ProjectRow): Promise<Response> {
 async function createLicenses(env: Env, project: ProjectRow, request: Request): Promise<Response> {
   const parsed = await readJson<{
     plan?: unknown
+    category?: unknown
     max_activations?: unknown
     expires_at?: unknown
     note?: unknown
@@ -492,6 +515,8 @@ async function createLicenses(env: Env, project: ProjectRow, request: Request): 
   if (!parsed.ok) return parsed.response
 
   const plan = cleanText(parsed.value.plan, 40) ?? "standard"
+  const category = parseCategory(parsed.value.category)
+  if (category === null) return fail(400, "unknown license category", { code: "invalid_category" })
   const maxActivations =
     parsed.value.max_activations === undefined ? 1 : parseInteger(parsed.value.max_activations, 0, 10_000)
   if (maxActivations === null) {
@@ -512,16 +537,17 @@ async function createLicenses(env: Env, project: ProjectRow, request: Request): 
       const key = generateLicenseKey()
       try {
         await env.DB.prepare(
-          `INSERT INTO licenses (id, project_id, key, plan, status, max_activations, expires_at, note, created_at, revoked_at, updated_at)
-           VALUES (?, ?, ?, ?, 'active', ?, ?, ?, ?, NULL, ?)`,
+          `INSERT INTO licenses (id, project_id, key, plan, category, status, max_activations, expires_at, note, created_at, revoked_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, NULL, ?)`,
         )
-          .bind(id, project.id, key, plan, maxActivations, expires.value, note, now, now)
+          .bind(id, project.id, key, plan, category, maxActivations, expires.value, note, now, now)
           .run()
         inserted = {
           id,
           project_id: project.id,
           key,
           plan,
+          category,
           status: "active",
           max_activations: maxActivations,
           expires_at: expires.value,
@@ -546,6 +572,7 @@ async function updateLicense(env: Env, project: ProjectRow, licenseId: string, r
   const parsed = await readJson<{
     status?: unknown
     plan?: unknown
+    category?: unknown
     max_activations?: unknown
     expires_at?: unknown
     note?: unknown
@@ -563,6 +590,8 @@ async function updateLicense(env: Env, project: ProjectRow, licenseId: string, r
   }
   const plan = parsed.value.plan === undefined ? row.plan : cleanText(parsed.value.plan, 40)
   if (!plan) return fail(400, "plan is required", { code: "invalid_plan" })
+  const category = parsed.value.category === undefined ? row.category : parseCategory(parsed.value.category)
+  if (category === null) return fail(400, "unknown license category", { code: "invalid_category" })
   const maxActivations =
     parsed.value.max_activations === undefined
       ? row.max_activations
@@ -584,14 +613,15 @@ async function updateLicense(env: Env, project: ProjectRow, licenseId: string, r
         : cleanText(parsed.value.note, 200)
   const now = Date.now()
   await env.DB.prepare(
-    "UPDATE licenses SET status = ?, plan = ?, max_activations = ?, expires_at = ?, note = ?, revoked_at = ?, updated_at = ? WHERE id = ? AND project_id = ?",
+    "UPDATE licenses SET status = ?, plan = ?, category = ?, max_activations = ?, expires_at = ?, note = ?, revoked_at = ?, updated_at = ? WHERE id = ? AND project_id = ?",
   )
-    .bind(status, plan, maxActivations, expiresAt, note, revokedAt, now, row.id, project.id)
+    .bind(status, plan, category, maxActivations, expiresAt, note, revokedAt, now, row.id, project.id)
     .run()
   const updated: LicenseRow = {
     ...row,
     status,
     plan,
+    category,
     max_activations: maxActivations,
     expires_at: expiresAt,
     note,

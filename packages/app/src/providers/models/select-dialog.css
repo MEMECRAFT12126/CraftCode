@@ -256,6 +256,100 @@
   background: var(--v2-overlay-simple-overlay-hover);
 }
 
+/* Cabecera del selector y filtros rápidos por tipo de modelo. */
+.model-picker-hero {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px 12px;
+  border-bottom: 1px solid var(--v2-border-border-base, rgba(255, 255, 255, 0.08));
+  background:
+    radial-gradient(90% 140% at 0% 0%, rgba(120, 170, 255, 0.12), transparent 55%),
+    var(--v2-background-bg-base, #0b0f16);
+}
+
+.model-picker-hero-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.model-picker-hero-kicker {
+  color: var(--v2-text-text-faint, #7b8aa0);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.model-picker-hero-title {
+  color: var(--v2-text-text-base, #f2f5fb);
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+}
+
+.model-picker-hero-subtitle {
+  color: var(--v2-text-text-muted, #93a1b5);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.model-quick-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-bottom: 10px;
+}
+
+.model-picker-hero .model-quick-filters {
+  padding-bottom: 0;
+}
+
+.model-filter-chip {
+  padding: 5px 11px;
+  border: 1px solid var(--v2-border-border-base, rgba(255, 255, 255, 0.1));
+  border-radius: 999px;
+  background: transparent;
+  color: var(--v2-text-text-muted, #93a1b5);
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 1.25;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.model-filter-chip:hover,
+.model-filter-chip:focus-visible {
+  border-color: var(--v2-border-border-strong, rgba(255, 255, 255, 0.24));
+  background: var(--v2-overlay-simple-overlay-hover, rgba(255, 255, 255, 0.06));
+  color: var(--v2-text-text-base, #f2f5fb);
+}
+
+.model-filter-chip.is-active {
+  border-color: var(--v2-border-border-strong, rgba(120, 170, 255, 0.55));
+  background: var(--v2-overlay-simple-overlay-active, rgba(120, 170, 255, 0.16));
+  color: var(--v2-text-text-base, #f2f5fb);
+}
+
+.model-dialog [data-component="search-list"] {
+  min-height: 0;
+  flex: 1 1 auto;
+}
+
+@media (max-width: 640px) {
+  .model-picker-hero {
+    align-items: flex-start;
+    padding: 12px 14px 10px;
+  }
+}
+
 [data-component="menu-v2-content"][data-slot="model-dialog-flyout"] {
   position: fixed;
   /* One width for every model, matching the 184px its placement assumes. */

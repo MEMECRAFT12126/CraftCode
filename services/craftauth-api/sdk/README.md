@@ -5,7 +5,7 @@ CraftAuth es el servicio de **auth con claves, licencias y usuarios** de **Craft
 - Crear **credenciales** para tu proyecto: una clave pública `pk_live_…` y una clave secreta `sk_live_…`.
 - Emitir **licencias** `CA-XXXX-XXXX-XXXX-XXXX` con plan, caducidad y límite de dispositivos.
 - Crear y gestionar **usuarios con contraseña** (registro, inicio de sesión, bloqueo y cierre de sesión).
-- Añadir todo esto a tu app con los SDK de **JavaScript, C#, C++ y Python** (o llamando a la API HTTP directamente).
+- Añadir todo esto a tu app con los SDK de **JavaScript, C#, C++, Python, PHP, Go, Java y Ruby** (o llamando a la API HTTP directamente).
 
 Esta guía explica, paso a paso, cómo conectar tu app a CraftAuth.
 
@@ -21,6 +21,10 @@ Los archivos también están publicados en GitHub: [`MEMECRAFT12126/CraftAuth`](
 | C# | [`csharp/CraftAuth.cs`](csharp/CraftAuth.cs) | [`csharp/Example.cs`](csharp/Example.cs) | .NET 6 o posterior (un solo archivo, sin paquetes externos) |
 | C++ | [`cpp/craftauth.hpp`](cpp/craftauth.hpp) | [`cpp/example.cpp`](cpp/example.cpp) | C++17 y `libcurl` (un solo archivo de cabecera) |
 | Python | [`python/craftauth.py`](python/craftauth.py) | [`python/example.py`](python/example.py) | Python 3.8+ (solo librería estándar) |
+| PHP | [`php/CraftAuth.php`](php/CraftAuth.php) | [`php/example.php`](php/example.php) | PHP 8.0+ con extensión `curl` (un solo archivo) |
+| Go | [`go/craftauth.go`](go/craftauth.go) | [`go/example.go`](go/example.go) | Go 1.18+ (solo biblioteca estándar) |
+| Java | [`java/CraftAuth.java`](java/CraftAuth.java) | [`java/Example.java`](java/Example.java) | Java 11+ (`java.net.http`, sin dependencias) |
+| Ruby | [`ruby/craftauth.rb`](ruby/craftauth.rb) | [`ruby/example.rb`](ruby/example.rb) | Ruby 2.7+ (solo librería estándar) |
 
 También puedes descargarlos desde la web:
 
@@ -29,6 +33,10 @@ También puedes descargarlos desde la web:
 - `https://craftcode-website.pages.dev/sdk/craftauth/csharp/CraftAuth.cs`
 - `https://craftcode-website.pages.dev/sdk/craftauth/cpp/craftauth.hpp`
 - `https://craftcode-website.pages.dev/sdk/craftauth/python/craftauth.py`
+- `https://craftcode-website.pages.dev/sdk/craftauth/php/CraftAuth.php`
+- `https://craftcode-website.pages.dev/sdk/craftauth/go/craftauth.go`
+- `https://craftcode-website.pages.dev/sdk/craftauth/java/CraftAuth.java`
+- `https://craftcode-website.pages.dev/sdk/craftauth/ruby/craftauth.rb`
 
 > **Regla de oro:** la clave pública `pk_live_…` puede ir en tu app o web. La clave secreta `sk_live_…` **solo** puede vivir en tu servidor. Nunca la escribas en una app de escritorio, un móvil, una web pública ni un repositorio.
 
@@ -59,6 +67,7 @@ En el panel de tu proyecto tienes tres pestañas:
 ### Licencias
 
 - **Plan**: texto libre para organizarte (`standard`, `pro`, `lifetime`, el que quieras).
+- **Clasificación**: categoría de la licencia para filtrar y organizar: `standard`, `trial`, `pro`, `enterprise`, `lifetime`, `subscription`, `education`, `internal` o `beta`.
 - **Activaciones máx.**: cuántos dispositivos pueden activar la licencia a la vez. Usa `0` para no poner límite.
 - **Caduca**: fecha opcional. Al llegar a esa fecha la licencia deja de ser válida.
 - **Cantidad**: de 1 a 100 licencias en una sola vez.
@@ -93,9 +102,13 @@ mi-app/
     o csharp/CraftAuth.cs
     o cpp/craftauth.hpp
     o python/craftauth.py
+    o php/CraftAuth.php
+    o go/craftauth.go
+    o java/CraftAuth.java
+    o ruby/craftauth.rb
 ```
 
-Cada ejemplo (`example.mjs`, `Example.cs`, `example.cpp`, `example.py`) es un archivo aparte que puedes usar como plantilla.
+Cada ejemplo (`example.mjs`, `Example.cs`, `example.cpp`, `example.py`, `example.php`, `example.go`, `Example.java`, `example.rb`) es un archivo aparte que puedes usar como plantilla.
 
 ---
 

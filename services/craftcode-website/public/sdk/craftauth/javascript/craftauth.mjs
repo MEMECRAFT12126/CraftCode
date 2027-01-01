@@ -131,9 +131,9 @@ export class CraftAuth {
     return this.request("/v1/server/licenses", { key: this.requireSecret() })
   }
 
-  /** Crea una o varias licencias: { licenses: [...] }. */
-  createLicenses({ plan = "standard", maxActivations = 1, expiresAt, note, count = 1 } = {}) {
-    const body = { plan, max_activations: maxActivations, count }
+  /** Crea una o varias licencias: { licenses: [...] }. Categorías: standard, trial, pro, enterprise, lifetime, subscription, education, internal, beta. */
+  createLicenses({ plan = "standard", category = "standard", maxActivations = 1, expiresAt, note, count = 1 } = {}) {
+    const body = { plan, category, max_activations: maxActivations, count }
     if (expiresAt !== undefined && expiresAt !== null) body.expires_at = expiresAt
     if (note) body.note = note
     return this.request("/v1/server/licenses", { method: "POST", body, key: this.requireSecret() })
@@ -149,7 +149,7 @@ export class CraftAuth {
       if (value === undefined) continue
       if (key === "maxActivations") body.max_activations = value
       else if (key === "expiresAt") body.expires_at = value
-      else if (key === "status" || key === "plan" || key === "note") body[key] = value
+      else if (key === "status" || key === "plan" || key === "category" || key === "note") body[key] = value
     }
     return this.request(`/v1/server/licenses/${encodeURIComponent(licenseId)}`, {
       method: "PATCH",

@@ -1,6 +1,8 @@
 // CraftAuth SDKs: web propia de SDKs de CraftAuth. Usa la misma sesión de CraftAuth
 // (localStorage "craftauth_session") para mostrar las credenciales del proyecto.
 
+import "../site.js"
+
 const API = (
   typeof __CRAFTAUTH_API_URL__ === "string" ? __CRAFTAUTH_API_URL__ : "https://craftauth-api-production.bddjf00.workers.dev"
 ).replace(/\/+$/, "")

@@ -296,6 +296,14 @@ export const SettingsAccount: Component = () => {
     passwordSuccess: "",
   })
 
+  const [license, setLicense] = createStore({
+    code: "",
+    // SAFETY: the initial redeem status is a valid status.
+    status: "idle" as "idle" | "submitting",
+    error: "",
+    success: "",
+  })
+
   let mounted = false
 
   const loadSessions = async () => {
@@ -323,6 +331,7 @@ export const SettingsAccount: Component = () => {
   const signedIn = () => account.state.status === "signedIn"
   const busy = () => form.status === "submitting"
   const passwordBusy = () => security.passwordStatus === "submitting"
+  const licenseBusy = () => license.status === "submitting"
   const [connection, setConnection] = createStore<{ provider: string; busy: boolean }>({ provider: "", busy: false })
 
   const plan = () => {
@@ -507,6 +516,38 @@ export const SettingsAccount: Component = () => {
     setSecurity("passwordSuccess", "")
   }
 
+  const redeem = (event: Event) => {
+    event.preventDefault()
+
+    if (licenseBusy()) return
+    const code = license.code.trim().toUpperCase()
+    setLicense("error", "")
+    setLicense("success", "")
+
+    if (!code) {
+      setLicense("error", language.t("settings.account.redeemEmpty"))
+
+      return
+    }
+
+    setLicense("status", "submitting")
+    void account
+      .redeemLicense(code)
+      .then(async (result) => {
+        await account.refreshUsage()
+
+        if (!mounted) return
+        setLicense("code", "")
+        setLicense("success", language.t("settings.account.redeemSuccess", { plan: result.plan?.name ?? plan().name }))
+      })
+      .catch((error) => {
+        if (mounted) setLicense("error", language.t(accountErrorMessageKey(error)))
+      })
+      .finally(() => {
+        if (mounted) setLicense("status", "idle")
+      })
+  }
+
   const changePassword = (event: Event) => {
     event.preventDefault()
 
@@ -583,6 +624,40 @@ export const SettingsAccount: Component = () => {
           <SettingsRow title={language.t("settings.account.plan")} description={planDescription()}>
             <span class="settings-account-streak">{plan().name}</span>
           </SettingsRow>
+          <SettingsRow
+            title={language.t("settings.account.redeemLicense")}
+            description={language.t("settings.account.redeemLicenseDescription")}
+          >
+            <span />
+          </SettingsRow>
+          <form class="settings-account-form" onSubmit={redeem}>
+            <input
+              class="settings-input"
+              type="text"
+              name="license-code"
+              autocomplete="off"
+              autocapitalize="characters"
+              spellcheck={false}
+              placeholder={language.t("settings.account.redeemPlaceholder")}
+              aria-label={language.t("settings.account.redeemLicense")}
+              value={license.code}
+              onInput={(event) => setLicense("code", inputEvent(event).toUpperCase())}
+              disabled={licenseBusy()}
+            />
+            <Button type="submit" variant="contrast" disabled={licenseBusy()}>
+              {licenseBusy() ? language.t("settings.account.redeeming") : language.t("settings.account.redeemSubmit")}
+            </Button>
+          </form>
+          <Show when={license.error}>
+            <div class="settings-account-error" role="alert">
+              {license.error}
+            </div>
+          </Show>
+          <Show when={license.success}>
+            <div class="settings-account-success" role="status">
+              {license.success}
+            </div>
+          </Show>
           <SettingsRow
             title={language.t("settings.account.linkedAccounts")}
             description={

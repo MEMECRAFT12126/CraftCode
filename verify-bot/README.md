@@ -21,7 +21,7 @@ Existing channels are reused and renamed, never duplicated.
   per message (30 s cooldown). Level-up announcements and roles are automatic:
   Iniciado (5), Programador (10), Experto (20), Maestro (35), Leyenda (50).
 - **Roles**: the `#roles` select menu (and `/roles`) lets members pick interest
-  roles (JavaScript, Python, Rust, C#, Web, IA).
+  roles (JavaScript, TypeScript, Python, Rust, C#, Java, Go, PHP, Ruby, Web, IA, CraftAuth).
 - **Tickets**: `tickets.js` posts a panel in `#abrir-ticket` with an **Abrir
 ticket** button. It creates a private `ticket-<usuario>` channel inside the
   `🎫 SOPORTE` category for the member, the staff and the bot. Each ticket channel
@@ -64,6 +64,9 @@ ticket** button asks for confirmation, logs the close in `#registro-tickets` and
    - `WELCOME_CHANNEL_ID` — the channel that receives each member's welcome message.
    - `VERIFY_URL` — the web verification start URL.
    - `WEBSITE_URL` — the public CraftCode website URL.
+   - `BOT_LEVELS_TOKEN` — shared secret for the levels and verified-user API.
+   - `CRAFTCODE_API_URL` — account API base URL (defaults to production).
+   - `DISCORD_GUILD_ID`, `DISCORD_VERIFIED_ROLE_ID`, `DISCORD_INVITE_URL` — optional server overrides.
 2. In the Discord Developer Portal, open the bot application → **Bot** and enable
    **Server Members Intent**. The join welcome depends on it; without it Discord
    rejects the login.
