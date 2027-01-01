@@ -5,6 +5,7 @@ import { resolve } from "node:path"
 const accountApiUrl = process.env.CRAFTCODE_ACCOUNT_API_URL || "https://craftcode-account-api-production.bddjf00.workers.dev"
 const craftauthApiUrl =
   process.env.CRAFTCODE_CRAFTAUTH_API_URL || "https://craftauth-api-production.bddjf00.workers.dev"
+const craftcodeAppOrigins = process.env.CRAFTCODE_APP_ORIGINS || ""
 
 // Every page in the site root is its own entry: one HTML file and one module
 // under src/pages.
@@ -43,6 +44,7 @@ export default defineConfig({
     ),
     __ACCOUNT_API_URL__: JSON.stringify(accountApiUrl),
     __CRAFTAUTH_API_URL__: JSON.stringify(craftauthApiUrl),
+    __CRAFTCODE_APP_ORIGINS__: JSON.stringify(craftcodeAppOrigins),
   },
   build: {
     sourcemap: false,

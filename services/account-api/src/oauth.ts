@@ -392,7 +392,7 @@ export async function handleOAuthStart(request: Request, env: OAuthEnv, provider
   if (!provider) return new Response("Unknown or disabled provider", { status: 404 })
   const url = new URL(request.url)
   const returnParam = url.searchParams.get("return")
-  const mode: OAuthMode | undefined = returnParam?.startsWith("opencode://account/auth")
+  const mode: OAuthMode | undefined = returnParam === "opencode://account/auth"
     ? "desktop"
     : url.searchParams.get("handoff") === "web"
       ? "web"

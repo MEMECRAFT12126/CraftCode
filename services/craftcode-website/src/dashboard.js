@@ -3,8 +3,26 @@ import { initTurnstile } from "./turnstile.js"
 
 const TOKEN_KEY = "craftcode_token"
 const params = new URLSearchParams(location.search)
-const API = params.get("api") ?? __ACCOUNT_API_URL__
+// The API base is fixed at build time. Never read it from the URL: a crafted link
+// must not be able to send the stored session token to another server.
+const API = __ACCOUNT_API_URL__
 const HANDOFF_RETURN_KEY = "craftcode_handoff_return"
+const APP_RETURN_URL = "opencode://account/auth"
+function appReturnUrl(value) {
+  if (typeof value !== "string") return null
+  try {
+    const url = new URL(value)
+    return url.protocol === "opencode:" &&
+      url.host === "account" &&
+      url.pathname === "/auth" &&
+      url.search === "" &&
+      url.hash === ""
+      ? APP_RETURN_URL
+      : null
+  } catch {
+    return null
+  }
+}
 const NEXT_KEY = "craftcode_next"
 const nextParam = params.get("next")
 if (nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//")) localStorage.setItem(NEXT_KEY, nextParam)
@@ -15,12 +33,27 @@ function takeNext() {
   return next
 }
 const providerRequest = params.get("provider")
-const returnParam = params.get("return")
-if (returnParam && returnParam.startsWith("opencode://account/auth")) {
-  localStorage.setItem(HANDOFF_RETURN_KEY, returnParam)
-}
-let handoffReturn = returnParam || localStorage.getItem(HANDOFF_RETURN_KEY)
+const returnParam = appReturnUrl(params.get("return"))
+if (returnParam) localStorage.setItem(HANDOFF_RETURN_KEY, returnParam)
+let handoffReturn = returnParam || appReturnUrl(localStorage.getItem(HANDOFF_RETURN_KEY))
 const handoffWeb = params.get("handoff") === "web"
+// Origins of the CraftCode web app that may receive the session token through
+// the popup handoff. Any other opener (an attacker page) gets nothing.
+const HANDOFF_APP_ORIGINS = [
+  location.origin,
+  ...(typeof __CRAFTCODE_APP_ORIGINS__ === "string" ? __CRAFTCODE_APP_ORIGINS__.split(",") : []),
+]
+  .map((origin) => origin.trim())
+  .filter((origin) => origin.length > 0)
+function handoffOriginAllowed(origin) {
+  if (HANDOFF_APP_ORIGINS.includes(origin)) return true
+  try {
+    const url = new URL(origin)
+    return url.protocol === "http:" && (url.hostname === "localhost" || url.hostname === "127.0.0.1")
+  } catch {
+    return false
+  }
+}
 
 const MESSAGE_POLL_MS = 4000
 const LIST_POLL_MS = 5000
@@ -31,6 +64,9 @@ const handoffOpen = document.querySelector("#handoff-open")
 const handoffStatus = document.querySelector("#handoff-status")
 const handoffCancel = document.querySelector("#handoff-cancel")
 let pendingHandoff = null
+let handoffToken = null
+let handoffUser = null
+let handoffWebListening = false
 
 function showHandoff(target, tokenValue) {
   const url = `${target}${target.includes("?") ? "&" : "?"}token=${encodeURIComponent(tokenValue)}`
@@ -52,13 +88,40 @@ function showHandoff(target, tokenValue) {
   return true
 }
 
+function onHandoffMessage(event) {
+  if (!handoffToken || event.source !== window.opener) return
+  if (event.data?.type !== "craftcode:auth-ready") return
+  if (!handoffOriginAllowed(event.origin)) return
+  const opener = window.opener
+  if (!opener) return
+  const tokenValue = handoffToken
+  const userData = handoffUser
+  handoffToken = null
+  handoffUser = null
+  if (handoffWebListening) {
+    window.removeEventListener("message", onHandoffMessage)
+    handoffWebListening = false
+  }
+  opener.postMessage({ type: "craftcode:auth", token: tokenValue, user: userData }, event.origin)
+}
+
 function handoff(tokenValue, userData) {
-  if (handoffReturn && handoffReturn.startsWith("opencode://account/auth")) {
+  if (handoffReturn) {
     history.replaceState(null, "", location.pathname + location.search)
     return showHandoff(handoffReturn, tokenValue)
   }
   if (handoffWeb && window.opener) {
-    window.opener.postMessage({ type: "craftcode:auth", token: tokenValue, user: userData }, "*")
+    handoffToken = tokenValue
+    handoffUser = userData
+    if (!handoffWebListening) {
+      handoffWebListening = true
+      window.addEventListener("message", onHandoffMessage)
+    }
+    // Only tell the opener that this popup is ready. The opener must answer with
+    // craftcode:auth-ready from a trusted origin before it gets the token.
+    try {
+      window.opener.postMessage({ type: "craftcode:auth-popup" }, "*")
+    } catch {}
     return true
   }
   return false
@@ -279,7 +342,7 @@ async function loadOAuthProviders() {
       button.append(document.createTextNode(`Iniciar con ${provider.name}`))
       button.addEventListener("click", () => {
         const query = new URLSearchParams()
-        if (handoffReturn && handoffReturn.startsWith("opencode://account/auth")) query.set("return", handoffReturn)
+        if (handoffReturn) query.set("return", handoffReturn)
         if (handoffWeb) query.set("handoff", "web")
         const suffix = query.toString() ? `?${query.toString()}` : ""
         location.href = `${API}/auth/${provider.id}/start${suffix}`

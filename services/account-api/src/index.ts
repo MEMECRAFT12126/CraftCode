@@ -499,34 +499,56 @@ function accountText(value: unknown, max: number): string | null {
   return trimmed.length > 0 ? trimmed : null
 }
 
-async function ensureAccountTables(env: Env): Promise<void> {
-  await env.DB.batch([
-    env.DB.prepare(USAGE_TABLE),
-    env.DB.prepare(PLANS_TABLE),
-    env.DB.prepare(USER_PLANS_TABLE),
-    env.DB.prepare(DOWNLOADS_TABLE),
-  ])
-  const now = Date.now()
-  await env.DB.batch([
-    env.DB.prepare(
-      "INSERT OR IGNORE INTO plans (id, name, price_cents, daily_seconds, description, active, created_at, updated_at) VALUES ('basico', 'Básico', 0, ?, '5 horas al día con los modelos incluidos.', 1, ?, ?)",
-    ).bind(freeDailySeconds(env), now, now),
-    env.DB.prepare(
-      "INSERT OR IGNORE INTO plans (id, name, price_cents, daily_seconds, description, active, created_at, updated_at) VALUES ('pro', 'Pro', 999, 0, 'Modelos incluidos sin límite de horas.', 1, ?, ?)",
-    ).bind(now, now),
-    env.DB.prepare(
-      "INSERT OR IGNORE INTO plans (id, name, price_cents, daily_seconds, description, active, created_at, updated_at) VALUES ('premium', 'Premium', 1999, 0, 'Plan antiguo, oculto.', 0, ?, ?)",
-    ).bind(now, now),
-  ])
-  // Migración idempotente: Pro pasa a ilimitado y Premium deja de ofrecerse.
-  const proDescription = "Modelos incluidos sin límite de horas."
-  await env.DB.batch([
-    env.DB.prepare(
-      "UPDATE plans SET daily_seconds = 0, description = ?, active = 1, updated_at = ? WHERE id = 'pro' AND (daily_seconds <> 0 OR description <> ? OR active <> 1)",
-    ).bind(proDescription, now, proDescription),
-    env.DB.prepare("UPDATE user_plans SET plan_id = 'pro', updated_at = ? WHERE plan_id = 'premium'").bind(now),
-    env.DB.prepare("UPDATE plans SET active = 0, updated_at = ? WHERE id = 'premium' AND active <> 0").bind(now),
-  ])
+// Each isolate runs the schema setup once; doing it on every request burns D1
+// row writes and makes public endpoints fail when the daily write limit is hit.
+const ACCOUNT_TABLES_READY = new WeakMap<object, Promise<void>>()
+
+function ensureAccountTables(env: Env): Promise<void> {
+  const cached = ACCOUNT_TABLES_READY.get(env.DB)
+  if (cached !== undefined) return cached
+  const ready = ensureAccountTablesOnce(env).catch((error) => {
+    ACCOUNT_TABLES_READY.delete(env.DB)
+    throw error
+  })
+  ACCOUNT_TABLES_READY.set(env.DB, ready)
+  return ready
+}
+
+async function ensureAccountTablesOnce(env: Env): Promise<void> {
+  try {
+    await env.DB.batch([
+      env.DB.prepare(USAGE_TABLE),
+      env.DB.prepare(PLANS_TABLE),
+      env.DB.prepare(USER_PLANS_TABLE),
+      env.DB.prepare(DOWNLOADS_TABLE),
+    ])
+    const now = Date.now()
+    await env.DB.batch([
+      env.DB.prepare(
+        "INSERT OR IGNORE INTO plans (id, name, price_cents, daily_seconds, description, active, created_at, updated_at) VALUES ('basico', 'Básico', 0, ?, '5 horas al día con los modelos incluidos.', 1, ?, ?)",
+      ).bind(freeDailySeconds(env), now, now),
+      env.DB.prepare(
+        "INSERT OR IGNORE INTO plans (id, name, price_cents, daily_seconds, description, active, created_at, updated_at) VALUES ('pro', 'Pro', 999, 0, 'Modelos incluidos sin límite de horas.', 1, ?, ?)",
+      ).bind(now, now),
+      env.DB.prepare(
+        "INSERT OR IGNORE INTO plans (id, name, price_cents, daily_seconds, description, active, created_at, updated_at) VALUES ('premium', 'Premium', 1999, 0, 'Plan antiguo, oculto.', 0, ?, ?)",
+      ).bind(now, now),
+    ])
+    // Migración idempotente: Pro pasa a ilimitado y Premium deja de ofrecerse.
+    const proDescription = "Modelos incluidos sin límite de horas."
+    await env.DB.batch([
+      env.DB.prepare(
+        "UPDATE plans SET daily_seconds = 0, description = ?, active = 1, updated_at = ? WHERE id = 'pro' AND (daily_seconds <> 0 OR description <> ? OR active <> 1)",
+      ).bind(proDescription, now, proDescription),
+      env.DB.prepare("UPDATE user_plans SET plan_id = 'pro', updated_at = ? WHERE plan_id = 'premium'").bind(now),
+      env.DB.prepare("UPDATE plans SET active = 0, updated_at = ? WHERE id = 'premium' AND active <> 0").bind(now),
+    ])
+  } catch (error) {
+    // D1 can refuse writes (for example, the free tier daily row-write limit).
+    // Existing tables still serve read requests, so only fail when they are missing.
+    const existing = await env.DB.prepare("SELECT COUNT(*) AS n FROM plans").first().catch(() => null)
+    if (existing === null) throw error
+  }
 }
 
 interface AccountPlan {
@@ -1185,9 +1207,25 @@ interface PromotionRow {
   readonly reviewed_at?: number | null
 }
 
-async function ensurePromotions(env: Env): Promise<void> {
-  await env.DB.prepare(PROMOTIONS_TABLE).run()
-  await env.DB.prepare("CREATE INDEX IF NOT EXISTS promotions_status ON promotions(status, created_at DESC)").run()
+const PROMOTIONS_READY = new WeakMap<object, Promise<void>>()
+
+function ensurePromotions(env: Env): Promise<void> {
+  const cached = PROMOTIONS_READY.get(env.DB)
+  if (cached !== undefined) return cached
+  const ready = (async () => {
+    try {
+      await env.DB.prepare(PROMOTIONS_TABLE).run()
+      await env.DB.prepare("CREATE INDEX IF NOT EXISTS promotions_status ON promotions(status, created_at DESC)").run()
+    } catch (error) {
+      const existing = await env.DB.prepare("SELECT COUNT(*) AS n FROM promotions").first().catch(() => null)
+      if (existing === null) throw error
+    }
+  })().catch((error) => {
+    PROMOTIONS_READY.delete(env.DB)
+    throw error
+  })
+  PROMOTIONS_READY.set(env.DB, ready)
+  return ready
 }
 
 function cleanText(value: unknown, max: number): string {
@@ -1326,11 +1364,39 @@ interface PlanRow {
   readonly updated_at: number
 }
 
+const DEFAULT_PUBLIC_PLANS: PlanRow[] = [
+  {
+    id: "basico",
+    name: "Básico",
+    price_cents: 0,
+    daily_seconds: 5 * 60 * 60,
+    description: "5 horas al día con los modelos incluidos. Trae tu propio proveedor sin límite.",
+    active: 1,
+    created_at: 0,
+    updated_at: 0,
+  },
+  {
+    id: "pro",
+    name: "Pro",
+    price_cents: 999,
+    daily_seconds: 0,
+    description: "Modelos incluidos sin límite de horas.",
+    active: 1,
+    created_at: 0,
+    updated_at: 0,
+  },
+]
+
 async function listPublicPlans(env: Env): Promise<Response> {
-  await ensureAccountTables(env)
-  const rows = await env.DB.prepare("SELECT * FROM plans WHERE active = 1 ORDER BY price_cents ASC, created_at ASC")
-    .all<PlanRow>()
-  return json({ plans: rows.results })
+  try {
+    await ensureAccountTables(env)
+    const rows = await env.DB.prepare("SELECT * FROM plans WHERE active = 1 ORDER BY price_cents ASC, created_at ASC")
+      .all<PlanRow>()
+    if (rows.results.length > 0) return json({ plans: rows.results })
+  } catch {
+    // Public pricing must stay readable even when D1 refuses writes.
+  }
+  return json({ plans: DEFAULT_PUBLIC_PLANS })
 }
 
 async function adminListPlans(env: Env, user: User): Promise<Response> {

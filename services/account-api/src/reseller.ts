@@ -105,8 +105,20 @@ const RESELLER_TABLES = [
   "CREATE INDEX IF NOT EXISTS reseller_users_user ON reseller_users(user_id)",
 ]
 
-async function ensureResellerTables(env: ResellerEnv): Promise<void> {
-  await env.DB.batch(RESELLER_TABLES.map((statement) => env.DB.prepare(statement)))
+const RESELLER_TABLES_READY = new WeakMap<object, Promise<void>>()
+
+function ensureResellerTables(env: ResellerEnv): Promise<void> {
+  const cached = RESELLER_TABLES_READY.get(env.DB)
+  if (cached !== undefined) return cached
+  const ready = env.DB.batch(RESELLER_TABLES.map((statement) => env.DB.prepare(statement)))
+    .then(() => undefined)
+    .catch(async (error) => {
+      RESELLER_TABLES_READY.delete(env.DB)
+      const existing = await env.DB.prepare("SELECT COUNT(*) AS n FROM resellers").first().catch(() => null)
+      if (existing === null) throw error
+    })
+  RESELLER_TABLES_READY.set(env.DB, ready)
+  return ready
 }
 
 function text(value: unknown, max: number): string | null {

@@ -638,8 +638,19 @@ export const account = {
 
     if (!win) return
 
+    const dashboardOrigin = new URL(DASHBOARD_URL).origin
+
     const onMessage = (event: MessageEvent) => {
+      if (event.origin !== dashboardOrigin || event.source !== win) return
+
+      if (event.data?.type === "craftcode:auth-popup") {
+        win.postMessage({ type: "craftcode:auth-ready" }, dashboardOrigin)
+
+        return
+      }
+
       if (event.data?.type !== "craftcode:auth" || !event.data.token) return
+
       window.removeEventListener("message", onMessage)
       void complete(event.data.token, event.data.user ?? null, platform).catch(() => clear())
     }
