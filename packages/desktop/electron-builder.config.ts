@@ -219,6 +219,10 @@ const getBase = (appId: string): Configuration => {
       icon: `resources/icons/icon.ico`,
       target: ["nsis"],
       verifyUpdateCodeSignature: false,
+      // Editing the Electron 44 executable resources (icon, version info) with resedit produces an exe that
+      // exits at startup with fast-fail 0xC0000409. Skip that step: the stock Electron binary with the fuses
+      // applied starts correctly, and the app still sets its own window and taskbar icon at runtime.
+      signAndEditExecutable: false,
     },
     nsis: {
       include: path.join(packageDir, "resources", "windows", "installer.nsh"),
