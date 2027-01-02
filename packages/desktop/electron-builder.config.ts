@@ -115,6 +115,10 @@ const getBase = (appId: string): Configuration => {
       "!**/node_modules/js-yaml/bin{,/**/*}",
     ],
     asarUnpack: ["**/node_modules/ffi-rs/**/*", `**/node_modules/@yuuang/ffi-rs-${binding}/**/*`],
+    // electron-builder adds a second INTEGRITY resource to the Windows exe with resedit, which corrupts
+    // the Electron 44 executable: the packaged app exits at startup with fast-fail 0xC0000409 or 0x80000003.
+    // The asar integrity fuse is off, so the resource is unused; skip it so the exe stays valid.
+    disableAsarIntegrity: true,
     extraResources: [
       {
         from: "resources/",

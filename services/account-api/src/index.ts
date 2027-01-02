@@ -3,6 +3,7 @@ import { hashPassword, passwordProblem, verifyPassword } from "./password"
 import { generateToken, hashToken } from "./token"
 import { handleOAuthStart, handleOAuthCallback, handleOAuthConfirm, listProviders, oauthLinkUrl } from "./oauth"
 import { computeStreak, todayIn, type Streak } from "./streak"
+import { adminCloud, cloudBytesForUser, freeCloudBytes, handleCloudRoute, teamSessionAccess } from "./cloud"
 import {
   adminCreateReseller,
   adminDeactivateReseller,
@@ -42,6 +43,12 @@ export interface Env {
   readonly TURNSTILE_SITE_KEY?: string
   /** Daily seconds allowed with the included models (default 5 hours). */
   readonly FREE_DAILY_SECONDS?: string
+  /** Free cloud quota per user in bytes (default 100 MB). */
+  readonly FREE_CLOUD_BYTES?: string
+  /** Shared cloud quota per team in bytes (default 200 MB). */
+  readonly TEAM_CLOUD_BYTES?: string
+  /** Maximum members per team, owner included (default 4). */
+  readonly TEAM_MAX_MEMBERS?: string
 }
 
 interface User {
@@ -191,19 +198,26 @@ interface AppStatus {
   readonly updated_at: number
   /** Timestamp of the last global "Actualizar" sent from the admin panel. Row id = 2 holds it. */
   readonly update_at: number
+  /** True while the global update sent from the admin panel is recent (15 minutes). */
+  readonly updating: boolean
 }
+
+const UPDATE_ACTIVE_MS = 15 * 60 * 1000
 
 async function readAppStatus(env: Env): Promise<AppStatus> {
   const row = await env.DB.prepare("SELECT maintenance, message, updated_at FROM app_status WHERE id = 1")
     .first<{ maintenance: number; message: string; updated_at: number }>()
   const update = await env.DB.prepare("SELECT updated_at FROM app_status WHERE id = 2")
     .first<{ updated_at: number }>()
-  if (row === null) return { maintenance: false, message: "", updated_at: 0, update_at: update?.updated_at ?? 0 }
+  const updateAt = update?.updated_at ?? 0
+  const updating = updateAt > 0 && Date.now() - updateAt < UPDATE_ACTIVE_MS
+  if (row === null) return { maintenance: false, message: "", updated_at: 0, update_at: updateAt, updating }
   return {
     maintenance: row.maintenance === 1,
     message: row.message ?? "",
     updated_at: row.updated_at,
-    update_at: update?.updated_at ?? 0,
+    update_at: updateAt,
+    updating,
   }
 }
 
@@ -305,6 +319,10 @@ function maintenanceExempt(path: string): boolean {
     path === "/promotions" ||
     path === "/plans" ||
     path === "/downloads" ||
+    path === "/cloud" ||
+    path.startsWith("/cloud/") ||
+    path === "/team" ||
+    path.startsWith("/team/") ||
     path.startsWith("/auth/") ||
     path.startsWith("/admin/") ||
     path.startsWith("/bot/") ||
@@ -843,7 +861,8 @@ async function listMessages(env: Env, user: User, deviceId: string, sessionId: s
   const ownership = await env.DB.prepare("SELECT 1 FROM devices WHERE id = ? AND user_id = ?")
     .bind(deviceId, user.id)
     .first()
-  if (ownership === null) return fail(404, "session not found")
+  if (ownership === null && !(await teamSessionAccess(env, user.id, deviceId, sessionId)))
+    return fail(404, "session not found")
 
   const result = await env.DB.prepare(
     "SELECT message_id, seq, role, data, parts, time_created FROM session_messages WHERE device_id = ? AND session_id = ? ORDER BY seq",
@@ -959,6 +978,13 @@ async function syncDevice(env: Env, user: User, deviceId: string, body: { sessio
     .first()
   if (ownership === null) return fail(404, "device not found")
 
+  // Free, limited cloud: stop accepting sync once the quota is used up.
+  if (sessions.length > 0 || messages.length > 0) {
+    const used = await cloudBytesForUser(env, user.id)
+    const limit = freeCloudBytes(env)
+    if (used >= limit) return fail(413, "la nube gratuita está llena", { code: "cloud_full", used_bytes: used, limit_bytes: limit })
+  }
+
   const statements: Statement[] = sessions.map((session) =>
     env.DB.prepare(
       `INSERT INTO sessions_snapshot (device_id, session_id, title, directory, time_created, time_updated, updated_at)
@@ -1030,7 +1056,8 @@ async function enqueueCommand(env: Env, user: User, deviceId: string, sessionId:
   const ownership = await env.DB.prepare("SELECT 1 FROM devices WHERE id = ? AND user_id = ?")
     .bind(deviceId, user.id)
     .first()
-  if (ownership === null) return fail(404, "session not found")
+  if (ownership === null && !(await teamSessionAccess(env, user.id, deviceId, sessionId)))
+    return fail(404, "session not found")
 
   const session = await env.DB.prepare("SELECT 1 FROM sessions_snapshot WHERE device_id = ? AND session_id = ?")
     .bind(deviceId, sessionId)
@@ -1059,11 +1086,11 @@ async function listCommands(env: Env, user: User, deviceId: string): Promise<Res
     `SELECT c.id, c.session_id, c.text, c.created_at, s.directory
      FROM session_commands c
      LEFT JOIN sessions_snapshot s ON s.device_id = c.device_id AND s.session_id = c.session_id
-     WHERE c.user_id = ? AND c.device_id = ? AND c.status = 'pending'
+     WHERE c.device_id = ? AND c.status = 'pending'
      ORDER BY c.created_at ASC
      LIMIT 20`,
   )
-    .bind(user.id, deviceId)
+    .bind(deviceId)
     .all<CommandRow>()
   return json({ commands: result.results })
 }
@@ -1074,9 +1101,9 @@ async function acknowledgeCommand(env: Env, user: User, deviceId: string, comman
   const status = parsed.value.status === "failed" ? "failed" : "delivered"
   const error = status === "failed" ? (optionalString(parsed.value.error)?.slice(0, 500) ?? "delivery failed") : null
   await env.DB.prepare(
-    "UPDATE session_commands SET status = ?, error = ?, delivered_at = ? WHERE id = ? AND user_id = ? AND device_id = ? AND status = 'pending'",
+    "UPDATE session_commands SET status = ?, error = ?, delivered_at = ? WHERE id = ? AND device_id = ? AND status = 'pending'",
   )
-    .bind(status, error, Date.now(), commandId, user.id, deviceId)
+    .bind(status, error, Date.now(), commandId, deviceId)
     .run()
   return json({ ok: true })
 }
@@ -1694,6 +1721,11 @@ async function route(request: Request, url: URL, env: Env): Promise<Response> {
     if (user === null) return fail(401, "unauthorized")
     return await adminStats(env, user)
   }
+  if (path === "/admin/cloud" && method === "GET") {
+    const user = await sessionUser(env, request)
+    if (user === null) return fail(401, "unauthorized")
+    return await adminCloud(env, user)
+  }
   if (path === "/admin/announcements" && method === "GET") {
     const user = await sessionUser(env, request)
     if (user === null) return fail(401, "unauthorized")
@@ -1944,6 +1976,13 @@ async function route(request: Request, url: URL, env: Env): Promise<Response> {
     const user = await sessionUser(env, request)
     if (user === null) return fail(401, "unauthorized")
     return await reportUsage(env, user, request)
+  }
+
+  if (path === "/cloud" || path.startsWith("/cloud/") || path === "/team" || path.startsWith("/team/")) {
+    const user = await sessionUser(env, request)
+    if (user === null) return fail(401, "unauthorized")
+    const handled = await handleCloudRoute(env, user, path, method, request)
+    if (handled !== null) return handled
   }
 
   const syncMatch = /^\/devices\/([^/]+)\/sync$/.exec(path)

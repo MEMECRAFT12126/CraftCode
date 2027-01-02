@@ -80,7 +80,7 @@ export function AccountGate(props: ParentProps) {
   // While the sign-in screen is up the shell is not mounted, so the gate itself takes the
   // `opencode://account/auth?token=...` link that returns from Google or Discord sign-in.
   createEffect(() => {
-    if (accountGateView(account.state.status, ready(), account.state.maintenance) === "app") return
+    if (accountGateView(account.state.status, ready(), account.state.maintenance || account.state.updating) === "app") return
 
     const stop = platform.onDeepLinks?.((urls) => {
       urls
@@ -91,7 +91,7 @@ export function AccountGate(props: ParentProps) {
     onCleanup(() => stop?.())
   })
 
-  const view = () => accountGateView(account.state.status, ready(), account.state.maintenance)
+  const view = () => accountGateView(account.state.status, ready(), account.state.maintenance || account.state.updating)
 
   return (
     <>
@@ -231,6 +231,8 @@ function MaintenanceScreen() {
   const hasUpdateSignal = () => account.state.updateAt > 0
   const updateStatus = () => update()?.status
   const updateVersion = () => update()?.version ?? ""
+  // Mientras el administrador publica una versión nueva, el gate explica que nos estamos actualizando.
+  const updatingOnly = () => account.state.updating && !account.state.maintenance
 
   return (
     <div class="account-gate">
@@ -239,11 +241,15 @@ function MaintenanceScreen() {
           Craft<b>Code</b>
         </div>
         <div class="account-gate-maintenance-icon" aria-hidden="true">
-          🛠️
+          {updatingOnly() ? "✨" : "🛠️"}
         </div>
-        <h1 class="account-gate-title">{language.t("settings.account.maintenanceTitle")}</h1>
+        <h1 class="account-gate-title">
+          {updatingOnly() ? language.t("settings.account.updatingTitle") : language.t("settings.account.maintenanceTitle")}
+        </h1>
         <p class="account-gate-subtitle">
-          {account.state.maintenanceMessage || language.t("settings.account.maintenanceText")}
+          {updatingOnly()
+            ? language.t("settings.account.updatingText")
+            : account.state.maintenanceMessage || language.t("settings.account.maintenanceText")}
         </p>
         <Show when={hasUpdateSignal() && bridge}>
           <Show when={updateStatus() === "ready" || updateStatus() === "download-required"}>

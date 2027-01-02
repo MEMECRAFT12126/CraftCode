@@ -35,6 +35,7 @@ import { PluginRoot } from "@/runtime/plugin/root"
 import { baseRouter } from "@/runtime/platform/base-path-router"
 import { StreakCheckIn } from "@/account/streak-check-in"
 import { AccountGate } from "@/account/gate"
+import { Welcome2027 } from "@/account/welcome-2027"
 
 export { preloadRoute }
 
@@ -117,6 +118,7 @@ export function AppInterface(props: {
   const Root = (rootProps: ParentProps) => (
     <>
       <StreakCheckIn />
+      <Welcome2027 />
       <TabsProvider>
       <GlobalProvider>
         <SessionTitleRegeneratorProvider>

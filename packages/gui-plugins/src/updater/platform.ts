@@ -1,7 +1,7 @@
 import { execFile } from "node:child_process"
 import { promisify } from "node:util"
 import { app, autoUpdater } from "electron"
-import pkg from "electron-updater"
+import pkg, { CancellationToken } from "electron-updater"
 import { Effect } from "effect"
 import type { Platform } from "./machine"
 
@@ -12,6 +12,16 @@ const execFileAsync = promisify(execFile)
 const restartTimeout = 10_000
 
 const unpackTimeout = 120_000
+
+// Download resilience: a stalled connection is cancelled after 90 s without progress and retried
+// up to 3 times (the later attempts disable the differential download on Windows).
+const DOWNLOAD_ATTEMPTS = 3
+
+const STALL_TIMEOUT_MS = 90_000
+
+const ATTEMPT_TIMEOUT_MS = 15 * 60_000
+
+const RETRY_DELAY_MS = 3_000
 
 export type DesktopPlatform = Platform & {
   /** Updates whether a downloaded update installs automatically when the app quits. */
@@ -116,6 +126,72 @@ export const make = Effect.fn("Updater.platform")(function* (
     stageMacWithSquirrel()
   }
 
+  const downloadWithRetry = async (stageOptions: { readonly differential: boolean }) => {
+    let lastError: unknown
+
+    for (let attempt = 1; attempt <= DOWNLOAD_ATTEMPTS; attempt++) {
+      if (process.platform === "win32")
+        updateClient.disableDifferentialDownload =
+          attempt > 1 || !stageOptions.differential || app.runningUnderARM64Translation
+      const token = new CancellationToken()
+      let lastProgress = Date.now()
+      let settled = false
+      let onProgress: (() => void) | undefined
+
+      const files = await new Promise<string[]>((resolve, reject) => {
+        const finish = (run: () => void) => {
+          if (settled) return
+          settled = true
+          clearInterval(stallTimer)
+          clearTimeout(totalTimer)
+
+          if (onProgress) updateClient.removeListener("download-progress", onProgress)
+          run()
+        }
+
+        onProgress = () => {
+          lastProgress = Date.now()
+        }
+
+        updateClient.on("download-progress", onProgress)
+
+        const watchdog = (reason: string) => {
+          runFork(Effect.logWarning("update download stalled, cancelling to retry", { attempt, reason }))
+          token.cancel()
+          // Give the aborted request a moment to settle; never wait forever.
+          setTimeout(() => finish(() => reject(new Error(reason))), 20_000)
+        }
+
+        const stallTimer = setInterval(() => {
+          if (Date.now() - lastProgress > STALL_TIMEOUT_MS) watchdog("Update download stalled")
+        }, 10_000)
+
+        const totalTimer = setTimeout(() => watchdog("Update download timed out"), ATTEMPT_TIMEOUT_MS)
+        updateClient.downloadUpdate(token).then(
+          (result) => finish(() => resolve(result)),
+          (error) => finish(() => reject(error)),
+        )
+      }).catch((error) => {
+        lastError = error
+        runFork(
+          Effect.logWarning("update download attempt failed", {
+            attempt,
+            attempts: DOWNLOAD_ATTEMPTS,
+            message: error instanceof Error ? error.message : String(error),
+          }),
+        )
+
+        return undefined
+      })
+
+      if (files !== undefined) return files
+
+      if (attempt < DOWNLOAD_ATTEMPTS) await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS * attempt))
+    }
+
+    throw lastError instanceof Error ? lastError : new Error(String(lastError ?? "Update download failed"))
+  }
+
   const stageUpdate = (stageOptions: { readonly differential: boolean }) => {
     if (process.platform !== "darwin")
       return Effect.tryPromise({
@@ -123,8 +199,6 @@ export const make = Effect.fn("Updater.platform")(function* (
           // Only the NSIS cache goes stale: macOS refreshes its cached zip with every download and AppImage reads the
           // blockmap embedded in the running file. An emulated x64 install updates to the ARM64 installer, which cannot
           // be patched from the cached x64 one.
-          updateClient.disableDifferentialDownload =
-            process.platform === "win32" && (!stageOptions.differential || app.runningUnderARM64Translation)
           // BaseUpdater registers its one-time app quit listener inside downloadUpdate() only when
           // autoInstallOnAppQuit is true, and re-checks autoInstallOnAppQuit inside that listener at quit time.
           // Keeping it true across the download lets toggling the setting on later install an already-staged update.
@@ -132,7 +206,7 @@ export const make = Effect.fn("Updater.platform")(function* (
           updateClient.autoInstallOnAppQuit = true
 
           try {
-            return await updateClient.downloadUpdate()
+            return await downloadWithRetry(stageOptions)
           } finally {
             quitState.downloading = false
             updateClient.autoInstallOnAppQuit = quitState.installOnQuit

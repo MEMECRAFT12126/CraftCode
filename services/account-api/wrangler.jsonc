@@ -17,6 +17,10 @@
       "vars": {
         "STAGE": "dev",
         "TOKEN_TTL_SECONDS": "31536000",
+        // Nube gratuita y limitada + equipos de hasta 4 personas.
+        "FREE_CLOUD_BYTES": "104857600",
+        "TEAM_CLOUD_BYTES": "209715200",
+        "TEAM_MAX_MEMBERS": "4",
         "APP_ORIGIN": "https://craftcode-website.pages.dev",
         // Accounts allowed to open the web admin panel (maintenance mode).
         "ADMIN_EMAILS": "bddjf00@gmail.com",
@@ -38,6 +42,10 @@
       "vars": {
         "STAGE": "production",
         "TOKEN_TTL_SECONDS": "31536000",
+        // Nube gratuita y limitada + equipos de hasta 4 personas.
+        "FREE_CLOUD_BYTES": "104857600",
+        "TEAM_CLOUD_BYTES": "209715200",
+        "TEAM_MAX_MEMBERS": "4",
         "APP_ORIGIN": "https://craftcode-website.pages.dev",
         // Accounts allowed to open the web admin panel (maintenance mode).
         "ADMIN_EMAILS": "bddjf00@gmail.com",

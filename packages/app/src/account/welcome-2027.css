@@ -1,0 +1,132 @@
+.welcome2027 {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483600;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 35%, #1c2c4a 0%, #0a1220 55%, #04070d 100%);
+  color: #f3f8fc;
+  font-family: inherit;
+  cursor: pointer;
+  animation: welcome2027-in 0.5s ease both;
+}
+
+.welcome2027-leave {
+  animation: welcome2027-out 0.6s ease both;
+}
+
+.welcome2027-glow {
+  position: absolute;
+  width: 680px;
+  height: 680px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 190, 92, 0.28), transparent 62%);
+  filter: blur(6px);
+  animation: welcome2027-pulse 2.6s ease-in-out infinite;
+}
+
+.welcome2027-star {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #ffe6b0;
+  opacity: 0;
+  animation: welcome2027-twinkle 2.4s ease-in-out infinite;
+}
+
+.welcome2027-kicker {
+  position: relative;
+  font-size: clamp(14px, 2vw, 18px);
+  letter-spacing: 0.42em;
+  text-transform: uppercase;
+  color: #a9c3de;
+  opacity: 0;
+  animation: welcome2027-rise 0.7s ease 0.15s forwards;
+}
+
+.welcome2027-year {
+  position: relative;
+  font-size: clamp(72px, 18vw, 200px);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: 0.06em;
+  background: linear-gradient(120deg, #ffb35c 0%, #ffe08a 45%, #ffffff 70%, #ffb35c 100%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 10px 40px rgba(255, 170, 70, 0.35));
+  opacity: 0;
+  transform: scale(0.72);
+  animation: welcome2027-year-in 0.9s cubic-bezier(0.2, 0.9, 0.25, 1.15) 0.35s forwards, welcome2027-shine 3s linear 1.2s infinite;
+}
+
+.welcome2027-title {
+  position: relative;
+  font-size: clamp(20px, 3.4vw, 34px);
+  font-weight: 700;
+  text-align: center;
+  opacity: 0;
+  animation: welcome2027-rise 0.7s ease 0.8s forwards;
+}
+
+.welcome2027-sub {
+  position: relative;
+  font-size: clamp(13px, 1.6vw, 16px);
+  color: #9fb4c9;
+  text-align: center;
+  opacity: 0;
+  animation: welcome2027-rise 0.7s ease 1.05s forwards;
+}
+
+.welcome2027-brand {
+  position: absolute;
+  bottom: 28px;
+  font-size: 13px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: #6f8499;
+  opacity: 0;
+  animation: welcome2027-rise 0.8s ease 1.25s forwards;
+}
+
+@keyframes welcome2027-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes welcome2027-out {
+  from { opacity: 1; }
+  to { opacity: 0; visibility: hidden; }
+}
+@keyframes welcome2027-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes welcome2027-year-in {
+  from { opacity: 0; transform: scale(0.72) rotate(-4deg); }
+  to { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+@keyframes welcome2027-shine {
+  from { background-position: 0% 50%; }
+  to { background-position: 200% 50%; }
+}
+@keyframes welcome2027-pulse {
+  0%, 100% { transform: scale(0.92); opacity: 0.75; }
+  50% { transform: scale(1.08); opacity: 1; }
+}
+@keyframes welcome2027-twinkle {
+  0%, 100% { opacity: 0; transform: scale(0.6); }
+  50% { opacity: 0.9; transform: scale(1.4); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .welcome2027, .welcome2027-glow, .welcome2027-star, .welcome2027-kicker, .welcome2027-year, .welcome2027-title, .welcome2027-sub, .welcome2027-brand {
+    animation-duration: 0.01s !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+  }
+}

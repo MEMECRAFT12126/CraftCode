@@ -1047,6 +1047,8 @@ export const dict = {
   "settings.account.loginLegal": "Al continuar aceptas los términos de uso y la política de privacidad de CraftCode.",
   "settings.account.showcaseTitle": "Tu asistente de código, con 12 skills.",
   "settings.account.showcaseText": "Planifica, revisa, depura y despliega desde un solo lugar. Inicia sesión para continuar donde lo dejaste.",
+  "settings.account.updatingTitle": "Estamos actualizando CraftCode",
+  "settings.account.updatingText": "Estamos publicando una versión nueva. La descarga se reintenta sola si falla y la app se reiniciará al terminar. No es un fallo del servidor.",
   "settings.account.maintenanceTitle": "CraftCode está en mantenimiento",
   "settings.account.maintenanceText": "Estamos pausando CraftCode por mantenimiento. Vuelve a intentarlo en unos minutos.",
   "settings.account.maintenanceRetry": "Reintentar",

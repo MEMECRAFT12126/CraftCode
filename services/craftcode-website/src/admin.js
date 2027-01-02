@@ -60,6 +60,11 @@ const resellerFormTitle = document.querySelector("#admin-reseller-form-title")
 const resellerCancel = document.querySelector("#admin-reseller-cancel")
 const resellerError = document.querySelector("#admin-reseller-error")
 const resellersRefresh = document.querySelector("#admin-resellers-refresh")
+const cloudStatsHost = document.querySelector("#admin-cloud-stats")
+const cloudTeamsHost = document.querySelector("#admin-cloud-teams")
+const cloudSessionsHost = document.querySelector("#admin-cloud-sessions")
+const cloudStatus = document.querySelector("#admin-cloud-status")
+const cloudRefresh = document.querySelector("#admin-cloud-refresh")
 let resetTurnstile = () => {}
 let turnstileToken = ""
 let plans = []
@@ -500,6 +505,95 @@ async function toggleReseller(id, activate, button) {
   }
 }
 
+function formatBytes(value) {
+  const bytes = Number(value ?? 0)
+  if (!Number.isFinite(bytes) || bytes <= 0) return "0 MB"
+  const mb = bytes / (1024 * 1024)
+  if (mb >= 1024) return (mb / 1024).toLocaleString("es-ES", { maximumFractionDigits: 2 }) + " GB"
+  return mb.toLocaleString("es-ES", { maximumFractionDigits: mb >= 10 ? 1 : 2 }) + " MB"
+}
+
+async function loadCloud() {
+  if (!cloudStatsHost) return
+  if (cloudStatus) cloudStatus.textContent = "Cargando la nube…"
+  cloudStatsHost.innerHTML = '<p class="admin-muted">Cargando la nube…</p>'
+  try {
+    const data = await api("/admin/cloud")
+    const storage = data?.storage ?? {}
+    const totals = data?.totals ?? {}
+    const teams = data?.teams ?? []
+    const sessions = data?.sessions ?? []
+    const cards = [
+      ["Almacenamiento D1 usado", formatBytes(storage.d1_bytes), "blue"],
+      ["Almacenamiento D1 libre", formatBytes(storage.d1_remaining_bytes), "green"],
+      ["Datos de sesiones (nube)", formatBytes(storage.cloud_message_bytes), "violet"],
+      ["Sesiones nuestras", formatNumber(totals.own_sessions), "blue"],
+      ["Datos de nuestras sesiones", formatBytes(totals.own_bytes), "violet"],
+      ["Sesiones en equipos", formatNumber(totals.team_sessions), "amber"],
+      ["Datos compartidos en equipos", formatBytes(totals.team_bytes), "amber"],
+      ["Equipos", formatNumber(totals.teams), "green"],
+      ["Usuarios", formatNumber(totals.users), "blue"],
+      ["Dispositivos", formatNumber(totals.devices), "blue"],
+      ["Sesiones sincronizadas", formatNumber(totals.sessions), "pink"],
+      ["Mensajes sincronizados", formatNumber(totals.messages), "pink"],
+      ["Cuota gratis por usuario", formatBytes(storage.cloud_free_bytes), "green"],
+      ["Cuota gratis por equipo", formatBytes(storage.team_free_bytes) + " · " + formatNumber(storage.team_max_members) + " personas", "green"],
+    ]
+    cloudStatsHost.innerHTML = cards
+      .map(([label, value, tone]) => '<div class="admin-stat" data-tone="' + esc(tone) + '"><span>' + esc(label) + '</span><strong>' + esc(value) + '</strong></div>')
+      .join("")
+    if (cloudTeamsHost) {
+      if (teams.length === 0) {
+        cloudTeamsHost.innerHTML = '<p class="admin-muted">Todavía no hay equipos creados.</p>'
+      } else {
+        const rows = teams
+          .map((team) => {
+            const members = team.members
+              .map((m) => esc(m.email) + (m.role === "owner" ? " (dueño)" : " (miembro)"))
+              .join("<br />")
+            const created = team.created_at ? esc(new Date(team.created_at).toLocaleString("es-ES")) : "—"
+            return (
+              "<tr><td><strong>" + esc(team.name) + "</strong></td><td>" + esc(team.owner_email) + "</td><td>" + members +
+              "</td><td>" + formatNumber(team.sessions) + "</td><td>" + esc(formatBytes(team.used_bytes)) + " / " +
+              esc(formatBytes(team.limit_bytes)) + "</td><td>" + created + "</td></tr>"
+            )
+          })
+          .join("")
+        cloudTeamsHost.innerHTML =
+          '<table class="admin-table"><thead><tr><th>Equipo</th><th>Dueño</th><th>Miembros</th><th>Sesiones</th><th>Nube usada</th><th>Creado</th></tr></thead><tbody>' +
+          rows +
+          "</tbody></table>"
+      }
+    }
+    if (cloudSessionsHost) {
+      if (sessions.length === 0) {
+        cloudSessionsHost.innerHTML = '<p class="admin-muted">Todavía no hay sesiones en la nube.</p>'
+      } else {
+        const rows = sessions
+          .map((item) => {
+            const updated = item.time_updated ? esc(new Date(item.time_updated).toLocaleString("es-ES")) : "—"
+            return (
+              "<tr><td><strong>" + esc(item.title || "Sesión sin título") + "</strong><br /><small>" + esc(item.directory || item.session_id) +
+              "</small></td><td>" + esc(item.owner_email || "—") + "</td><td>" + esc(item.device_name || item.device_id) +
+              "</td><td>" + formatNumber(item.messages) + "</td><td>" + esc(formatBytes(item.bytes)) + "</td><td>" +
+              (item.team_id ? "Sí" : "No") + "</td><td>" + updated + "</td></tr>"
+            )
+          })
+          .join("")
+        cloudSessionsHost.innerHTML =
+          '<table class="admin-table"><thead><tr><th>Sesión</th><th>Dueño</th><th>Dispositivo</th><th>Mensajes</th><th>Tamaño</th><th>En equipo</th><th>Actualizada</th></tr></thead><tbody>' +
+          rows +
+          "</tbody></table>"
+      }
+    }
+    if (cloudStatus) cloudStatus.textContent = ""
+  } catch (error) {
+    if (handleSessionError(error)) return
+    if (cloudStatus) cloudStatus.textContent = "No se pudo cargar la nube: " + error.message
+    cloudStatsHost.innerHTML = '<p class="admin-muted">No se pudo cargar la nube.</p>'
+  }
+}
+
 function setTab(name) {
   tabButtons.forEach((button) => {
     const on = button.dataset.adminTab === name
@@ -519,6 +613,7 @@ function setTab(name) {
   if (name === "promotions") void loadPromotions()
   if (name === "leaderboard") void loadLeaderboard()
   if (name === "team") void loadResellers()
+  if (name === "cloud") void loadCloud()
 }
 
 async function enterPanel(email) {
@@ -801,6 +896,7 @@ updateButton?.addEventListener("click", async () => {
 })
 
 tabButtons.forEach((button) => button.addEventListener("click", () => setTab(button.dataset.adminTab)))
+cloudRefresh?.addEventListener("click", () => void loadCloud())
 
 plansHost?.addEventListener("click", (event) => {
   const edit = event.target.closest("[data-plan-edit]")

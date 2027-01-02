@@ -51,6 +51,55 @@ export type Announcement = {
   created_at: number
 }
 
+export type AccountCloud = {
+  usedBytes: number
+  limitBytes: number
+  percent: number
+  sessions: number
+  messages: number
+}
+
+export type CloudSession = {
+  deviceId: string
+  sessionId: string
+  title: string
+  directory: string
+  timeUpdated: number
+  deviceName: string
+  messages: number
+  bytes: number
+  shared: boolean
+}
+
+export type TeamMember = { userId: string; email: string; role: string }
+
+export type TeamSession = {
+  deviceId: string
+  sessionId: string
+  title: string
+  directory: string
+  timeUpdated: number
+  sharedByEmail: string
+  ownerEmail: string
+  messageCount: number
+  bytes: number
+}
+
+export type AccountTeam = {
+  id: string
+  name: string
+  ownerId: string
+  viewerRole: string
+  maxMembers: number
+  members: TeamMember[]
+  sessions: TeamSession[]
+  usedBytes: number
+  limitBytes: number
+  percent: number
+}
+
+export type TeamMessage = { messageId: string; role: string; timeCreated: number; text: string }
+
 export type AccountLicenseRedeem = {
   ok: boolean
   plan?: { id: string; name: string }
@@ -91,6 +140,8 @@ export type AccountState = {
   maintenanceMessage: string
   /** Last admin "Actualizar" signal; a newer value than the last seen one means a new version was published. */
   updateAt: number
+  /** True while the admin update is running; the gate shows "Estamos actualizando…" instead of maintenance. */
+  updating: boolean
   /** Latest global message sent from the admin panel; null when there is none. */
   announcement: Announcement | null
 }
@@ -135,6 +186,7 @@ const StatusSchema = Schema.Struct({
   maintenance: Schema.optional(Schema.Boolean),
   message: Schema.optional(Schema.NullOr(Schema.String)),
   update_at: Schema.optional(Schema.Number),
+  updating: Schema.optional(Schema.Boolean),
   announcement: Schema.optional(Schema.NullOr(AnnouncementSchema)),
 })
 
@@ -197,6 +249,7 @@ const [state, setState] = createStore<AccountState>({
   maintenance: false,
   maintenanceMessage: "",
   updateAt: 0,
+  updating: false,
   announcement: null,
 })
 
@@ -225,6 +278,68 @@ export class AccountRequestError extends Error {
   ) {
     super(message)
     this.name = "AccountRequestError"
+  }
+}
+
+type TeamMemberPayload = {
+  readonly user_id?: unknown
+  readonly email?: unknown
+  readonly role?: unknown
+}
+
+type TeamSessionPayload = {
+  readonly device_id?: unknown
+  readonly session_id?: unknown
+  readonly title?: unknown
+  readonly directory?: unknown
+  readonly time_updated?: unknown
+  readonly shared_by_email?: unknown
+  readonly owner_email?: unknown
+  readonly message_count?: unknown
+  readonly bytes?: unknown
+}
+
+type TeamPayload = {
+  readonly id?: unknown
+  readonly name?: unknown
+  readonly owner_id?: unknown
+  readonly viewer_role?: unknown
+  readonly max_members?: unknown
+  readonly cloud?: { readonly used_bytes?: unknown; readonly limit_bytes?: unknown; readonly percent?: unknown }
+  readonly members?: ReadonlyArray<TeamMemberPayload>
+  readonly sessions?: ReadonlyArray<TeamSessionPayload>
+}
+
+function mapTeam(raw: TeamPayload | null | undefined): AccountTeam | null {
+  if (!raw) return null
+
+  const cloud = raw.cloud ?? {}
+
+  return {
+    id: String(raw.id ?? ""),
+    name: String(raw.name ?? ""),
+    ownerId: String(raw.owner_id ?? ""),
+    viewerRole: String(raw.viewer_role ?? "member"),
+    maxMembers: Number(raw.max_members ?? 4),
+    members: Array.isArray(raw.members)
+      ? raw.members.map((m) => ({ userId: String(m.user_id ?? ""), email: String(m.email ?? ""), role: String(m.role ?? "member") }))
+      : [],
+    sessions: Array.isArray(raw.sessions)
+      ? raw.sessions.map((r) => ({
+          deviceId: String(r.device_id ?? ""),
+          sessionId: String(r.session_id ?? ""),
+          title: String(r.title ?? ""),
+          directory: String(r.directory ?? ""),
+          timeUpdated: Number(r.time_updated ?? 0),
+          sharedByEmail: String(r.shared_by_email ?? ""),
+          ownerEmail: String(r.owner_email ?? ""),
+          messageCount: Number(r.message_count ?? 0),
+          bytes: Number(r.bytes ?? 0),
+        }))
+      : [],
+    usedBytes: Number(cloud.used_bytes ?? 0),
+    limitBytes: Number(cloud.limit_bytes ?? 0),
+    percent: Number(cloud.percent ?? 0),
   }
 }
 
@@ -406,6 +521,7 @@ export const account = {
         maintenance: status.maintenance === true,
         maintenanceMessage: status.message ?? "",
         updateAt: Number(status.update_at ?? 0),
+        updating: status.updating === true,
         announcement,
       })
     } catch {
@@ -603,6 +719,94 @@ export const account = {
       localStorage.setItem(USER_CACHE_KEY, JSON.stringify(profile.user))
       setState({ user: profile.user })
     }
+  },
+  async cloud(): Promise<AccountCloud> {
+    const data = await request("/cloud")
+    const cloud = data?.cloud ?? {}
+
+    return {
+      usedBytes: Number(cloud.used_bytes ?? 0),
+      limitBytes: Number(cloud.limit_bytes ?? 0),
+      percent: Number(cloud.percent ?? 0),
+      sessions: Number(cloud.sessions ?? 0),
+      messages: Number(cloud.messages ?? 0),
+    }
+  },
+  async cloudSessions(): Promise<CloudSession[]> {
+    const data = await request("/cloud/sessions")
+
+    return Array.isArray(data?.sessions)
+      ? data.sessions.map((row: any) => ({
+          deviceId: String(row.device_id ?? ""),
+          sessionId: String(row.session_id ?? ""),
+          title: String(row.title ?? ""),
+          directory: String(row.directory ?? ""),
+          timeUpdated: Number(row.time_updated ?? 0),
+          deviceName: String(row.device_name ?? ""),
+          messages: Number(row.messages ?? 0),
+          bytes: Number(row.bytes ?? 0),
+          shared: row.shared === true,
+        }))
+      : []
+  },
+  async team(): Promise<AccountTeam | null> {
+    const data = await request("/team")
+
+    return mapTeam(data?.team)
+  },
+  async createTeam(name: string) {
+    return mapTeam((await request("/team", { method: "POST", body: JSON.stringify({ name }) }))?.team)
+  },
+  async renameTeam(name: string) {
+    return mapTeam((await request("/team", { method: "PATCH", body: JSON.stringify({ name }) }))?.team)
+  },
+  async deleteTeam() {
+    await request("/team", { method: "DELETE" })
+  },
+  async addTeamMember(email: string) {
+    return mapTeam((await request("/team/members", { method: "POST", body: JSON.stringify({ email }) }))?.team)
+  },
+  async removeTeamMember(userId: string) {
+    return mapTeam((await request(`/team/members/${encodeURIComponent(userId)}`, { method: "DELETE" }))?.team)
+  },
+  async shareTeamSession(deviceId: string, sessionId: string) {
+    return mapTeam(
+      (
+        await request("/team/sessions", {
+          method: "POST",
+          body: JSON.stringify({ device_id: deviceId, session_id: sessionId }),
+        })
+      )?.team,
+    )
+  },
+  async unshareTeamSession(deviceId: string, sessionId: string) {
+    return mapTeam(
+      (
+        await request(`/team/sessions/${encodeURIComponent(deviceId)}/${encodeURIComponent(sessionId)}`, {
+          method: "DELETE",
+        })
+      )?.team,
+    )
+  },
+  async teamMessages(deviceId: string, sessionId: string): Promise<TeamMessage[]> {
+    const data = await request(
+      `/team/sessions/${encodeURIComponent(deviceId)}/${encodeURIComponent(sessionId)}/messages`,
+    )
+
+    return Array.isArray(data?.messages)
+      ? data.messages.map((row: any) => ({
+          messageId: String(row.message_id ?? ""),
+          role: String(row.role ?? "assistant"),
+          timeCreated: Number(row.time_created ?? 0),
+          text: String(row.text ?? ""),
+        }))
+      : []
+  },
+  async sendTeamMessage(deviceId: string, sessionId: string, text: string) {
+    await request(`/devices/${encodeURIComponent(deviceId)}/sessions/${encodeURIComponent(sessionId)}/messages`, {
+      method: "POST",
+      body: JSON.stringify({ text }),
+    })
   },
   refreshUsage: loadUsage,
   addUsage,

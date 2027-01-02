@@ -21,6 +21,7 @@ import { accountErrorMessageKey } from "@/account/errors"
 import { passwordProblem, passwordProblemKey, validateEmail } from "@/account/validation"
 import { SettingsList } from "@/settings/list"
 import { SettingsRow } from "@/settings/row"
+import { CloudTeamSection } from "./cloud-team"
 import "@/settings/settings.css"
 
 type Mode = "login" | "register"
@@ -746,6 +747,8 @@ export const SettingsAccount: Component = () => {
               <span />
             </SettingsRow>
           </Show>
+
+          <CloudTeamSection />
 
           <SettingsRow
             title={language.t("settings.account.sessions")}

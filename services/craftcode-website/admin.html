@@ -98,6 +98,10 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm0 2c-4 0-7 2-7 5v1h11v-1c0-2-1.5-3.7-4-5Zm8-1a3 3 0 1 0-3-3 3 3 0 0 0 3 3Zm0 2c-1 0-1.9.2-2.7.6A5.6 5.6 0 0 1 17 19h5v-1c0-2.5-2.2-4-5-4Z"/></svg>
               <span>Equipo</span>
             </button>
+            <button class="admin-tab-btn" type="button" role="tab" aria-selected="false" data-admin-tab="cloud">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a5 5 0 0 1-.6-9.96A6.5 6.5 0 0 1 19 9.5 4.25 4.25 0 0 1 18.2 18H7Zm5-11v5h3l-4 5v-4H8l4-6Z"/></svg>
+              <span>Nube</span>
+            </button>
             <button class="admin-tab-btn" type="button" role="tab" aria-selected="false" data-admin-tab="promotions">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m20 7-9 4-9-4V5l9 4 9-4v2ZM3 11l9 4 9-4v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-6Z"/></svg>
               <span>Promociones</span>
@@ -344,6 +348,29 @@
               <section class="adm-card-block">
                 <p id="admin-leaderboard-status" class="status-message" role="status"></p>
                 <div class="admin-table-wrap" id="admin-leaderboard-list"><p class="admin-muted">Cargando ranking…</p></div>
+              </section>
+            </div>
+
+            <div class="admin-tab" data-admin-panel="cloud" hidden>
+              <div class="adm-section-head">
+                <div>
+                  <h2>Nube y sesiones</h2>
+                  <p class="auth-description">Espacio de nuestra nube (base de datos D1), sesiones nuestras y sesiones que los equipos comparten. La nube gratuita de cada usuario y la de cada equipo tienen un límite pequeño.</p>
+                </div>
+                <button id="admin-cloud-refresh" class="button button-quiet button-compact" type="button">Actualizar</button>
+              </div>
+              <p id="admin-cloud-status" class="status-message" role="status"></p>
+              <div class="admin-stats" id="admin-cloud-stats">
+                <p class="admin-muted">Cargando la nube…</p>
+              </div>
+              <section class="adm-card-block">
+                <h3 class="admin-subtitle">Equipos (1 a 4 personas)</h3>
+                <div class="admin-table-wrap" id="admin-cloud-teams"><p class="admin-muted">Cargando equipos…</p></div>
+              </section>
+              <section class="adm-card-block">
+                <h3 class="admin-subtitle">Sesiones en la nube</h3>
+                <p class="auth-description">Últimas 100 sesiones sincronizadas. «En equipo» indica que se comparten con el equipo del dueño.</p>
+                <div class="admin-table-wrap" id="admin-cloud-sessions"><p class="admin-muted">Cargando sesiones…</p></div>
               </section>
             </div>
           </div>
